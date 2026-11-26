@@ -184,12 +184,26 @@ class PgemaSgpeSeeder extends Seeder
         }
         $this->command->info(count($eixosMap) . " Eixos Temáticos sincronizados.");
 
-        // 6. Cadastrar o Planejamento Estratégico Institucional (Ciclo 2026-2030)
-        $planejamento = Planejamento::firstOrCreate(
-            ['nome' => 'Plano Estratégico Institucional PGE-MA (Ciclo 2026–2030)'],
-            [
+        // 6. Localizar ou cadastrar o Planejamento Estratégico Institucional (preserva renomeações de ciclo e textos editoriais)
+        $planejamento = Planejamento::withTrashed()
+            ->where('entidade_id', $entidade->id)
+            ->whereNull('planejamento_superior_id')
+            ->where(function ($q) {
+                $q->where('nome', 'like', 'Plano Estratégico Institucional PGE-MA%')
+                  ->orWhere('nome', 'like', '%PGE-MA%');
+            })
+            ->orderByRaw('CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END')
+            ->orderBy('created_at')
+            ->first();
+
+        if ($planejamento) {
+            $planejamento->restore();
+            $this->command->info("Planejamento Institucional localizado: {$planejamento->nome}");
+        } else {
+            $planejamento = Planejamento::create([
                 'id' => (string) Str::uuid(),
-                'data_inicio' => '2026-01-01 00:00:00',
+                'nome' => 'Plano Estratégico Institucional PGE-MA (Ciclo 2027–2030)',
+                'data_inicio' => '2027-01-01 00:00:00',
                 'data_fim' => '2030-12-31 23:59:59',
                 'missao' => 'Promover a defesa judicial e a consultoria jurídica do Estado do Maranhão, orientando a legalidade dos atos administrativos e defendendo o interesse público com integridade e eficiência.',
                 'visao' => 'Ser uma instituição de excelência e referência nacional em advocacia pública, inovação e sustentabilidade institucional até 2030.',
@@ -207,9 +221,9 @@ class PgemaSgpeSeeder extends Seeder
                 ],
                 'entidade_id' => $entidade->id,
                 'unidade_id' => $unidadeRaiz->id,
-            ]
-        );
-        $this->command->info("Planejamento Institucional criado.");
+            ]);
+            $this->command->info("Planejamento Institucional criado: {$planejamento->nome}");
+        }
 
         // 7. Cadastrar e Sincronizar Objetivos Estratégicos e KRs (Key Results / OKRs)
         $krsList = $data['overview']['krs'] ?? [];
@@ -239,7 +253,18 @@ class PgemaSgpeSeeder extends Seeder
                     ->where('nome', $objTxt)
                     ->first();
 
-                // Caso tenha sido renomeado (ex: Objetivo 1 do Eixo 4)
+                // Caso tenha sido renomeado mantendo eixo e código (ex: O1:, O2:)
+                if (!$objPai && preg_match('/^(O\d+):/i', $objTxt, $om)) {
+                    $objCodPrefix = strtoupper($om[1]);
+                    $objPai = PlanejamentoObjetivo::withTrashed()
+                        ->where('planejamento_id', $planejamento->id)
+                        ->where('integra_okr', 0)
+                        ->where('eixo_tematico_id', $eixoId)
+                        ->where('nome', 'like', "{$objCodPrefix}:%")
+                        ->first();
+                }
+
+                // Fallback histórico (Objetivo 1 do Eixo 4)
                 if (!$objPai && $eixoCod === 'E4') {
                     $objPai = PlanejamentoObjetivo::withTrashed()
                         ->where('planejamento_id', $planejamento->id)
