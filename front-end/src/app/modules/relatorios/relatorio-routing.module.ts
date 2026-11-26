@@ -28,6 +28,22 @@ const routes: Routes = [
     }
   },
   {
+    path: 'documento-planejamento',
+    loadComponent: () =>
+      import('./relatorio-documento-planejamento/ui/documento-planejamento.page').then(
+        (m) => m.RelatorioDocumentoPlanejamentoPage
+      ),
+    canActivate: [AuthGuard],
+    resolve: { config: ConfigResolver },
+    runGuardsAndResolvers: 'always',
+    data: {
+      title: "Documento Final do Planejamento",
+      breadcrumb: "Documento Final do Planejamento",
+      breadcrumbParents: [{ label: 'Relatórios' }],
+      permission: ['MOD_RELATORIOS', 'MOD_PLAN_INST']
+    }
+  },
+  {
     path: 'planos-trabalho/cadastrados',
     component: RelatorioPlanoTrabalhoComponent,
     canActivate: [AuthGuard],

@@ -1,0 +1,163 @@
+export interface PlanoDisponivelOption {
+  id: string;
+  nome: string;
+  data_inicio: string | null;
+  data_fim: string | null;
+  periodo_formatado: string;
+  arquivado: boolean;
+  vigente: boolean;
+  situacao_ciclo: string;
+  entidade_nome: string;
+  entidade_sigla: string | null;
+  unidade_nome: string | null;
+  unidade_sigla: string | null;
+}
+
+export interface DocumentoEditorialTexto {
+  texto: string;
+  paragrafos: string[];
+  origem: 'cadastrado' | 'default';
+}
+
+export interface AnaliseBlocoItem {
+  titulo: string;
+  texto: string;
+  itens: string[];
+}
+
+export interface DocumentoKrItem {
+  id: string;
+  sequencia: number;
+  nome: string;
+  fundamentacao: string;
+  tipo_nome: string;
+  qtd_entregas: number;
+  qtd_unidades: number;
+}
+
+export interface DocumentoObjetivoItem {
+  id: string;
+  sequencia: number;
+  nome: string;
+  fundamentacao: string;
+  tipo_nome: string;
+  qtd_entregas: number;
+  qtd_unidades: number;
+  krs: DocumentoKrItem[];
+}
+
+export interface DocumentoEixoItem {
+  id: string;
+  nome: string;
+  cor: string;
+  descricao: string;
+  qtd_objetivos: number;
+  qtd_krs: number;
+  qtd_entregas: number;
+  objetivos: DocumentoObjetivoItem[];
+}
+
+export interface PlanoAcaoSinteseItem {
+  id: string;
+  numero: number | string | null;
+  nome: string;
+  unidade_sigla: string;
+  unidade_nome: string;
+  gestor: string;
+  data_inicio: string;
+  data_fim: string;
+  qtd_entregas: number;
+}
+
+export interface ProjetoEstruturanteItem {
+  codigo: string;
+  titulo: string;
+  tipo: string;
+  objetivo: string;
+  lider: string;
+  unidades_participantes: string;
+  krs_vinculados: string;
+  prazo: string;
+  numero_processo_sei: string | null;
+  qtd_marcos: number;
+}
+
+export interface DocumentoPlanejamentoParams {
+  planejamento_id: string;
+  incluir_swot: boolean;
+  incluir_pestal: boolean;
+  incluir_objetivos_metas: boolean;
+  incluir_planos_acao: boolean;
+  incluir_projetos_estruturantes: boolean;
+}
+
+export interface DocumentoPlanejamentoPayload {
+  titulo_documento: string;
+  plano: PlanoDisponivelOption & {
+    entidade_abrangencia: string | null;
+    planejamento_superior_nome: string | null;
+    gerado_em: string;
+  };
+  opcoes: {
+    incluir_swot: boolean;
+    incluir_pestal: boolean;
+    incluir_objetivos_metas: boolean;
+    incluir_planos_acao: boolean;
+    incluir_projetos_estruturantes: boolean;
+  };
+  secoes: {
+    introducao: DocumentoEditorialTexto;
+    historico: DocumentoEditorialTexto;
+    referencial: {
+      missao: string;
+      visao: string;
+      valores: string[];
+      resultados_institucionais: string[];
+    };
+    analises: {
+      swot: {
+        forcas: AnaliseBlocoItem;
+        fraquezas: AnaliseBlocoItem;
+        oportunidades: AnaliseBlocoItem;
+        ameacas: AnaliseBlocoItem;
+      };
+      pestal: {
+        politico: AnaliseBlocoItem;
+        economico: AnaliseBlocoItem;
+        social: AnaliseBlocoItem;
+        tecnologico: AnaliseBlocoItem;
+        ambiental: AnaliseBlocoItem;
+        legal: AnaliseBlocoItem;
+      };
+      possui_swot: boolean;
+      possui_pestal: boolean;
+    };
+    mapa_estrategico: DocumentoEixoItem[];
+    plano_objetivos_metas: DocumentoEixoItem[];
+    sintese_planos_acao: {
+      resumo: {
+        total_planos: number;
+        total_unidades: number;
+        total_entregas: number;
+      };
+      planos: PlanoAcaoSinteseItem[];
+    };
+    projetos_estruturantes: {
+      resumo: {
+        total_projetos: number;
+        total_marcos: number;
+      };
+      projetos: ProjetoEstruturanteItem[];
+    };
+  };
+  totais: {
+    eixos: number;
+    objetivos: number;
+    krs: number;
+    entregas_vinculadas: number;
+    planos_acao: number;
+    entregas_planos: number;
+    unidades_executoras: number;
+    projetos_estruturantes: number;
+  };
+}

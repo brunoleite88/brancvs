@@ -157,6 +157,21 @@
         </div>
       </div>
     </tab>
+    <tab key="TEXTOS_DOCUMENTO" label="Documento Institucional">
+      <div class="row mt-2">
+        <div class="col-12 mb-2">
+          <p class="text-muted small mb-2">
+            Textos opcionais exibidos no relatório <strong>Documento Final do Planejamento</strong>. Se permanecerem em branco, o sistema aplicará automaticamente o texto institucional padrão.
+          </p>
+        </div>
+        <div class="col-12 mb-2">
+          <input-textarea [size]="12" label="Introdução" [rows]="6" controlName="introducao" [control]="form!.controls.introducao" placeholder="Contextualização institucional, propósito do ciclo estratégico e premissas da publicação..."></input-textarea>
+        </div>
+        <div class="col-12 mb-2">
+          <input-textarea [size]="12" label="Histórico Institucional" [rows]="6" controlName="historico" [control]="form!.controls.historico" placeholder="Evolução dos ciclos estratégicos anteriores, marcos normativos e avanços institucionais..."></input-textarea>
+        </div>
+      </div>
+    </tab>
     <tab key="OBJETIVOS" label="Elementos">
       <planejamento-list-objetivo #objetivos noPersist [entity]="entity" [disabled]="action == 'consult'" [planejamento_superior_id]="form.controls.planejamento_superior_id.value"></planejamento-list-objetivo>
     </tab>

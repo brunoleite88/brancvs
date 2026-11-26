@@ -55,6 +55,8 @@ export class PlanejamentoFormComponent extends PageFormBase<Planejamento, Planej
       data_fim: { default: null },
       missao: { default: "" },
       visao: { default: "" },
+      introducao: { default: "" },
+      historico: { default: "" },
       valores: { default: [] },
       valor_texto: { default: "" },
       resultados_institucionais: { default: [] },
