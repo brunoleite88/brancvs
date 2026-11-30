@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { PlanoEntregaRoutingModule } from './plano-entrega-routing.module';
 import { PlanoEntregaListComponent } from './plano-entrega-list/plano-entrega-list.component';
@@ -21,6 +22,7 @@ import { PlanoEntregaFormProgressoComponent } from './plano-entrega-form-progres
 import { PlanoEntregaEntregasVinculadasComponent } from './plano-entrega-entregas-vinculadas/plano-entrega-entregas-vinculadas.component';
 import { PlanoEntregaEntregaDetalhesComponent } from './plano-entrega-entrega-detalhes/plano-entrega-entrega-detalhes.component';
 import { PlanoEntregaListProdutoComponent } from './plano-entrega-list-produto/plano-entrega-list-produto.component';
+import { PlanoEntregaComissaoComponent } from './plano-entrega-comissao/plano-entrega-comissao.component';
 
 
 @NgModule({
@@ -41,10 +43,12 @@ import { PlanoEntregaListProdutoComponent } from './plano-entrega-list-produto/p
     PlanoEntregaFormProgressoComponent,
     PlanoEntregaEntregasVinculadasComponent,
     PlanoEntregaEntregaDetalhesComponent,
-    PlanoEntregaListProdutoComponent
+    PlanoEntregaListProdutoComponent,
+    PlanoEntregaComissaoComponent
   ],
   imports: [
     CommonModule,
+    FormsModule,
     SharedModule,
     PlanoEntregaRoutingModule,
     PlanejamentoModule,

@@ -21,6 +21,8 @@ class Planejamento extends ModelBase
         'nome', /* varchar(256); NOT NULL; */ // Nome do planejamento institucional
         'missao', /* text; NOT NULL; */ // Missão da entidade/unidade
         'visao', /* text; NOT NULL; */ // Visão da entidade/unidade
+        'introducao', /* longtext; */ // Introdução institucional para o documento final do planejamento
+        'historico', /* longtext; */ // Histórico institucional para o documento final do planejamento
         'valores', /* json; NOT NULL; */ // Valores da entidade/unidade
         'swot', /* json; */ // Análise SWOT/FOFA (Forças, Fraquezas, Oportunidades, Ameaças)
         'pestal', /* json; */ // Diagnóstico PESTAL (Político, Econômico, Social, Tecnológico, Ambiental, Legal)
@@ -61,6 +63,11 @@ class Planejamento extends ModelBase
     public function objetivos()
     {
         return $this->hasMany(PlanejamentoObjetivo::class);
+    }
+
+    public function janelasElaboracao()
+    {
+        return $this->hasMany(PlanejamentoJanelaElaboracao::class, 'planejamento_id');
     }
 
     public function planejamentos()

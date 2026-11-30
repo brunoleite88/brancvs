@@ -1,5 +1,6 @@
 import { NgModule } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { SharedModule } from 'src/app/shared/shared.module';
 import { PlanejamentoListComponent } from './planejamento-list/planejamento-list.component';
 import { PlanejamentoFormComponent } from './planejamento-form/planejamento-form.component';
@@ -11,6 +12,7 @@ import { DndModule } from 'ngx-drag-drop';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { PlanejamentoListObjetivosEntregasComponent } from './planejamento-list-objetivos-entregas/planejamento-list-objetivos-entregas.component';
 import { PlanejamentoOkrComponent } from './planejamento-okr/planejamento-okr.component';
+import { PlanejamentoJanelasElaboracaoComponent } from './planejamento-janelas-elaboracao/planejamento-janelas-elaboracao.component';
 import { UteisModule } from '../../uteis/uteis.module';
 
 
@@ -22,10 +24,12 @@ import { UteisModule } from '../../uteis/uteis.module';
     PlanejamentoFormObjetivoComponent,
     PlanejamentoMapaComponent,
     PlanejamentoListObjetivosEntregasComponent,
-    PlanejamentoOkrComponent
+    PlanejamentoOkrComponent,
+    PlanejamentoJanelasElaboracaoComponent
   ],
   imports: [
     CommonModule,
+    FormsModule,
     SharedModule,
     DndModule,
     DragDropModule,

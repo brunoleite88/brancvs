@@ -40,7 +40,14 @@ class PgemaPlanosAcaoSeeder extends Seeder
         // 1. Obter Entidade e Unidade Raiz da PGE-MA
         $entidade = Entidade::where('sigla', 'PGE-MA')->first() ?? Entidade::first();
         $unidadeRaiz = Unidade::where('sigla', 'PGE-MA')->first() ?? Unidade::first();
-        $planejamento = Planejamento::where('nome', 'like', '%PGE-MA%')->first() ?? Planejamento::first();
+        $planejamento = Planejamento::where('entidade_id', $entidade->id)
+            ->whereNull('planejamento_superior_id')
+            ->where(function ($q) {
+                $q->where('nome', 'like', 'Plano Estratégico Institucional PGE-MA%')
+                  ->orWhere('nome', 'like', '%PGE-MA%');
+            })
+            ->orderBy('created_at')
+            ->first() ?? Planejamento::first();
 
         if (!$entidade || !$unidadeRaiz || !$planejamento) {
             $this->command->error("Entidade, Unidade Raiz ou Planejamento Institucional não encontrados.");

@@ -1,7 +1,13 @@
 <?php
 
+use App\V2\PlanoEntrega\Comissao\ComissaoPlanoEntregaController;
 use App\V2\PlanoEntrega\PlanoEntregaController as PlanoEntregaV2;
 use Illuminate\Support\Facades\Route;
+
+Route::get('plano-entrega/comissao/fila', [ComissaoPlanoEntregaController::class, 'fila']);
+Route::post('plano-entrega/comissao/entrega/{entregaId}/validar', [ComissaoPlanoEntregaController::class, 'validarEntrega'])->whereUuid('entregaId');
+Route::get('plano-entrega/comissao/entrega/{entregaId}/historico', [ComissaoPlanoEntregaController::class, 'historicoEntrega'])->whereUuid('entregaId');
+Route::post('plano-entrega/comissao/plano/{planoId}/submeter', [ComissaoPlanoEntregaController::class, 'submeterPlano'])->whereUuid('planoId');
 
 Route::get('plano-entrega', [PlanoEntregaV2::class, 'buscarPorUnidade']);
 Route::get('plano-entrega/avaliacao-pendente', [PlanoEntregaV2::class, 'avaliacaoPendente']);

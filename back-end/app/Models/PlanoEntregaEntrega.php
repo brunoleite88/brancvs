@@ -33,6 +33,12 @@ class PlanoEntregaEntrega extends ModelBase
     'data_fim', /* datetime; */ // Data final da entrega
     'descricao', /* varchar(256); NOT NULL; */ // Descrição da entrega
     'homologado', /* tinyint; NOT NULL; */ // Se a entrega foi ou não homologada
+    'status_validacao', /* enum('RASCUNHO','AGUARDANDO_VALIDACAO','APROVADA','DEVOLVIDA_RESSALVA','CORRIGIDA'); */
+    'parecer_comissao', /* text; */
+    'impacto_score', /* decimal(5,2); */
+    'impacto_classificacao', /* enum('ALTO','MEDIO','BAIXO'); */
+    'validado_por_id', /* char(36); */
+    'validado_at', /* datetime; */
     'meta', /* json; NOT NULL; */ // Meta para a entrega
     'realizado', /* json; */ // Valor realizado da entrega
     'destinatario', /* varchar(255); */ // Destinatário da entrega
@@ -57,6 +63,8 @@ class PlanoEntregaEntrega extends ModelBase
     'realizado' => AsJson::class,
     'checklist' => AsJson::class,
     'etiquetas' => AsJson::class,
+    'impacto_score' => 'float',
+    'validado_at' => 'datetime',
   ];
 
   public $delete_cascade = ['comentarios', 'reacoes', 'progressos', 'produtos'];
@@ -107,6 +115,16 @@ class PlanoEntregaEntrega extends ModelBase
   public function produtos()
   {
     return $this->hasMany(PlanoEntregaEntregaProduto::class, 'entrega_id');
+  }
+
+  public function validacoes(): \Illuminate\Database\Eloquent\Relations\HasMany
+  {
+    return $this->hasMany(PlanoEntregaEntregaValidacao::class, 'plano_entrega_entrega_id')->orderBy('created_at', 'desc');
+  }
+
+  public function validador(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+  {
+    return $this->belongsTo(Usuario::class, 'validado_por_id');
   }
 
   public function setEntregaPaiIdAttribute($value)

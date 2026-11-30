@@ -374,8 +374,19 @@ class PlanoEntregaController extends ControllerBase
                 - A homologação do plano de entregas não se aplica à Unidade instituidora, ou seja, os planos de entregas vinculados a unidades que sejam instituidoras não precisam ser homologados (RN_PENT_AG).
                 */
                 $data = $request->validate(['id' => ['required']]);
-                $unidadePlano = PlanoEntrega::findOrFail($data["id"])->unidade;
+                $planoModel = PlanoEntrega::findOrFail($data["id"]);
+                $unidadePlano = $planoModel->unidade;
                 $condicoes = $service->buscaCondicoes(['id' => $data['id']]);
+                if (!empty($planoModel->janela_elaboracao_id)) {
+                    $ehAdmin = $usuario->perfil && in_array((int) $usuario->perfil->nivel, [0, 1, 2], true);
+                    if (!$ehAdmin && !$usuario->hasPermissionTo("MOD_PENT_COMISSAO_VALIDAR")) {
+                        throw new ServerException("ValidateUsuario", "Este plano está vinculado a uma janela de elaboração e deve ser analisado por entrega pela Comissão de Planejamento (MOD_PENT_COMISSAO_VALIDAR).");
+                    }
+                    if (!$condicoes['planoHomologando']) {
+                        throw new ServerException("ValidatePlanoEntrega", "O plano de entregas não pode ser homologado porque não se encontra no status AGUARDANDO HOMOLOGAÇÃO.\n[ver RN_PENT_Y]");
+                    }
+                    break;
+                }
                 $condition1 = $condicoes['planoHomologando'];
                 $condition2 = $condicoes['gestorUnidadePaiUnidadePlano'];
                 $condition3 = $condicoes['unidadePaiUnidadePlanoEhLotacao'] && $usuario->hasPermissionTo("MOD_PENT_HOMOL");
@@ -394,10 +405,12 @@ class PlanoEntregaController extends ControllerBase
                     - o usuário logado precisa ser gestor titular ou substituto da Unidade do plano (Unidade B)
                 */
                 $data = $request->validate(['id' => ['required']]);
+                $planoModelLib = PlanoEntrega::find($data['id']);
                 $condicoes = $service->buscaCondicoes(['id' => $data['id']]);
                 $condition1 = $condicoes['planoIncluido'];
                 $condition2 = $condicoes['nrEntregas'] > 0;
-                $condition3 = $condicoes['gestorUnidadePlano'];
+                $condition3 = $condicoes['gestorUnidadePlano']
+                    || (!empty($planoModelLib?->janela_elaboracao_id) && ($condicoes['gestorDelegadoUnidadePlano'] || ($condicoes['unidadePlanoEhLotacao'] && $usuario->hasPermissionTo("MOD_PENT_LIB_HOMOL"))));
                 if (!$condition1) throw new ServerException("ValidatePlanoEntrega", "O plano de entregas não pode ser liberado para homologação porque não se encontra no status INCLUIDO.\n[ver RN_PENT_AA]");
                 if (!$condition2) throw new ServerException("ValidatePlanoEntrega", "O plano de entregas não pode ser liberado para homologação porque ainda não possui nenhuma entrega.\n[ver RN_PENT_AA]");
                 if (!$condition3) throw new ServerException("ValidateUsuario", "Não é possível liberar o plano de entregas para homologação porque o usuário logado não é um dos gestores (titular ou substituto) da unidade executora do plano.\n[ver RN_PENT_AA]");

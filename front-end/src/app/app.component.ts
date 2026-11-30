@@ -269,6 +269,12 @@ export class AppComponent implements IAppComponent {
         route: ['gestao', 'planejamento'],
         icon: this.entity.getIcon('Planejamento'),
       },
+      GESTAO_RISCOS: {
+        name: this.lex.translate("Gestão de Riscos"),
+        permition: ['MOD_RISCOS_CONS', 'MOD_RISCOS', 'MOD_PLAN_INST'],
+        route: ['gestao', 'riscos'],
+        icon: 'bi bi-shield-exclamation',
+      },
       PLANOS_ENTREGAS: {
         name: this.lex.translate("Elaboração"),
         permition: 'MOD_PENT',
@@ -277,6 +283,12 @@ export class AppComponent implements IAppComponent {
         params: {
           planejamento: true,
         },
+      },
+      COMISSAO_VALIDACAO: {
+        name: "Validação da Comissão",
+        permition: ['MOD_PENT_COMISSAO_CONS', 'MOD_PENT_COMISSAO_VALIDAR'],
+        route: ['gestao', 'plano-entrega', 'comissao'],
+        icon: 'bi bi-clipboard2-check',
       },
       PLANOS_TRABALHOS: {
         name: "Planos e Execução",
@@ -494,6 +506,12 @@ export class AppComponent implements IAppComponent {
         route: ['relatorios', 'exportacao'],
         icon: 'bi bi-file-earmark-arrow-down',
       },
+      RELATORIO_DOCUMENTO_PLANEJAMENTO: {
+        name: "Documento Final do Planejamento",
+        permition: ['MOD_RELATORIOS', 'MOD_PLAN_INST'],
+        route: ['relatorios', 'documento-planejamento'],
+        icon: 'bi bi-file-earmark-richtext',
+      },
       RELATORIO_PLANO_TRABALHO: {
         name: "Ações Individuais",
         permition: 'MOD_RELATORIO_PT',
@@ -577,6 +595,21 @@ export class AppComponent implements IAppComponent {
       ],
     });
 
+    const criarMenuRelatorios = () => ({
+      name: this.lex.translate("Relatórios"),
+      permition: ['MOD_RELATORIOS', 'MOD_PLAN_INST'],
+      id: "navbarDropdownRelatorios",
+      menu: [
+        this.menuSchema.RELATORIO_PLANO_TRABALHO,
+        this.menuSchema.RELATORIO_PLANO_ENTREGA,
+        this.menuSchema.RELATORIO_ENTREGAS,
+        this.menuSchema.RELATORIO_DOCUMENTO_PLANEJAMENTO,
+        this.menuSchema.RELATORIO_USUARIOS,
+        this.menuSchema.RELATORIO_UNIDADES,
+        this.menuSchema.RELATORIO_GERACAO,
+      ],
+    });
+
     this.moduloGestao = [
       {
         name: "Ações Setoriais",
@@ -585,6 +618,7 @@ export class AppComponent implements IAppComponent {
         icon: 'bi bi-list',
         menu: [
           this.menuSchema.PLANOS_ENTREGAS,
+          this.menuSchema.COMISSAO_VALIDACAO,
           this.menuSchema.EXECUCAO_PLANOS_ENTREGAS,
           this.menuSchema.AVALIACAO_PLANOS_ENTREGAS,
         ],
@@ -610,25 +644,14 @@ export class AppComponent implements IAppComponent {
         id: "navbarDropdownGestaoPlanejamento",
         menu: [
           this.menuSchema.PLANEJAMENTOS_INSTITUCIONAIS,
+          this.menuSchema.GESTAO_RISCOS,
           this.menuSchema.CADEIAS_VALORES,
           this.menuSchema.PROGRAMAS_GESTAO,
           this.menuSchema.EIXOS_TEMATICOS,
           this.menuSchema.ELEMENTOS_PLANEJAMENTO,
         ],
       },
-      {
-        name: this.lex.translate("Relatórios"),
-        permition: "MOD_RELATORIOS",
-        id: "navbarDropdownRelatorios",
-        menu: [
-          this.menuSchema.RELATORIO_PLANO_TRABALHO,
-          this.menuSchema.RELATORIO_PLANO_ENTREGA,
-          this.menuSchema.RELATORIO_ENTREGAS,
-          this.menuSchema.RELATORIO_USUARIOS,
-          this.menuSchema.RELATORIO_UNIDADES,
-          this.menuSchema.RELATORIO_GERACAO,
-        ],
-      },
+      criarMenuRelatorios(),
       {
         name: this.lex.translate("Painéis Gerenciais"),
         icon: 'bi bi-bar-chart-line',
@@ -657,6 +680,7 @@ export class AppComponent implements IAppComponent {
       },
       Object.assign({}, this.menuSchema.OCORRENCIAS),
       Object.assign({}, this.menuSchema.CORREGEDORIA_PAINEL),
+      Object.assign({}, this.menuSchema.RELATORIO_DOCUMENTO_PLANEJAMENTO),
       Object.assign({}, this.menuSchema.RELATORIO_USUARIOS, {
         name: this.lex.translate("Relatório de Agentes Públicos"),
       }),
@@ -670,19 +694,7 @@ export class AppComponent implements IAppComponent {
     ];
 
     this.moduloAdministrador = [
-      {
-        name: this.lex.translate("Relatórios"),
-        permition: "MOD_RELATORIOS",
-        id: "navbarDropdownRelatorios",
-        menu: [
-          this.menuSchema.RELATORIO_PLANO_TRABALHO,
-          this.menuSchema.RELATORIO_PLANO_ENTREGA,
-          this.menuSchema.RELATORIO_ENTREGAS,
-          this.menuSchema.RELATORIO_USUARIOS,
-          this.menuSchema.RELATORIO_UNIDADES,
-          this.menuSchema.RELATORIO_GERACAO,
-        ],
-      },
+      criarMenuRelatorios(),
       {
         name: this.lex.translate("Painéis Gerenciais"),
         icon: 'bi bi-bar-chart-line',

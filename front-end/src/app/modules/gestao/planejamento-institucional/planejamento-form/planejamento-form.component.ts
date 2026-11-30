@@ -55,6 +55,8 @@ export class PlanejamentoFormComponent extends PageFormBase<Planejamento, Planej
       data_fim: { default: null },
       missao: { default: "" },
       visao: { default: "" },
+      introducao: { default: "" },
+      historico: { default: "" },
       valores: { default: [] },
       valor_texto: { default: "" },
       resultados_institucionais: { default: [] },
@@ -237,6 +239,28 @@ export class PlanejamentoFormComponent extends PageFormBase<Planejamento, Planej
     this.objetivos!.planejamento_superior_id = this.form.controls.planejamento_superior_id.value;
     //this.objetivos?.grid?.loadColumns();
     this.cdRef.detectChanges();
+  }
+
+  public podeDerivarRisco(): boolean {
+    return !this.formDisabled && !!this.entity?.id && (this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_RISCOS_INCL'));
+  }
+
+  public derivarRisco(origem: 'SWOT' | 'PESTAL', controlName: string, rotulo: string): void {
+    const valor = String(this.form.controls[controlName]?.value || '').trim();
+    const referencia = valor ? `${rotulo}: ${valor}` : rotulo;
+    const planejamentoId = this.entity?.id || '';
+    this.go.navigate(
+      {
+        route: ['gestao', 'riscos'],
+        params: {
+          novo_risco: '1',
+          planejamento_id: planejamentoId,
+          origem,
+          referencia,
+        },
+      },
+      { root: true }
+    );
   }
 
   /**

@@ -8,10 +8,46 @@
         </div>
         <div class="row">
             <input-text #nome [size]="4" label="Nome" controlName="nome" [attr.maxlength]=250 required></input-text>
-            <input-search #planejamento [size]="4" [emptyValue]="null" controlName="planejamento_id" label="Planejamento Institucional" [dao]="planejamentoInstitucionalDao"></input-search>
+            <input-search #planejamento [size]="4" [emptyValue]="null" controlName="planejamento_id" label="Planejamento Institucional" [dao]="planejamentoInstitucionalDao" (change)="onPlanejamentoChange()"></input-search>
             <input-search #cadeiaValor [size]="4" [emptyValue]="null" controlName="cadeia_valor_id" label="Cadeia de Valor" [dao]="cadeiaValorDao"></input-search>
         </div>
+
+        <div *ngIf="janelaElaboracaoInfo?.possui_janelas_configuradas || entity?.janela_elaboracao_id" class="alert py-2 px-3 mt-2 mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2"
+             [ngClass]="(janelaElaboracaoInfo?.janela_aberta || janelaElaboracaoInfo?.janela_correcao || entity?.janela_elaboracao_id) ? 'alert-info' : 'alert-warning'">
+            <div class="small">
+                <i class="bi bi-calendar-check me-1"></i>
+                <ng-container *ngIf="janelaElaboracaoInfo?.janela_aberta as ja; else checkCorrecao">
+                    <strong>Janela de Elaboração Aberta:</strong> {{ja.titulo}}
+                    ({{ja.data_inicio_elaboracao | date:'dd/MM/yyyy'}} a {{ja.data_fim_elaboracao | date:'dd/MM/yyyy'}})
+                </ng-container>
+                <ng-template #checkCorrecao>
+                    <ng-container *ngIf="janelaElaboracaoInfo?.janela_correcao as jc; else semJanela">
+                        <strong>Janela em Correção / Análise:</strong> {{jc.titulo}} (Prazo ressalvas: {{(jc.prazo_correcao_ressalvas || jc.data_fim_validacao || jc.data_fim_elaboracao) | date:'dd/MM/yyyy'}})
+                    </ng-container>
+                </ng-template>
+                <ng-template #semJanela>
+                    <ng-container *ngIf="entity?.janela_elaboracao as je; else fechadoAviso">
+                        <strong>Ciclo vinculado:</strong> {{je.titulo}} ({{je.status}})
+                    </ng-container>
+                    <ng-template #fechadoAviso>
+                        <strong>Atenção:</strong> O período de elaboração deste Planejamento Estratégico encontra-se encerrado no momento.
+                    </ng-template>
+                </ng-template>
+                <div class="mt-1" *ngIf="entity?.id && entity?.janela_elaboracao_id">
+                    <span class="badge bg-success me-1">Aprovadas: {{resumoValidacaoEntregas.aprovadas}}</span>
+                    <span class="badge bg-danger me-1" *ngIf="resumoValidacaoEntregas.devolvidas > 0">Com Ressalva: {{resumoValidacaoEntregas.devolvidas}}</span>
+                    <span class="badge bg-secondary">Pendentes/Rascunho: {{resumoValidacaoEntregas.pendentes}}</span>
+                </div>
+            </div>
+            <button *ngIf="entity?.id && entity?.janela_elaboracao_id && entity?.status === 'INCLUIDO' && !formDisabled"
+                    type="button" class="btn btn-primary btn-sm" [disabled]="submetendoComissao"
+                    (click)="submeterParaComissaoAgora()">
+                <i class="bi bi-send-check me-1"></i>
+                {{submetendoComissao ? 'Enviando...' : (resumoValidacaoEntregas.devolvidas > 0 ? 'Reenviar Ajustes à Comissão' : 'Submeter à Comissão')}}
+            </button>
+        </div>
+
         <separator title="Ações e Entregas"></separator>
-        <plano-entrega-list-entrega #entregas noPersist [disabled]="formDisabled" [control]="form!.controls.entregas" [planejamentoId]="form!.controls.planejamento_id.value" [cadeiaValorId]="form!.controls.cadeia_valor_id.value" [unidadeId]="form!.controls.unidade_id.value" [dataFim]="form!.controls.data_fim.value"></plano-entrega-list-entrega>
+        <plano-entrega-list-entrega #entregas noPersist [disabled]="formDisabled" [entity]="entity" [janelaElaboracaoId]="form!.controls.janela_elaboracao_id.value || entity?.janela_elaboracao_id" [control]="form!.controls.entregas" [planejamentoId]="form!.controls.planejamento_id.value" [cadeiaValorId]="form!.controls.cadeia_valor_id.value" [unidadeId]="form!.controls.unidade_id.value" [dataFim]="form!.controls.data_fim.value"></plano-entrega-list-entrega>
     </div>
 </editable-form>

@@ -113,6 +113,7 @@ export class PlanoEntregaListComponent extends PageListBase<
 		);
 		this.join = [
 			"planejamento:id,nome",
+			"janela_elaboracao",
 			"programa:id,nome,data_inicio,data_fim",
 			"cadeia_valor:id,nome",
 			"unidade:id,sigla,path,data_inativacao,instituidora,unidade_pai_id",
@@ -120,6 +121,7 @@ export class PlanoEntregaListComponent extends PageListBase<
 			"entregas.objetivos.objetivo",
 			"entregas.processos.processo",
 			"entregas.unidade",
+			"entregas.validacoes.avaliador:id,nome",
 			"entregas.comentarios.usuario:id,nome,apelido",
 			"entregas.reacoes.usuario:id,nome,apelido",
 			"entregas.produtos.produto",
@@ -921,6 +923,7 @@ export class PlanoEntregaListComponent extends PageListBase<
 						this.auth.isLotacaoUsuario(planoEntrega.unidade))
 				);
 			case this.BOTAO_HOMOLOGAR:
+				if (planoEntrega.janela_elaboracao_id) return false;
 				/*
           (RN_PENT_Y) Para HOMOLOGAR um plano de entregas:
           - o plano precisa estar com o status HOMOLOGANDO, e:
@@ -959,7 +962,10 @@ export class PlanoEntregaListComponent extends PageListBase<
 					!this.execucao &&
 					this.planoEntregaService.situacaoPlano(planoEntrega) == "INCLUIDO" &&
 					planoEntrega.entregas.length > 0 &&
-					this.unidadeService.isGestorUnidade(planoEntrega.unidade, false)
+					(this.unidadeService.isGestorUnidade(planoEntrega.unidade, !!planoEntrega.janela_elaboracao_id) ||
+						(!!planoEntrega.janela_elaboracao_id &&
+							this.auth.isLotacaoUsuario(planoEntrega.unidade) &&
+							this.auth.hasPermissionTo("MOD_PENT_LIB_HOMOL")))
 				);
 			case this.BOTAO_LOGS:
 				/*

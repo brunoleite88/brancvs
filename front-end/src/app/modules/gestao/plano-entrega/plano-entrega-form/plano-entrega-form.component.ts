@@ -21,6 +21,7 @@ import { addDays } from 'date-fns';
 import { PlanoEntregaEntregaDaoService } from 'src/app/dao/plano-entrega-entrega-dao.service';
 import { InputSelectComponent } from 'src/app/components/input/input-select/input-select.component';
 import { ProgramaService } from 'src/app/services/programa.service';
+import { ComissaoValidacaoApiClient, JanelasAtivasResponse } from '../comissao-validacao-api.client';
 
 @Component({
     selector: 'app-plano-entrega-form',
@@ -44,10 +45,14 @@ export class PlanoEntregaFormComponent extends PageFormBase<PlanoEntrega, PlanoE
   public planoEntregaEntregaDao: PlanoEntregaEntregaDaoService;
   public planejamentoInstitucionalDao: PlanejamentoDaoService;
   public programaService: ProgramaService;
+  public comissaoApi: ComissaoValidacaoApiClient;
   public form: FormGroup;
   public maxPE: Number | undefined;
   public programaMetadata: ProgramaMetadata;
   public unidadeWhere:any;
+  public janelaElaboracaoInfo: JanelasAtivasResponse | null = null;
+  public carregandoJanela: boolean = false;
+  public submetendoComissao: boolean = false;
 
 
   constructor(public injector: Injector) {
@@ -59,13 +64,16 @@ export class PlanoEntregaFormComponent extends PageFormBase<PlanoEntrega, PlanoE
     this.planoEntregaEntregaDao = injector.get<PlanoEntregaEntregaDaoService>(PlanoEntregaEntregaDaoService);
     this.planejamentoInstitucionalDao = injector.get<PlanejamentoDaoService>(PlanejamentoDaoService);
     this.programaService = injector.get<ProgramaService>(ProgramaService);
+    this.comissaoApi = injector.get<ComissaoValidacaoApiClient>(ComissaoValidacaoApiClient);
 
     this.join = [
+      "janela_elaboracao",
       "entregas.entrega", 
       "entregas.objetivos.objetivo", 
       "entregas.processos.processo", 
       "entregas.produtos.produto", 
-      "entregas.unidade", 
+      "entregas.unidade",
+      "entregas.validacoes.avaliador:id,nome",
       "unidade", 
       'entregas.reacoes.usuario:id,nome,apelido'
     ];
@@ -77,6 +85,7 @@ export class PlanoEntregaFormComponent extends PageFormBase<PlanoEntrega, PlanoE
       unidade_id: { default: "" },
       plano_entrega_id: { default: null },  // até o momento, um plano de entrega não poderá estar vinculado a outro (adesão de Plano de Entrega)
       planejamento_id: { default: null },
+      janela_elaboracao_id: { default: null },
       cadeia_valor_id: { default: null },
       programa_id: { default: null },
       entregas: { default: [] },
@@ -144,7 +153,10 @@ export class PlanoEntregaFormComponent extends PageFormBase<PlanoEntrega, PlanoE
     }
 
     let formValue = Object.assign({}, form.value);
-    form.patchValue(this.util.fillForm(formValue, entity));    
+    form.patchValue(this.util.fillForm(formValue, entity));
+    if (entity.planejamento_id) {
+      await this.carregarJanelaElaboracao(entity.planejamento_id, !entity.id);
+    }
     this.cdRef.detectChanges();
   }
 
@@ -311,6 +323,69 @@ export class PlanoEntregaFormComponent extends PageFormBase<PlanoEntrega, PlanoE
       this.form!.controls.data_fim.setValue(new Date(data));
       this.dataFim?.change.emit();
     }
+  }
+
+  public async onPlanejamentoChange() {
+    const planejamentoId = this.form?.controls.planejamento_id?.value;
+    await this.carregarJanelaElaboracao(planejamentoId, !this.entity?.id);
+  }
+
+  public async carregarJanelaElaboracao(planejamentoId?: string | null, vincularAberta: boolean = false) {
+    if (!planejamentoId) {
+      this.janelaElaboracaoInfo = null;
+      if (!this.entity?.id) this.form?.controls.janela_elaboracao_id?.setValue(null);
+      return;
+    }
+    this.carregandoJanela = true;
+    try {
+      this.comissaoApi.janelasAtivasPorPlanejamento(planejamentoId).subscribe({
+        next: (resp) => {
+          this.janelaElaboracaoInfo = resp;
+          if (vincularAberta) {
+            this.form?.controls.janela_elaboracao_id?.setValue(resp.janela_aberta?.id || null);
+          }
+          this.carregandoJanela = false;
+          this.cdRef.detectChanges();
+        },
+        error: () => {
+          this.janelaElaboracaoInfo = null;
+          this.carregandoJanela = false;
+        },
+      });
+    } catch {
+      this.carregandoJanela = false;
+    }
+  }
+
+  public get resumoValidacaoEntregas(): { aprovadas: number; devolvidas: number; pendentes: number } {
+    const entregas = (this.form?.controls.entregas?.value || []) as PlanoEntregaEntrega[];
+    return {
+      aprovadas: entregas.filter((e) => e.status_validacao === 'APROVADA').length,
+      devolvidas: entregas.filter((e) => e.status_validacao === 'DEVOLVIDA_RESSALVA').length,
+      pendentes: entregas.filter((e) => ['RASCUNHO', 'AGUARDANDO_VALIDACAO', 'CORRIGIDA'].includes(e.status_validacao || 'RASCUNHO')).length,
+    };
+  }
+
+  public async submeterParaComissaoAgora() {
+    if (!this.entity?.id) return;
+    const ok = await this.dialog.confirm(
+      'Submeter à Comissão de Planejamento?',
+      'As entregas pendentes ou corrigidas serão encaminhadas para análise objetiva de impacto e homologação pela Comissão.'
+    );
+    if (!ok) return;
+    this.submetendoComissao = true;
+    this.comissaoApi.submeterPlano(this.entity.id, { justificativa: 'Submetido pela unidade na tela de Elaboração.' }).subscribe({
+      next: (resp) => {
+        this.submetendoComissao = false;
+        this.dialog.topAlert(`Plano submetido (${resp.entregas_enviadas} entrega(s) encaminhada(s)).`, 4500);
+        if (this.entity) this.entity.status = resp.status as any;
+        this.close();
+      },
+      error: (err) => {
+        this.submetendoComissao = false;
+        this.dialog.alert('Erro ao submeter', err?.error?.error || err?.message || 'Não foi possível enviar para a Comissão.');
+      },
+    });
   }
 
 }

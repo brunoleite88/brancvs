@@ -3,6 +3,7 @@ import { Avaliacao, HasAvaliacao } from './avaliacao.model';
 import { Base } from './base.model';
 import { CadeiaValor } from './cadeia-valor.model';
 import { Planejamento } from './planejamento.model';
+import { PlanejamentoJanelaElaboracao } from './planejamento-janela-elaboracao.model';
 import { PlanoEntregaEntrega } from './plano-entrega-entrega.model';
 import { Programa } from './programa.model';
 import { HasStatus, StatusJustificativa } from './status-justificativa.model';
@@ -25,6 +26,7 @@ export class PlanoEntrega extends Base implements HasStatus, HasAvaliacao {
   public avaliacao?: Avaliacao;
   public unidade?: Unidade;
   public planejamento?: Planejamento;
+  public janela_elaboracao?: PlanejamentoJanelaElaboracao;
   public cadeia_valor?: CadeiaValor;
   public programa?: Programa;
   public plano_entrega?: PlanoEntrega;                              // Plano de Entrega ao qual aderiu
@@ -47,6 +49,7 @@ export class PlanoEntrega extends Base implements HasStatus, HasAvaliacao {
   public avaliacao_id: string | null = null;
   public plano_entrega_id: string | null = null;
   public planejamento_id: string | null = null;
+  public janela_elaboracao_id: string | null = null;
   public cadeia_valor_id: string | null = null;
   public programa_id: string | null = null;
 	public has_progresso: boolean = false;
