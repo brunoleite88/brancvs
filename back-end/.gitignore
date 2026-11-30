@@ -29,6 +29,7 @@ yarn-error.log
 /public/index.html
 /public/app.json
 /storage/logs
+/storage/fonts/*.ufm.json
 /storage/phpstan
 /storage/framework/phpstan
 .phpstan-diagnostics/

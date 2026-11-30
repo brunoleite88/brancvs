@@ -48,13 +48,19 @@ class PetrvsController extends ControllerBase
     );
 
     if (!$tenant) {
+      $tenant = Cache::remember('domain:tenant:default', 900, fn() =>
+        Domain::where('tenant_id', config('petrvs.entidade', 'pgema'))->with('tenant')->first()
+      );
+    }
+
+    if (!$tenant) {
       $app_config = config("app");
       $petrvs_config = config("petrvs");
       $google_config = config("google");
       $config = json_encode([
-        "api_url" => $app_config["url"],
+        "api_url" => $request->getSchemeAndHttpHost(),
         "app_env" => $app_config["env"],
-        "edicao" => "MGI",
+        "edicao" => "pgema",
         "entidade" => $petrvs_config["entidade"],
         "suporte_url" => $petrvs_config["suporte"],
         "logo_url" => $petrvs_config["logo"],
@@ -88,10 +94,10 @@ class PetrvsController extends ControllerBase
     }
 
     $config = json_encode([
-      "api_url" => $protocol . "://" . $dominioUrl,
+      "api_url" => $request->getSchemeAndHttpHost(),
       "app_env" => config("app.env"),
       "edicao" => $tenant["edition"]?? $petrvs_config["edition"],
-      "entidade" => $tenant["entidade"] ?? $petrvs_config["entidade"] ?? $tenant["id"],
+      "entidade" => $tenant["id"] ?? $tenant["entidade"] ?? $petrvs_config["entidade"] ?? "pgema",
       "suporte_url" => $tenant["dominio_url"],
       "logo_url" => null,
       "versao" => $tenant["version"] ?? "3.2.3",

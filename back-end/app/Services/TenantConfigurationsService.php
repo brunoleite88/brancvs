@@ -93,6 +93,10 @@ class TenantConfigurationsService
             config(['session.domain' => $dominioUrl]);
         } else {
             config(['session.domain' => null]);
+            if ($protocol !== 'https') {
+                config(['session.secure' => false]);
+                config(['session.same_site' => 'lax']);
+            }
         }
         config(['sanctum.stateful' => [
             $dominioUrl,
