@@ -35,6 +35,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
   readonly incluirObjetivosMetas = signal<boolean>(true);
   readonly incluirPlanosAcao = signal<boolean>(true);
   readonly incluirProjetosEstruturantes = signal<boolean>(true);
+  readonly incluirRiscosEstrategicos = signal<boolean>(true);
 
   readonly carregandoPlanos = signal<boolean>(true);
   readonly carregandoDocumento = signal<boolean>(false);
@@ -163,6 +164,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
       incluir_objetivos_metas: this.incluirObjetivosMetas(),
       incluir_planos_acao: this.incluirPlanosAcao(),
       incluir_projetos_estruturantes: this.incluirProjetosEstruturantes(),
+      incluir_riscos_estrategicos: this.incluirRiscosEstrategicos(),
     };
   }
 

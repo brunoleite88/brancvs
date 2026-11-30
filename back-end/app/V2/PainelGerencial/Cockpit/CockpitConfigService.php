@@ -61,11 +61,13 @@ class CockpitConfigService
                     ['id' => 'repactuacoes', 'label' => 'Repactuações', 'visivel' => true],
                     ['id' => 'corregedoria_mes', 'label' => 'Relatórios Corregedoria', 'visivel' => true],
                     ['id' => 'ocorrencias_ativas', 'label' => 'Ocorrências Vigentes', 'visivel' => false],
+                    ['id' => 'riscos_institucionais', 'label' => 'Riscos Institucionais', 'visivel' => true],
                 ],
                 'secoes' => [
                     ['id' => 'kpis_globais', 'label' => 'Indicadores Executivos (KPIs)', 'visivel' => true],
                     ['id' => 'pilares_eixos', 'label' => 'Distribuição Estratégica (9 Eixos & Pilares 3 Ps)', 'visivel' => true],
                     ['id' => 'macro_areas', 'label' => 'Consolidação por Macro-Área', 'visivel' => true],
+                    ['id' => 'riscos_estrategicos', 'label' => 'Monitoramento de Riscos Institucionais e Gatilhos', 'visivel' => true],
                     ['id' => 'tabela_unidades', 'label' => 'Painel Executivo por Setor', 'visivel' => true],
                 ],
                 'colunas_tabela' => [

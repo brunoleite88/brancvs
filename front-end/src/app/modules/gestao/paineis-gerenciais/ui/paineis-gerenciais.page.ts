@@ -29,6 +29,7 @@ export class PaineisGerenciaisPage {
     { titulo: 'Conformidade', rota: 'conformidade', icon: 'bi bi-clipboard2-check' },
     { titulo: 'Projetos', rota: 'projetos', icon: 'bi bi-kanban' },
     { titulo: 'Monitoramento & Repactuação', rota: 'repactuacoes', icon: 'bi bi-clock-history' },
+    { titulo: 'Gestão de Riscos', rota: 'riscos', icon: 'bi bi-shield-exclamation', permissao: 'MOD_RISCOS_CONS' },
   ];
 
   get paineis(): PainelItem[] {

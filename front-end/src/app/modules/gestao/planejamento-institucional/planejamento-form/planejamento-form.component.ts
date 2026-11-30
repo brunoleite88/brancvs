@@ -241,6 +241,28 @@ export class PlanejamentoFormComponent extends PageFormBase<Planejamento, Planej
     this.cdRef.detectChanges();
   }
 
+  public podeDerivarRisco(): boolean {
+    return !this.formDisabled && !!this.entity?.id && (this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_RISCOS_INCL'));
+  }
+
+  public derivarRisco(origem: 'SWOT' | 'PESTAL', controlName: string, rotulo: string): void {
+    const valor = String(this.form.controls[controlName]?.value || '').trim();
+    const referencia = valor ? `${rotulo}: ${valor}` : rotulo;
+    const planejamentoId = this.entity?.id || '';
+    this.go.navigate(
+      {
+        route: ['gestao', 'riscos'],
+        params: {
+          novo_risco: '1',
+          planejamento_id: planejamentoId,
+          origem,
+          referencia,
+        },
+      },
+      { root: true }
+    );
+  }
+
   /**
    * 
    * @returns boolean Informa se o planejamento é da Unidade Instituidora ou não.

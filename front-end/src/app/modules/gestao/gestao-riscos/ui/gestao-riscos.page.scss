@@ -1,0 +1,153 @@
+.riscos-container {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.riscos-toolbar-card,
+.riscos-card,
+.riscos-kpi-card {
+  background: var(--background, #ffffff);
+  box-shadow: var(--surface-shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.08));
+  border-radius: 4px;
+  padding: 0.9rem 1.05rem;
+}
+
+.riscos-kpi-card {
+  padding: 0.75rem 0.95rem;
+  border-top: 3px solid var(--interactive, #1351b4);
+}
+
+.riscos-param-list li {
+  line-height: 1.32;
+}
+
+.riscos-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #475569;
+  margin-bottom: 0.2rem;
+}
+
+.riscos-kpi-valor {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+
+.riscos-kpi-valor-sm {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  margin-top: 0.25rem;
+}
+
+.riscos-matriz-table th,
+.riscos-matriz-table td {
+  font-size: 0.8rem;
+  border-color: #cbd5e1;
+}
+
+.matriz-celula {
+  min-width: 82px;
+  transition: outline 0.12s ease, background-color 0.12s ease;
+}
+
+.matriz-sub {
+  font-size: 0.65rem;
+  letter-spacing: 0.03em;
+  color: #475569;
+}
+
+.matriz-nivel-critico {
+  background-color: #fef2f2;
+  color: #991b1b;
+}
+
+.matriz-nivel-alto {
+  background-color: #fff7ed;
+  color: #9a3412;
+}
+
+.matriz-nivel-medio {
+  background-color: #fefce8;
+  color: #854d0e;
+}
+
+.matriz-nivel-baixo {
+  background-color: #f8fafc;
+  color: #334155;
+}
+
+.matriz-ativa {
+  outline: 2px solid #1351b4;
+  outline-offset: -2px;
+}
+
+.eixo-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.eixo-ativo {
+  background-color: #eff6ff;
+  box-shadow: inset 3px 0 0 #1351b4;
+}
+
+.riscos-tabela th {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  color: #475569;
+  background-color: #f8fafc;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+
+.riscos-tabela td {
+  font-size: 0.84rem;
+}
+
+.badge-risco {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.73rem;
+  font-weight: 600;
+}
+
+.badge-critico {
+  background-color: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-alto {
+  background-color: #ffedd5;
+  color: #9a3412;
+}
+
+.badge-medio {
+  background-color: #fef9c3;
+  color: #854d0e;
+}
+
+.badge-baixo {
+  background-color: #dcfce7;
+  color: #166534;
+}
+
+.badge-neutro {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.btn-xs {
+  padding: 0.15rem 0.42rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}

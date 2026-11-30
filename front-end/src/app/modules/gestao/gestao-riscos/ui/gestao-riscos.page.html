@@ -1,0 +1,1574 @@
+<app-breadcrumb></app-breadcrumb>
+
+<div class="container-fluid py-3 px-4 riscos-container">
+  <!-- Cabeçalho e Ações -->
+  <div class="riscos-toolbar-card mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+      <div>
+        <h2 class="h4 fw-bold text-dark mb-1">Gestão de Riscos Institucionais</h2>
+        <p class="text-secondary small mb-0">
+          Registro estruturado (fatores, evento, consequências, medidas, providências e contingências) integrado às unidades, KRs, entregas setoriais e projetos.
+        </p>
+      </div>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (permissoes().contingencia) {
+          <button
+            type="button"
+            class="btn btn-outline-warning text-dark btn-sm"
+            [disabled]="sincronizandoAlertas()"
+            (click)="sincronizarAlertasAgora()"
+            title="Verifica atrasos de prazo e pedidos de repactuação pendentes nas entregas vinculadas"
+          >
+            <i class="bi bi-arrow-repeat me-1"></i>
+            {{ sincronizandoAlertas() ? 'Sincronizando...' : 'Sincronizar Alertas' }}
+          </button>
+        }
+        <div class="input-group input-group-sm" style="width: auto;">
+          <select
+            class="form-select form-select-sm"
+            aria-label="Tipo de documento para exportação"
+            [ngModel]="documentoSelecionado()"
+            (ngModelChange)="documentoSelecionado.set($event)"
+            [disabled]="exportando() !== null"
+          >
+            <option value="PLANO_RISCOS">Plano de Gestão de Riscos</option>
+            <option value="PLANO_CONTINGENCIAS">Plano de Contingências</option>
+          </select>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="exportando() !== null"
+            (click)="exportar('pdf')"
+            title="Exportar documento selecionado em PDF"
+          >
+            <i class="bi bi-file-earmark-pdf me-1"></i>
+            {{ exportando() === 'pdf' ? 'PDF...' : 'PDF' }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            [disabled]="exportando() !== null"
+            (click)="exportar('docx')"
+            title="Exportar documento selecionado em DOCX (Word editável)"
+          >
+            <i class="bi bi-file-earmark-word me-1"></i>
+            {{ exportando() === 'docx' ? 'DOCX...' : 'DOCX' }}
+          </button>
+        </div>
+        @if (permissoes().incluir) {
+          <button type="button" class="btn btn-primary btn-sm" (click)="abrirNovoRisco()">
+            <i class="bi bi-plus-lg me-1"></i>
+            Novo Risco
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    @if (painel(); as data) {
+      <div class="row g-2 mt-2 pt-2 border-top align-items-end">
+        <div class="col-12 col-md-4 col-xl-3">
+          <label class="form-label form-label-sm mb-1 text-secondary">Buscar risco</label>
+          <input
+            type="text"
+            class="form-control form-control-sm"
+            placeholder="Código, título ou evento..."
+            [ngModel]="filtroBusca()"
+            (ngModelChange)="filtroBusca.set($event)"
+            (keyup.enter)="aplicarFiltros()"
+          />
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <label class="form-label form-label-sm mb-1 text-secondary">Categoria</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroCategoria()" (ngModelChange)="filtroCategoria.set($event); aplicarFiltros()">
+            <option value="">Todas</option>
+            @for (cat of data.catalogos.categorias; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-6 col-md-4 col-xl-2">
+          <label class="form-label form-label-sm mb-1 text-secondary">Status</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroStatus()" (ngModelChange)="filtroStatus.set($event); aplicarFiltros()">
+            <option value="">Todos</option>
+            @for (st of data.catalogos.status_risco; track st.value) {
+              <option [value]="st.value">{{ st.label }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-8 col-xl-3">
+          <label class="form-label form-label-sm mb-1 text-secondary">Unidade Responsável</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroUnidadeId()" (ngModelChange)="filtroUnidadeId.set($event); aplicarFiltros()">
+            <option value="">Todas</option>
+            @for (u of data.catalogos.unidades; track u.id) {
+              <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-2 d-flex gap-1">
+          <button type="button" class="btn btn-outline-primary btn-sm flex-fill" title="Aplicar filtros" (click)="aplicarFiltros()">
+            <i class="bi bi-search me-1"></i>Filtrar
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" (click)="limparFiltros()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="col-12 col-md-4 col-xl-4">
+          <label class="form-label form-label-sm mb-1 text-secondary">Planejamento</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroPlanejamentoId()" (ngModelChange)="filtroPlanejamentoId.set($event); aplicarFiltros()">
+            <option value="">Todos</option>
+            @for (pl of data.catalogos.planejamentos; track pl.id) {
+              <option [value]="pl.id">{{ pl.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-3">
+          <label class="form-label form-label-sm mb-1 text-secondary">Eixo Temático</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroEixoId()" (ngModelChange)="filtroEixoId.set($event); aplicarFiltros()">
+            <option value="">Todos os eixos</option>
+            @for (ex of data.catalogos.eixos; track ex.id) {
+              <option [value]="ex.id">{{ ex.nome }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-12 col-md-4 col-xl-5">
+          <label class="form-label form-label-sm mb-1 text-secondary">Objetivo / KR Estratégico Vinculado</label>
+          <select class="form-select form-select-sm" [ngModel]="filtroObjetivoId()" (ngModelChange)="filtroObjetivoId.set($event); aplicarFiltros()">
+            <option value="">Todos os objetivos e KRs</option>
+            @for (ob of data.catalogos.objetivos_krs; track ob.id) {
+              <option [value]="ob.id">
+                {{ ob.integra_okr ? '[KR]' : '[Obj]' }} {{ ob.nome }} @if (ob.eixo_nome) { ({{ ob.eixo_nome }}) }
+              </option>
+            }
+          </select>
+        </div>
+      </div>
+    }
+  </div>
+
+  @if (erroMensagem()) {
+    <div class="alert alert-danger py-2 small">{{ erroMensagem() }}</div>
+  }
+
+  @if (carregando() && !painel()) {
+    <div class="riscos-card p-5 text-center text-secondary">
+      <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+      Carregando Gestão de Riscos...
+    </div>
+  }
+
+  @if (painel(); as data) {
+    <!-- KPIs -->
+    <div class="row g-2 mb-3">
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">Riscos Mapeados</div>
+          <div class="riscos-kpi-valor">{{ data.resumo.total_riscos }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">Críticos / Altos</div>
+          <div class="riscos-kpi-valor">{{ data.resumo.criticos_altos }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">Atuação Máxima</div>
+          <div class="riscos-kpi-valor">{{ data.resumo.atuacao_maxima }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">Contingências Alerta/Acion.</div>
+          <div class="riscos-kpi-valor">{{ data.resumo.contingencias_alerta_acionadas }}</div>
+          @if ((data.resumo.riscos_com_alerta_gatilho ?? 0) > 0) {
+            <div class="small text-danger mt-1">{{ data.resumo.riscos_com_alerta_gatilho }} risco(s) com desvio</div>
+          }
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">KRs Expostos / Ações</div>
+          <div class="riscos-kpi-valor-sm">
+            {{ data.resumo.krs_expostos }} KRs · {{ data.resumo.entregas_vinculadas + data.resumo.projetos_vinculados }} ações
+          </div>
+          @if (data.resumo.acoes_atrasadas > 0) {
+            <div class="small text-danger mt-1">{{ data.resumo.acoes_atrasadas }} em atraso/repact.</div>
+          }
+        </div>
+      </div>
+      <div class="col-6 col-md-4 col-xl-2">
+        <div class="riscos-kpi-card h-100">
+          <div class="riscos-kpi-label">Mitigação Média Real</div>
+          <div class="riscos-kpi-valor">
+            {{ data.resumo.indice_mitigacao_medio !== null ? (data.resumo.indice_mitigacao_medio | number:'1.1-1') + '%' : '-' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Matriz + Exposição Estratégica + Parâmetros (grade adaptativa full-width) -->
+    <div class="row g-3 mb-3">
+      <div [class]="data.exposicao_por_eixo.length > 0 ? 'col-12 col-lg-6 col-xxl-4' : 'col-12 col-lg-7 col-xl-6'">
+        <div class="riscos-card h-100">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="h6 fw-bold text-dark mb-0">Matriz de Priorização (Relevância × Atuação)</h3>
+            @if (filtroRelevancia() || filtroAtuacao()) {
+              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="filtroRelevancia.set(''); filtroAtuacao.set(''); aplicarFiltros()">
+                Limpar célula
+              </button>
+            }
+          </div>
+          <p class="text-muted small mb-2">Clique em uma célula para filtrar os riscos correspondentes na lista.</p>
+          <div class="table-responsive">
+            <table class="table table-bordered table-sm riscos-matriz-table mb-0">
+              <thead>
+                <tr>
+                  <th class="bg-light text-secondary">Relevância \ Atuação</th>
+                  @for (col of data.matriz.colunas; track col.value) {
+                    <th class="text-center bg-light text-secondary">{{ col.label }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (linha of data.matriz.linhas; track linha.relevancia) {
+                  <tr>
+                    <th class="bg-light text-dark align-middle">{{ linha.relevancia_label }}</th>
+                    @for (cel of linha.celulas; track cel.necessidade_atuacao) {
+                      <td
+                        class="text-center align-middle matriz-celula"
+                        [class]="'matriz-nivel-' + cel.nivel.toLowerCase() + (celulaSelecionada(cel) ? ' matriz-ativa' : '')"
+                        role="button"
+                        tabindex="0"
+                        (click)="alternarCelulaMatriz(cel)"
+                        (keydown.enter)="alternarCelulaMatriz(cel)"
+                      >
+                        <div class="fw-bold fs-6">{{ cel.total }}</div>
+                        <div class="small text-uppercase matriz-sub">{{ cel.nivel }}</div>
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      @if (data.exposicao_por_eixo.length > 0) {
+        <div class="col-12 col-lg-6 col-xxl-5">
+          <div class="riscos-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h3 class="h6 fw-bold text-dark mb-0">Exposição Estratégica por Eixo Temático</h3>
+              @if (filtroEixoId()) {
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="filtroEixoId.set(''); aplicarFiltros()">
+                  Limpar eixo
+                </button>
+              }
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0 riscos-tabela">
+                <thead>
+                  <tr>
+                    <th>Eixo Temático</th>
+                    <th class="text-end">Riscos</th>
+                    <th class="text-end">Crít./Alt.</th>
+                    <th class="text-end">KRs</th>
+                    <th class="text-end">Ações</th>
+                    <th style="width: 26%">Mitigação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (ex of data.exposicao_por_eixo; track ex.id) {
+                    <tr
+                      [class.eixo-ativo]="filtroEixoId() === ex.id"
+                      (click)="alternarEixo(ex.id)"
+                      style="cursor: pointer;"
+                    >
+                      <td>
+                        <span class="eixo-dot me-2" [style.backgroundColor]="ex.cor"></span>
+                        <span class="fw-semibold text-dark">{{ ex.nome }}</span>
+                      </td>
+                      <td class="text-end fw-semibold">{{ ex.total_riscos }}</td>
+                      <td class="text-end">{{ ex.criticos_altos }}</td>
+                      <td class="text-end">{{ ex.krs_expostos }}</td>
+                      <td class="text-end">{{ ex.entregas_vinculadas }}</td>
+                      <td>
+                        @if (ex.mitigacao_media_pct !== null) {
+                          <div class="d-flex align-items-center gap-2">
+                            <div class="progress flex-fill" style="height: 6px;">
+                              <div class="progress-bar bg-primary" [style.width.%]="ex.mitigacao_media_pct"></div>
+                            </div>
+                            <span class="small fw-semibold text-dark">{{ ex.mitigacao_media_pct | number:'1.1-1' }}%</span>
+                          </div>
+                        } @else {
+                          <span class="text-muted small">-</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div [class]="data.exposicao_por_eixo.length > 0 ? 'col-12 col-xxl-3' : 'col-12 col-lg-5 col-xl-6'">
+        <div class="riscos-card h-100">
+          <h3 class="h6 fw-bold text-dark mb-2">Parâmetros Institucionais</h3>
+          <div class="mb-2">
+            <div class="fw-semibold small text-primary mb-1">Relevância (afetação à missão)</div>
+            <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+              @for (rel of data.catalogos.relevancias; track rel.value) {
+                <li class="mb-1"><strong class="text-dark">{{ rel.label }}:</strong> {{ rel.descricao }}</li>
+              }
+            </ul>
+          </div>
+          <div class="border-top pt-2 mt-2">
+            <div class="fw-semibold small text-primary mb-1">Necessidade de Atuação (urgência)</div>
+            <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+              @for (at of data.catalogos.atuacoes; track at.value) {
+                <li class="mb-1"><strong class="text-dark">{{ at.label }}:</strong> {{ at.descricao }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de Riscos -->
+    <div class="riscos-card mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h3 class="h6 fw-bold text-dark mb-0">Catálogo de Riscos ({{ data.riscos.length }})</h3>
+      </div>
+
+      @if (data.riscos.length > 0) {
+        <div class="table-responsive">
+          <table class="table table-sm table-hover align-middle mb-0 riscos-tabela">
+            <thead>
+              <tr>
+                <th style="width: 7%">Código</th>
+                <th>Risco Institucional</th>
+                <th style="width: 9%">Relevância</th>
+                <th style="width: 9%">Atuação</th>
+                <th style="width: 8%">Nível</th>
+                <th style="width: 11%">Mitigação Real</th>
+                <th style="width: 15%">Estrutura &amp; Estratégia</th>
+                <th style="width: 11%">Responsáveis</th>
+                <th style="width: 10%">Status</th>
+                <th class="text-end" style="width: 11%">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of data.riscos; track r.id) {
+                <tr
+                  [class.table-active]="riscoSelecionado()?.id === r.id"
+                  (click)="selecionarRisco(r)"
+                  style="cursor: pointer;"
+                >
+                  <td class="fw-bold text-dark">{{ r.codigo }}</td>
+                  <td>
+                    <div class="fw-semibold text-dark">{{ r.titulo }}</div>
+                    <div class="text-secondary small">
+                      {{ r.categoria_label }}
+                      @if (r.eixos_relacionados.length > 0) {
+                        ·
+                        @for (ex of r.eixos_relacionados; track ex.id; let last = $last) {
+                          <span class="text-primary">{{ ex.nome }}</span>@if (!last) {, }
+                        }
+                      }
+                    </div>
+                  </td>
+                  <td class="small">{{ r.relevancia_label }}</td>
+                  <td class="small">{{ r.atuacao_label }}</td>
+                  <td>
+                    <span [class]="badgeNivelClasse(r.nivel_inerente)">{{ r.nivel_inerente_label }}</span>
+                  </td>
+                  <td class="small">
+                    @if (r.indice_mitigacao_pct !== null) {
+                      <div class="fw-semibold text-dark">{{ r.indice_mitigacao_pct | number:'1.0-1' }}%</div>
+                    } @else {
+                      <span class="text-muted">-</span>
+                    }
+                    @if (r.qtd_acoes_atrasadas > 0) {
+                      <div class="text-danger small">{{ r.qtd_acoes_atrasadas }} em atraso</div>
+                    }
+                  </td>
+                  <td class="small text-secondary">
+                    {{ r.contadores.fatores }} fat. · {{ r.contadores.consequencias }} conseq. · {{ r.contadores.objetivos }} KRs · {{ r.contadores.entregas + r.contadores.projetos }} ações
+                  </td>
+                  <td class="small text-dark">{{ r.responsaveis_siglas || '-' }}</td>
+                  <td class="small">
+                    <span class="badge-risco badge-neutro">{{ r.status_label }}</span>
+                    @if (r.alertas_dinamicos?.possui_alerta_gatilho) {
+                      <div class="text-danger small fw-semibold mt-1">Gatilho / Desvio</div>
+                    }
+                    @if (r.revisao_atrasada) {
+                      <div class="text-danger small fw-semibold mt-1">Revisão vencida</div>
+                    }
+                  </td>
+                  <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
+                    @if (permissoes().revisar) {
+                      <button type="button" class="btn btn-outline-secondary btn-xs me-1" title="Registrar reavaliação" (click)="abrirModalRevisao(r)">
+                        <i class="bi bi-arrow-repeat"></i>
+                      </button>
+                    }
+                    @if (permissoes().editar) {
+                      <button type="button" class="btn btn-outline-primary btn-xs me-1" title="Editar risco" (click)="abrirEditarRisco(r)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    }
+                    @if (permissoes().excluir) {
+                      <button type="button" class="btn btn-outline-danger btn-xs" title="Excluir risco" (click)="excluirRisco(r)">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="text-center text-muted py-4 small">
+          Nenhum risco cadastrado para os filtros selecionados. Clique em <strong>Novo Risco</strong> para iniciar o mapeamento.
+        </div>
+      }
+    </div>
+
+    <!-- Ficha Detalhada Bow-Tie do Risco Selecionado -->
+    @if (riscoSelecionado(); as r) {
+      <div class="riscos-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
+          <div>
+            <span class="text-primary fw-bold small">{{ r.codigo }} · {{ r.categoria_label }}</span>
+            <h3 class="h5 fw-bold text-dark mb-1">{{ r.titulo }}</h3>
+            <div class="d-flex flex-wrap gap-2 small">
+              <span [class]="badgeNivelClasse(r.nivel_inerente)">Nível Inerente: {{ r.nivel_inerente_label }}</span>
+              <span [class]="badgeNivelClasse(r.nivel_residual)">Nível Residual: {{ r.nivel_residual_label }}</span>
+              <span class="badge-risco badge-neutro">Relevância: {{ r.relevancia_label }}</span>
+              <span class="badge-risco badge-neutro">Atuação: {{ r.atuacao_label }}</span>
+              <span class="badge-risco badge-neutro">Status: {{ r.status_label }}</span>
+              <span class="badge-risco badge-neutro">
+                Mitigação Real: {{ r.indice_mitigacao_pct !== null ? (r.indice_mitigacao_pct | number:'1.1-1') + '%' : 'Sem ações' }}
+              </span>
+              @if (r.risco_residual_sugerido !== r.nivel_residual) {
+                <span class="badge-risco badge-medio" title="Sugestão calculada com base no avanço das entregas e contingências">
+                  Residual sugerido: {{ r.risco_residual_sugerido }}
+                </span>
+              }
+            </div>
+          </div>
+          <div class="d-flex gap-2">
+            @if (permissoes().contingencia) {
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirModalIncidente(r)">
+                <i class="bi bi-exclamation-circle me-1"></i>Registrar Incidente
+              </button>
+            }
+            @if (permissoes().revisar) {
+              <button type="button" class="btn btn-outline-primary btn-sm" (click)="abrirModalRevisao(r)">
+                <i class="bi bi-arrow-repeat me-1"></i>Reavaliar
+              </button>
+            }
+            @if (permissoes().editar) {
+              <button type="button" class="btn btn-primary btn-sm" (click)="abrirEditarRisco(r)">
+                <i class="bi bi-pencil me-1"></i>Editar Ficha
+              </button>
+            }
+          </div>
+        </div>
+
+        @if (r.alertas_dinamicos?.possui_alerta_gatilho) {
+          <div class="alert alert-warning border-warning py-2 px-3 small mb-3">
+            <div class="fw-bold text-dark mb-1">
+              <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+              Alertas Dinâmicos Detectados nas Entregas Setoriais Vinculadas
+            </div>
+            @if ((r.alertas_dinamicos?.qtd_entregas_atrasadas ?? 0) > 0) {
+              <div>
+                <strong>Entregas com prazo vencido ({{ r.alertas_dinamicos?.qtd_entregas_atrasadas }}):</strong>
+                @for (ea of r.alertas_dinamicos?.entregas_em_atraso ?? []; track ea.plano_entrega_entrega_id; let last = $last) {
+                  {{ ea.unidade_sigla }} ({{ ea.progresso_realizado | number:'1.0-1' }}%, prazo {{ ea.data_fim }})@if (!last) { · }
+                }
+              </div>
+            }
+            @if ((r.alertas_dinamicos?.qtd_repactuacoes_pendentes ?? 0) > 0) {
+              <div class="mt-1">
+                <strong>Repactuações pendentes ({{ r.alertas_dinamicos?.qtd_repactuacoes_pendentes }}):</strong>
+                @for (rp of r.alertas_dinamicos?.repactuacoes_pendentes ?? []; track rp.id; let last = $last) {
+                  {{ rp.unidade_sigla }} [{{ rp.tipo }}]: {{ rp.motivo }}@if (!last) { · }
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Abas da Ficha -->
+        <ul class="nav nav-tabs mb-3 small">
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'GERAL'" (click)="abaFicha.set('GERAL')">
+              Visão Geral e Classificação
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'BOWTIE'" (click)="abaFicha.set('BOWTIE')">
+              Fatores ({{ r.contadores.fatores }}) e Consequências ({{ r.contadores.consequencias }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'ESTRATEGIA'" (click)="abaFicha.set('ESTRATEGIA')">
+              Estratégia, Ações &amp; KRs ({{ r.contadores.objetivos + r.contadores.entregas + r.contadores.projetos }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'MEDIDAS'" (click)="abaFicha.set('MEDIDAS')">
+              Medidas ({{ r.contadores.medidas_adotadas }}) e Providências ({{ r.contadores.providencias_sugeridas }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'CONTINGENCIAS'" (click)="abaFicha.set('CONTINGENCIAS')">
+              Contingências ({{ r.contadores.contingencias }}) e Incidentes ({{ r.contadores.incidentes }})
+            </button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" [class.active]="abaFicha() === 'REVISOES'" (click)="abaFicha.set('REVISOES')">
+              Histórico de Revisões ({{ r.contadores.revisoes }})
+            </button>
+          </li>
+        </ul>
+
+        @if (abaFicha() === 'GERAL') {
+          <div class="row g-3">
+            <div class="col-md-8">
+              <div class="fw-semibold text-primary small text-uppercase mb-1">O que é (Evento de Risco)</div>
+              <p class="mb-3">{{ r.descricao_evento }}</p>
+              @if (r.origem_referencia_texto) {
+                <div class="fw-semibold text-secondary small text-uppercase mb-1">Contexto / Origem ({{ r.origem_diagnostico }})</div>
+                <p class="small text-secondary mb-0">{{ r.origem_referencia_texto }}</p>
+              }
+            </div>
+            <div class="col-md-4">
+              <table class="table table-sm table-bordered small mb-0">
+                <tbody>
+                  <tr>
+                    <th class="bg-light" style="width: 44%">Planejamento</th>
+                    <td>{{ r.planejamento_nome || 'Transversal' }}</td>
+                  </tr>
+                  <tr>
+                    <th class="bg-light">Unidade Gestora</th>
+                    <td>{{ r.unidade_gestora_sigla ? (r.unidade_gestora_sigla + ' — ' + r.unidade_gestora_nome) : '-' }}</td>
+                  </tr>
+                  <tr>
+                    <th class="bg-light">Responsáveis</th>
+                    <td>{{ r.responsaveis_siglas || '-' }}</td>
+                  </tr>
+                  <tr>
+                    <th class="bg-light">Probabilidade × Impacto</th>
+                    <td>P={{ r.probabilidade }} × I={{ r.impacto }}</td>
+                  </tr>
+                  <tr>
+                    <th class="bg-light">Próxima Revisão</th>
+                    <td>{{ r.proxima_revisao_formatada || 'Não agendada' }}</td>
+                  </tr>
+                  <tr>
+                    <th class="bg-light">Processo SEI</th>
+                    <td>{{ r.numero_processo_sei || '-' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        @if (abaFicha() === 'BOWTIE') {
+          <div class="row g-3">
+            <div class="col-md-6">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Fatores / Causas</h4>
+              @if (r.fatores.length > 0) {
+                @for (f of r.fatores; track f.id ?? $index) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="fw-semibold text-primary">{{ f.tipo_label }}</span>
+                      <span class="text-secondary">Peso: {{ f.peso_causal }} · {{ f.controlavel ? 'Controlável' : 'Externo' }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark small">{{ f.titulo }}</div>
+                    @if (f.descricao) {
+                      <div class="text-secondary small mt-1">{{ f.descricao }}</div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhum fator causal cadastrado.</p>
+              }
+            </div>
+            <div class="col-md-6">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Consequências Potenciais</h4>
+              @if (r.consequencias.length > 0) {
+                @for (c of r.consequencias; track c.id ?? $index) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="fw-semibold text-primary">{{ c.dimensao_label }}</span>
+                      <span class="text-secondary">Severidade: {{ c.severidade }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark small">{{ c.titulo }}</div>
+                    @if (c.descricao) {
+                      <div class="text-secondary small mt-1">{{ c.descricao }}</div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhuma consequência cadastrada.</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (abaFicha() === 'ESTRATEGIA') {
+          <div class="row g-3">
+            <div class="col-md-5">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Objetivos Estratégicos &amp; KRs Expostos</h4>
+              @if (r.objetivos.length > 0) {
+                @for (ob of r.objetivos; track ob.planejamento_objetivo_id) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between align-items-center small mb-1">
+                      <span class="fw-semibold text-dark">
+                        <span class="eixo-dot me-1" [style.backgroundColor]="ob.eixo_cor || '#1351b4'"></span>
+                        {{ ob.eixo_nome || 'Eixo Geral' }}
+                      </span>
+                      <span class="badge-risco badge-neutro">{{ ob.integra_okr ? 'KR' : 'Objetivo' }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark small">{{ ob.nome }}</div>
+                    @if (ob.objetivo_pai_nome) {
+                      <div class="text-secondary small">Objetivo: {{ ob.objetivo_pai_nome }}</div>
+                    }
+                    <div class="text-primary small mt-1">{{ ob.tipo_vinculo_label }}</div>
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhum Objetivo ou KR vinculado a este risco.</p>
+              }
+
+              @if (r.processos.length > 0) {
+                <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2 mt-3">Processos da Cadeia de Valor</h4>
+                @for (pc of r.processos; track pc.cadeia_valor_processo_id) {
+                  <div class="border rounded px-2 py-1 mb-1 small">
+                    <div class="fw-semibold text-dark">{{ pc.nome }}</div>
+                    @if (pc.cadeia_valor_nome) {
+                      <div class="text-secondary">{{ pc.cadeia_valor_nome }}</div>
+                    }
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="col-md-7">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Ações / Entregas Setoriais Mitigadoras</h4>
+              @if (r.entregas.length > 0) {
+                <div class="table-responsive mb-3">
+                  <table class="table table-sm table-bordered small mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Unidade / Ação Setorial</th>
+                        <th style="width: 22%">Papel</th>
+                        <th style="width: 14%">Prazo</th>
+                        <th style="width: 20%">Execução Real</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (en of r.entregas; track en.plano_entrega_entrega_id) {
+                        <tr>
+                          <td>
+                            <div class="fw-semibold text-dark">{{ en.unidade_sigla }} — {{ en.descricao }}</div>
+                            @if (en.plano_nome) {
+                              <div class="text-secondary">{{ en.plano_nome }}</div>
+                            }
+                            @if (en.atrasada || (en.repactuacoes_pendentes ?? 0) > 0) {
+                              <span class="badge-risco badge-critico mt-1">
+                                {{ en.atrasada ? 'Em atraso' : 'Repactuação pendente' }}
+                              </span>
+                            }
+                          </td>
+                          <td>{{ en.papel_label }}</td>
+                          <td>{{ en.data_fim || '-' }}</td>
+                          <td>
+                            <div class="fw-semibold">{{ en.progresso_realizado | number:'1.0-1' }}%</div>
+                            <div class="progress mt-1" style="height: 5px;">
+                              <div class="progress-bar bg-primary" [style.width.%]="en.progresso_realizado"></div>
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="text-muted small mb-3">Nenhuma entrega setorial vinculada. Você pode vincular em Editar Ficha ou converter uma providência sugerida na aba Medidas.</p>
+              }
+
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Projetos Estruturantes Vinculados</h4>
+              @if (r.projetos.length > 0) {
+                <div class="table-responsive">
+                  <table class="table table-sm table-bordered small mb-0">
+                    <thead class="table-light">
+                      <tr>
+                        <th>Projeto</th>
+                        <th style="width: 22%">Papel</th>
+                        <th style="width: 18%">Status</th>
+                        <th class="text-end" style="width: 14%">Progresso</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pr of r.projetos; track pr.projeto_id) {
+                        <tr>
+                          <td>
+                            <div class="fw-semibold text-dark">{{ pr.nome }}</div>
+                            @if (pr.numero_processo_sei) {
+                              <div class="text-secondary">SEI: {{ pr.numero_processo_sei }}</div>
+                            }
+                          </td>
+                          <td>{{ pr.papel_label }}</td>
+                          <td>{{ pr.status }}</td>
+                          <td class="text-end fw-semibold">{{ pr.progresso | number:'1.0-1' }}%</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              } @else {
+                <p class="text-muted small mb-0">Nenhum projeto estruturante vinculado.</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (abaFicha() === 'MEDIDAS') {
+          <div class="row g-3">
+            <div class="col-md-6">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Medidas Adotadas / Em Andamento</h4>
+              @if (r.medidas_adotadas.length > 0) {
+                @for (m of r.medidas_adotadas; track m.id ?? $index) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="fw-semibold text-primary">{{ m.categoria || 'Medida Institucional' }}</span>
+                      <span class="text-secondary">{{ m.status_label }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark small">{{ m.titulo }}</div>
+                    @if (m.descricao) {
+                      <div class="text-secondary small mt-1">{{ m.descricao }}</div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhuma medida adotada registrada.</p>
+              }
+            </div>
+            <div class="col-md-6">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">O que pode ser feito (Providências)</h4>
+              @if (r.providencias_sugeridas.length > 0) {
+                @for (p of r.providencias_sugeridas; track p.id ?? $index) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex justify-content-between small mb-1">
+                      <span class="fw-semibold text-primary">{{ p.categoria || 'Providência Sugerida' }}</span>
+                      <span class="text-secondary">Prioridade: {{ p.prioridade }} · {{ p.status_label }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark small">{{ p.titulo }}</div>
+                    @if (p.descricao) {
+                      <div class="text-secondary small mt-1">{{ p.descricao }}</div>
+                    }
+                    <div class="mt-2 pt-1 border-top d-flex justify-content-between align-items-center">
+                      @if (p.convertida_entrega_id) {
+                        <span class="badge-risco badge-baixo">
+                          <i class="bi bi-check2-circle me-1"></i>Convertida em Ação Setorial
+                        </span>
+                      } @else if (permissoes().editar && p.id) {
+                        <button type="button" class="btn btn-outline-primary btn-xs" (click)="abrirModalConverterMedida(r, p)">
+                          <i class="bi bi-arrow-right-square me-1"></i>Converter em Ação Setorial
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhuma providência sugerida registrada.</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (abaFicha() === 'CONTINGENCIAS') {
+          <div class="row g-3">
+            <div class="col-md-7">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Planos de Contingência (Gatilho + Ação)</h4>
+              @if (r.contingencias.length > 0) {
+                @for (cg of r.contingencias; track cg.id ?? $index) {
+                  <div class="border rounded p-2 mb-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+                      <div class="fw-semibold text-dark small">{{ cg.titulo }}</div>
+                      <span class="badge-risco badge-neutro">{{ cg.status_label }}</span>
+                    </div>
+                    <div class="small mb-1"><strong>Gatilho:</strong> {{ cg.gatilho }}</div>
+                    <div class="small mb-1"><strong>Ação Contingencial:</strong> {{ cg.acao_contingencial }}</div>
+                    <div class="small text-secondary mb-2">
+                      Responsável: {{ cg.unidade_sigla || 'Não definido' }}
+                      @if (cg.acionado_em) { · Acionada em {{ cg.acionado_em }} }
+                    </div>
+                    @if (permissoes().contingencia && cg.id) {
+                      <div class="d-flex flex-wrap gap-1">
+                        <button type="button" class="btn btn-outline-secondary btn-xs" (click)="alterarStatusContingencia(r, cg, 'PRONTO')">Pronta</button>
+                        <button type="button" class="btn btn-outline-warning btn-xs" (click)="alterarStatusContingencia(r, cg, 'EM_ALERTA')">Em Alerta</button>
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="alterarStatusContingencia(r, cg, 'ACIONADO')">Acionar Agora</button>
+                        <button type="button" class="btn btn-outline-success btn-xs" (click)="alterarStatusContingencia(r, cg, 'EXECUTADO')">Executada</button>
+                      </div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhum plano de contingência definido.</p>
+              }
+            </div>
+
+            <div class="col-md-5">
+              <h4 class="h6 fw-bold text-dark border-bottom pb-1 mb-2">Incidentes / Acionamentos</h4>
+              @if (r.incidentes.length > 0) {
+                @for (inc of r.incidentes; track inc.id) {
+                  <div class="border rounded p-2 mb-2 small">
+                    <div class="d-flex justify-content-between text-secondary mb-1">
+                      <span>{{ inc.data_ocorrencia }}</span>
+                      <span>{{ inc.origem }}</span>
+                    </div>
+                    <div class="fw-semibold text-dark">{{ inc.descricao }}</div>
+                    @if (inc.impacto_real) {
+                      <div class="text-secondary mt-1">{{ inc.impacto_real }}</div>
+                    }
+                  </div>
+                }
+              } @else {
+                <p class="text-muted small">Nenhum incidente registrado até o momento.</p>
+              }
+            </div>
+          </div>
+        }
+
+        @if (abaFicha() === 'REVISOES') {
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered small mb-0">
+              <thead class="table-light">
+                <tr>
+                  <th>Data</th>
+                  <th>Relevância</th>
+                  <th>Atuação</th>
+                  <th>P × I</th>
+                  <th>Inerente / Residual</th>
+                  <th>Status</th>
+                  <th>Responsável</th>
+                  <th>Parecer do Ciclo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (rev of r.revisoes; track rev.id) {
+                  <tr>
+                    <td class="text-nowrap">{{ rev.data_revisao }}</td>
+                    <td>{{ rev.relevancia_label }}</td>
+                    <td>{{ rev.atuacao_label }}</td>
+                    <td>{{ rev.probabilidade }} × {{ rev.impacto }}</td>
+                    <td>{{ rev.nivel_inerente }} / {{ rev.nivel_residual }}</td>
+                    <td>{{ rev.status_label }}</td>
+                    <td>{{ rev.revisado_por_nome || '-' }}</td>
+                    <td>{{ rev.parecer_ciclo || '-' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- MODAL CADASTRO / EDIÇÃO BOW-TIE -->
+@if (modalFormAberta() && painel(); as data) {
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">{{ formModel.id ? 'Editar Risco Institucional' : 'Novo Risco Institucional' }}</h5>
+          <button type="button" class="btn-close" (click)="fecharModalForm()"></button>
+        </div>
+
+        <div class="modal-body">
+          <ul class="nav nav-tabs mb-3 small">
+            <li class="nav-item">
+              <button type="button" class="nav-link" [class.active]="abaModal() === 'GERAL'" (click)="selecionarAbaModal('GERAL')">
+                1. Identificação e Classificação
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link" [class.active]="abaModal() === 'CAUSAS_EFEITOS'" (click)="selecionarAbaModal('CAUSAS_EFEITOS')">
+                2. Fatores e Consequências
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link" [class.active]="abaModal() === 'MEDIDAS'" (click)="selecionarAbaModal('MEDIDAS')">
+                3. Medidas e Providências
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link" [class.active]="abaModal() === 'ESTRATEGIA'" (click)="selecionarAbaModal('ESTRATEGIA')">
+                4. Estratégia, Entregas e Projetos
+              </button>
+            </li>
+            <li class="nav-item">
+              <button type="button" class="nav-link" [class.active]="abaModal() === 'CONTINGENCIAS'" (click)="selecionarAbaModal('CONTINGENCIAS')">
+                5. Contingências e Responsáveis
+              </button>
+            </li>
+          </ul>
+
+          @if (abaModal() === 'GERAL') {
+            <div class="row g-3">
+              <div class="col-md-2">
+                <label class="form-label small fw-semibold">Código</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModel.codigo" placeholder="Auto (R-XX)" />
+              </div>
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold">Título do Risco *</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModel.titulo" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Categoria</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.categoria">
+                  @for (c of data.catalogos.categorias; track c.value) {
+                    <option [value]="c.value">{{ c.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">O que é (Descrição do Evento) *</label>
+                <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="formModel.descricao_evento"></textarea>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Relevância *</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.relevancia">
+                  @for (rel of data.catalogos.relevancias; track rel.value) {
+                    <option [value]="rel.value">{{ rel.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Necessidade de Atuação *</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.necessidade_atuacao">
+                  @for (at of data.catalogos.atuacoes; track at.value) {
+                    <option [value]="at.value">{{ at.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Probabilidade (1 a 5)</label>
+                <input type="number" min="1" max="5" class="form-control form-control-sm" [(ngModel)]="formModel.probabilidade" />
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Impacto (1 a 5)</label>
+                <input type="number" min="1" max="5" class="form-control form-control-sm" [(ngModel)]="formModel.impacto" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Planejamento Estratégico</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.planejamento_id">
+                  <option value="">Transversal (sem vínculo específico)</option>
+                  @for (pl of data.catalogos.planejamentos; track pl.id) {
+                    <option [value]="pl.id">{{ pl.nome }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Unidade Gestora Principal</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.unidade_gestora_id">
+                  <option value="">Selecionar...</option>
+                  @for (u of data.catalogos.unidades; track u.id) {
+                    <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Status</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.status">
+                  @for (st of data.catalogos.status_risco; track st.value) {
+                    <option [value]="st.value">{{ st.label }}</option>
+                  }
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Origem Diagnóstica</label>
+                <select class="form-select form-select-sm" [(ngModel)]="formModel.origem_diagnostico">
+                  <option value="LIVRE">Mapeamento Direto</option>
+                  <option value="SWOT">Matriz SWOT</option>
+                  <option value="PESTAL">Análise PESTAL</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold">Próxima Revisão</label>
+                <input type="date" class="form-control form-control-sm" [(ngModel)]="formModel.proxima_revisao_em" />
+              </div>
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold">Processo SEI Relacionado</label>
+                <input type="text" class="form-control form-control-sm" [(ngModel)]="formModel.numero_processo_sei" placeholder="Ex.: SEI 2026.11103.00001" />
+              </div>
+              @if (itensDiagnosticoDisponiveis().length > 0) {
+                <div class="col-12">
+                  <div class="small text-secondary mb-1">Importar referência do diagnóstico selecionado:</div>
+                  <div class="d-flex flex-wrap gap-1 mb-2">
+                    @for (item of itensDiagnosticoDisponiveis(); track item.label) {
+                      <button type="button" class="btn btn-outline-secondary btn-xs" (click)="preencherReferenciaDiagnostico(item.label + ': ' + item.valor)">
+                        {{ item.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Referência de Contexto / Origem</label>
+                <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="formModel.origem_referencia_texto"></textarea>
+              </div>
+            </div>
+          }
+
+          @if (abaModal() === 'CAUSAS_EFEITOS') {
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">Fatores / Causas</h6>
+                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarFator()">+ Adicionar Fator</button>
+                </div>
+                @for (f of formModel.fatores; track $index) {
+                  <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="row g-2 mb-1">
+                      <div class="col-6">
+                        <select class="form-select form-select-sm" [(ngModel)]="f.tipo">
+                          @for (tf of data.catalogos.tipos_fator; track tf.value) {
+                            <option [value]="tf.value">{{ tf.label }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <select class="form-select form-select-sm" [(ngModel)]="f.peso_causal">
+                          <option value="BAIXO">Peso Baixo</option>
+                          <option value="MEDIO">Peso Médio</option>
+                          <option value="ALTO">Peso Alto</option>
+                        </select>
+                      </div>
+                      <div class="col-2 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="removerFator($index)"><i class="bi bi-x"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1" placeholder="Título do fator causal *" [(ngModel)]="f.titulo" />
+                    <textarea class="form-control form-control-sm" rows="2" placeholder="Detalhamento (opcional)" [(ngModel)]="f.descricao"></textarea>
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">Consequências Potenciais</h6>
+                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarConsequencia()">+ Adicionar Consequência</button>
+                </div>
+                @for (c of formModel.consequencias; track $index) {
+                  <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="row g-2 mb-1">
+                      <div class="col-6">
+                        <select class="form-select form-select-sm" [(ngModel)]="c.dimensao">
+                          @for (dim of data.catalogos.dimensoes_impacto; track dim.value) {
+                            <option [value]="dim.value">{{ dim.label }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="col-4">
+                        <select class="form-select form-select-sm" [(ngModel)]="c.severidade">
+                          <option value="BAIXA">Baixa</option>
+                          <option value="MEDIA">Média</option>
+                          <option value="ALTA">Alta</option>
+                          <option value="CRITICA">Crítica</option>
+                        </select>
+                      </div>
+                      <div class="col-2 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="removerConsequencia($index)"><i class="bi bi-x"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1" placeholder="Título da consequência *" [(ngModel)]="c.titulo" />
+                    <textarea class="form-control form-control-sm" rows="2" placeholder="Detalhamento (opcional)" [(ngModel)]="c.descricao"></textarea>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (abaModal() === 'MEDIDAS') {
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">Medidas Adotadas / Em Andamento</h6>
+                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarMedidaAdotada()">+ Adicionar Medida</button>
+                </div>
+                @for (m of formModel.medidas_adotadas; track $index) {
+                  <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="row g-2 mb-1">
+                      <div class="col-6">
+                        <input type="text" class="form-control form-control-sm" placeholder="Categoria (ex.: Monitoramento)" [(ngModel)]="m.categoria" />
+                      </div>
+                      <div class="col-4">
+                        <select class="form-select form-select-sm" [(ngModel)]="m.status">
+                          <option value="EM_ANDAMENTO">Em Andamento</option>
+                          <option value="CONCLUIDA">Concluída</option>
+                          <option value="PLANEJADA">Planejada</option>
+                        </select>
+                      </div>
+                      <div class="col-2 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="removerMedidaAdotada($index)"><i class="bi bi-x"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1" placeholder="Medida adotada *" [(ngModel)]="m.titulo" />
+                    <textarea class="form-control form-control-sm" rows="2" placeholder="Descrição..." [(ngModel)]="m.descricao"></textarea>
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-6">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">O que pode ser feito (Providências)</h6>
+                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarProvidenciaSugerida()">+ Adicionar Providência</button>
+                </div>
+                @for (p of formModel.providencias_sugeridas; track $index) {
+                  <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="row g-2 mb-1">
+                      <div class="col-6">
+                        <input type="text" class="form-control form-control-sm" placeholder="Categoria / Frente" [(ngModel)]="p.categoria" />
+                      </div>
+                      <div class="col-4">
+                        <select class="form-select form-select-sm" [(ngModel)]="p.prioridade">
+                          <option value="BAIXA">Baixa</option>
+                          <option value="MEDIA">Média</option>
+                          <option value="ALTA">Alta</option>
+                          <option value="MAXIMA">Máxima</option>
+                        </select>
+                      </div>
+                      <div class="col-2 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="removerProvidenciaSugerida($index)"><i class="bi bi-x"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1" placeholder="Providência sugerida *" [(ngModel)]="p.titulo" />
+                    <textarea class="form-control form-control-sm" rows="2" placeholder="Descrição..." [(ngModel)]="p.descricao"></textarea>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          @if (abaModal() === 'ESTRATEGIA') {
+            <div class="row g-3">
+              <!-- Objetivos e KRs -->
+              <div class="col-md-6">
+                <h6 class="fw-bold mb-2">Objetivos Estratégicos e KRs Vinculados</h6>
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <select class="form-select form-select-sm" [(ngModel)]="novoObjetivoId">
+                      <option value="">Selecionar Objetivo / KR...</option>
+                      @for (ob of objetivosDoCatalogoFiltrados(); track ob.id) {
+                        <option [value]="ob.id">
+                          {{ ob.integra_okr ? '[KR]' : '[Obj]' }} {{ ob.nome }} @if (ob.eixo_nome) { ({{ ob.eixo_nome }}) }
+                        </option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <select class="form-select form-select-sm" [(ngModel)]="novoObjetivoVinculo">
+                      <option value="EXPOSICAO_KR">Ameaça ao KR</option>
+                      <option value="MITIGACAO_KR">Mitigado pelo KR</option>
+                    </select>
+                  </div>
+                  <div class="col-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100" (click)="adicionarObjetivo()">+</button>
+                  </div>
+                </div>
+                @for (ob of formModel.objetivos; track ob.planejamento_objetivo_id; let idx = $index) {
+                  <div class="d-flex justify-content-between align-items-start border rounded px-2 py-1 mb-1 small bg-light">
+                    <div>
+                      <div class="fw-semibold text-dark">
+                        {{ ob.integra_okr ? '[KR]' : '[Obj]' }} {{ ob.nome }}
+                      </div>
+                      <div class="text-secondary">{{ ob.eixo_nome || 'Geral' }} · {{ ob.tipo_vinculo_label || ob.tipo_vinculo }}</div>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" (click)="removerObjetivo(idx)">Remover</button>
+                  </div>
+                }
+              </div>
+
+              <!-- Projetos Estruturantes -->
+              <div class="col-md-6">
+                <h6 class="fw-bold mb-2">Projetos Estruturantes Vinculados</h6>
+                <div class="row g-2 mb-2">
+                  <div class="col-7">
+                    <select class="form-select form-select-sm" [(ngModel)]="novoProjetoId">
+                      <option value="">Selecionar Projeto...</option>
+                      @for (pr of data.catalogos.projetos; track pr.id) {
+                        <option [value]="pr.id">{{ pr.nome }} ({{ pr.progresso }}%)</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-4">
+                    <select class="form-select form-select-sm" [(ngModel)]="novoProjetoPapel">
+                      <option value="ESTRUTURANTE">Estruturante</option>
+                      <option value="CONTINGENCIA">Contingência</option>
+                    </select>
+                  </div>
+                  <div class="col-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100" (click)="adicionarProjeto()">+</button>
+                  </div>
+                </div>
+                @for (pr of formModel.projetos; track pr.projeto_id; let idx = $index) {
+                  <div class="d-flex justify-content-between align-items-start border rounded px-2 py-1 mb-1 small bg-light">
+                    <div>
+                      <div class="fw-semibold text-dark">{{ pr.nome }}</div>
+                      <div class="text-secondary">{{ pr.papel_label || pr.papel }} · Progresso: {{ pr.progresso | number:'1.0-1' }}%</div>
+                    </div>
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" (click)="removerProjeto(idx)">Remover</button>
+                  </div>
+                }
+
+                @if (data.catalogos.processos.length > 0) {
+                  <h6 class="fw-bold mb-2 mt-3">Processos da Cadeia de Valor</h6>
+                  <div class="input-group input-group-sm mb-2">
+                    <select class="form-select form-select-sm" [(ngModel)]="novoProcessoId">
+                      <option value="">Selecionar processo...</option>
+                      @for (pc of data.catalogos.processos; track pc.id) {
+                        <option [value]="pc.id">{{ pc.nome }}</option>
+                      }
+                    </select>
+                    <button type="button" class="btn btn-outline-primary" (click)="adicionarProcesso()">+</button>
+                  </div>
+                  @for (pc of formModel.processos; track pc.cadeia_valor_processo_id; let idx = $index) {
+                    <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 small bg-light">
+                      <span>{{ pc.nome }}</span>
+                      <button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="removerProcesso(idx)">Remover</button>
+                    </div>
+                  }
+                }
+              </div>
+
+              <!-- Ações / Entregas Setoriais -->
+              <div class="col-12 border-top pt-3">
+                <h6 class="fw-bold mb-2">Ações / Entregas Setoriais Mitigadoras</h6>
+                <div class="row g-2 mb-2 align-items-end">
+                  <div class="col-md-3">
+                    <label class="form-label form-label-sm mb-1 text-secondary">Filtrar Unidade</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="buscaEntregaUnidadeId">
+                      <option value="">Todas as unidades</option>
+                      @for (u of data.catalogos.unidades; track u.id) {
+                        <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label form-label-sm mb-1 text-secondary">Buscar Entrega</label>
+                    <input
+                      type="text"
+                      class="form-control form-control-sm"
+                      placeholder="Nome da ação ou entrega setorial..."
+                      [(ngModel)]="buscaEntregaTexto"
+                      (keyup.enter)="pesquisarEntregas()"
+                    />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label form-label-sm mb-1 text-secondary">Papel no Risco</label>
+                    <select class="form-select form-select-sm" [(ngModel)]="novoEntregaPapel">
+                      <option value="MEDIDA_ADOTADA">Medida Adotada / Contínua</option>
+                      <option value="ACAO_PLANEJADA">Ação Corretiva / Planejada</option>
+                    </select>
+                  </div>
+                  <div class="col-md-2">
+                    <button type="button" class="btn btn-outline-primary btn-sm w-100" [disabled]="buscandoEntregas()" (click)="pesquisarEntregas()">
+                      {{ buscandoEntregas() ? 'Buscando...' : 'Buscar Entregas' }}
+                    </button>
+                  </div>
+                </div>
+
+                @if (entregasCatalogo().length > 0) {
+                  <div class="border rounded mb-3" style="max-height: 190px; overflow-y: auto;">
+                    <table class="table table-sm table-hover small mb-0">
+                      <thead class="table-light">
+                        <tr>
+                          <th>Unidade / Descrição da Entrega</th>
+                          <th style="width: 14%">Prazo</th>
+                          <th style="width: 12%">Realizado</th>
+                          <th class="text-end" style="width: 14%"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (item of entregasCatalogo(); track item.id) {
+                          <tr>
+                            <td>
+                              <strong>{{ item.unidade_sigla }}</strong> — {{ item.descricao }}
+                            </td>
+                            <td>{{ item.data_fim || '-' }}</td>
+                            <td>{{ item.progresso_realizado | number:'1.0-1' }}%</td>
+                            <td class="text-end">
+                              @if (entregaJaVinculada(item.id)) {
+                                <span class="badge-risco badge-baixo">Vinculada</span>
+                              } @else {
+                                <button type="button" class="btn btn-outline-primary btn-xs" (click)="vincularEntrega(item)">
+                                  + Vincular
+                                </button>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                }
+
+                @if (formModel.entregas.length > 0) {
+                  <div class="small fw-semibold text-dark mb-1">Entregas vinculadas a este risco ({{ formModel.entregas.length }}):</div>
+                  @for (en of formModel.entregas; track en.plano_entrega_entrega_id; let idx = $index) {
+                    <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 small bg-light">
+                      <div>
+                        <strong>{{ en.unidade_sigla }}</strong> — {{ en.descricao }}
+                        <span class="text-secondary">({{ en.papel_label || en.papel }} · {{ en.progresso_realizado | number:'1.0-1' }}%)</span>
+                      </div>
+                      <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2" (click)="removerEntrega(idx)">Remover</button>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+
+          @if (abaModal() === 'CONTINGENCIAS') {
+            <div class="row g-3">
+              <div class="col-md-8">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <h6 class="fw-bold mb-0">Planos de Contingência</h6>
+                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarContingencia()">+ Adicionar Contingência</button>
+                </div>
+                @for (cg of formModel.contingencias; track $index) {
+                  <div class="border rounded p-2 mb-2 bg-light">
+                    <div class="row g-2 mb-1">
+                      <div class="col-6">
+                        <input type="text" class="form-control form-control-sm" placeholder="Título da contingência *" [(ngModel)]="cg.titulo" />
+                      </div>
+                      <div class="col-4">
+                        <select class="form-select form-select-sm" [(ngModel)]="cg.unidade_responsavel_id">
+                          <option [ngValue]="null">Unidade executora...</option>
+                          @for (u of data.catalogos.unidades; track u.id) {
+                            <option [ngValue]="u.id">{{ u.sigla }}</option>
+                          }
+                        </select>
+                      </div>
+                      <div class="col-2 text-end">
+                        <button type="button" class="btn btn-outline-danger btn-xs" (click)="removerContingencia($index)"><i class="bi bi-x"></i></button>
+                      </div>
+                    </div>
+                    <input type="text" class="form-control form-control-sm mb-1" placeholder="Gatilho de acionamento *" [(ngModel)]="cg.gatilho" />
+                    <textarea class="form-control form-control-sm" rows="2" placeholder="Ação contingencial (Plano B) *" [(ngModel)]="cg.acao_contingencial"></textarea>
+                  </div>
+                }
+              </div>
+
+              <div class="col-md-4">
+                <h6 class="fw-bold mb-2">Unidades Corresponsáveis</h6>
+                <div class="input-group input-group-sm mb-2">
+                  <select class="form-select form-select-sm" [(ngModel)]="novaUnidadeCoId">
+                    <option value="">Adicionar unidade...</option>
+                    @for (u of data.catalogos.unidades; track u.id) {
+                      <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
+                    }
+                  </select>
+                  <button type="button" class="btn btn-outline-primary" (click)="adicionarUnidadeCo()">+</button>
+                </div>
+                @for (uc of formModel.unidades; track $index) {
+                  <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 small">
+                    <span><strong>{{ uc.sigla }}</strong> ({{ uc.papel }})</span>
+                    <button type="button" class="btn btn-link btn-sm text-danger p-0" (click)="removerUnidadeCo($index)">Remover</button>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fecharModalForm()">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarRisco()">
+            {{ salvando() ? 'Salvando...' : 'Salvar Risco' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL REAVALIAÇÃO DE CICLO -->
+@if (modalRevisaoAberta() && painel(); as data) {
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Registrar Reavaliação Periódica</h5>
+          <button type="button" class="btn-close" (click)="modalRevisaoAberta.set(false)"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Relevância</label>
+              <select class="form-select form-select-sm" [(ngModel)]="revisaoModel.relevancia">
+                @for (rel of data.catalogos.relevancias; track rel.value) {
+                  <option [value]="rel.value">{{ rel.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Necessidade de Atuação</label>
+              <select class="form-select form-select-sm" [(ngModel)]="revisaoModel.necessidade_atuacao">
+                @for (at of data.catalogos.atuacoes; track at.value) {
+                  <option [value]="at.value">{{ at.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Probabilidade (1-5)</label>
+              <input type="number" min="1" max="5" class="form-control form-control-sm" [(ngModel)]="revisaoModel.probabilidade" />
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Impacto (1-5)</label>
+              <input type="number" min="1" max="5" class="form-control form-control-sm" [(ngModel)]="revisaoModel.impacto" />
+            </div>
+            <div class="col-4">
+              <label class="form-label small fw-semibold">Nível Residual</label>
+              <select class="form-select form-select-sm" [(ngModel)]="revisaoModel.nivel_residual">
+                <option value="BAIXO">Baixo</option>
+                <option value="MEDIO">Médio</option>
+                <option value="ALTO">Alto</option>
+                <option value="CRITICO">Crítico</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Status do Risco</label>
+              <select class="form-select form-select-sm" [(ngModel)]="revisaoModel.status_risco">
+                @for (st of data.catalogos.status_risco; track st.value) {
+                  <option [value]="st.value">{{ st.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Próxima Revisão</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="revisaoModel.proxima_revisao_em" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Parecer Situacional do Ciclo</label>
+              <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="revisaoModel.parecer_ciclo"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalRevisaoAberta.set(false)">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarRevisao()">Salvar Reavaliação</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL INCIDENTE -->
+@if (modalIncidenteAberta()) {
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Registrar Incidente / Ocorrência</h5>
+          <button type="button" class="btn-close" (click)="modalIncidenteAberta.set(false)"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-2">
+            <div class="col-5">
+              <label class="form-label small fw-semibold">Data da Ocorrência *</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="incidenteModel.data_ocorrencia" />
+            </div>
+            <div class="col-7">
+              <label class="form-label small fw-semibold">Contingência Relacionada</label>
+              <select class="form-select form-select-sm" [(ngModel)]="incidenteModel.contingencia_id">
+                <option value="">Nenhuma</option>
+                @for (cg of riscoSelecionado()?.contingencias ?? []; track cg.id ?? $index) {
+                  <option [value]="cg.id">{{ cg.titulo }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Descrição da Ocorrência *</label>
+              <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="incidenteModel.descricao"></textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Impacto Real Observado</label>
+              <textarea class="form-control form-control-sm" rows="2" [(ngModel)]="incidenteModel.impacto_real"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalIncidenteAberta.set(false)">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarIncidente()">Registrar Incidente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL CONVERTER PROVIDÊNCIA EM AÇÃO SETORIAL -->
+@if (modalConverterAberta() && painel(); as data) {
+  <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold">Converter Providência em Ação Setorial</h5>
+          <button type="button" class="btn-close" (click)="modalConverterAberta.set(false)"></button>
+        </div>
+        <div class="modal-body">
+          @if (medidaParaConverter(); as m) {
+            <div class="alert alert-light border small py-2 mb-3">
+              <div class="text-secondary">Providência do risco <strong>{{ riscoSelecionado()?.codigo }}</strong>:</div>
+              <div class="fw-semibold text-dark">{{ m.titulo }}</div>
+            </div>
+          }
+          <div class="row g-2">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Unidade Executora (Plano de Entregas) *</label>
+              <select class="form-select form-select-sm" [(ngModel)]="converterModel.unidade_id">
+                <option value="">Selecionar unidade...</option>
+                @for (u of data.catalogos.unidades; track u.id) {
+                  <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
+                }
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Início Previsto</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="converterModel.data_inicio" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Término Previsto</label>
+              <input type="date" class="form-control form-control-sm" [(ngModel)]="converterModel.data_fim" />
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Detalhamento da Entrega Setorial</label>
+              <textarea class="form-control form-control-sm" rows="3" [(ngModel)]="converterModel.descricao_entrega"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalConverterAberta.set(false)">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="confirmarConverterMedida()">
+            {{ salvando() ? 'Convertendo...' : 'Criar Entrega Setorial e Vincular' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

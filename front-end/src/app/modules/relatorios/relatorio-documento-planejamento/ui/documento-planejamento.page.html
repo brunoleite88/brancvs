@@ -99,6 +99,10 @@
             <input type="checkbox" class="form-check-input" [ngModel]="incluirProjetosEstruturantes()" (ngModelChange)="incluirProjetosEstruturantes.set($event); onOpcaoChange()" />
             <span class="form-check-label">Projetos Estruturantes</span>
           </label>
+          <label class="form-check form-check-inline mb-0 small text-dark">
+            <input type="checkbox" class="form-check-input" [ngModel]="incluirRiscosEstrategicos()" (ngModelChange)="incluirRiscosEstrategicos.set($event); onOpcaoChange()" />
+            <span class="form-check-label">Riscos Estratégicos</span>
+          </label>
         </div>
       </div>
     </div>
@@ -146,6 +150,12 @@
                 <td colspan="3">{{ doc.totais.projetos_estruturantes }} projetos/grupos transversais · {{ doc.secoes.projetos_estruturantes.resumo.total_marcos }} marcos mapeados</td>
               </tr>
             }
+            @if (doc.opcoes.incluir_riscos_estrategicos) {
+              <tr>
+                <th>Gestão de Riscos</th>
+                <td colspan="3">{{ doc.totais.riscos_estrategicos ?? 0 }} riscos institucionais mapeados ({{ doc.secoes.riscos_estrategicos?.resumo?.criticos_altos ?? 0 }} críticos/altos)</td>
+              </tr>
+            }
             @if (doc.plano.planejamento_superior_nome) {
               <tr>
                 <th>Planejamento Superior</th>
@@ -172,6 +182,9 @@
           }
           @if (doc.opcoes.incluir_projetos_estruturantes) {
             <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-projetos')">8. Projetos Estruturantes</button>
+          }
+          @if (doc.opcoes.incluir_riscos_estrategicos) {
+            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-riscos')">9. Riscos Estratégicos</button>
           }
         </nav>
       </header>
@@ -474,7 +487,7 @@
 
       <!-- 8. Projetos Estruturantes -->
       @if (doc.opcoes.incluir_projetos_estruturantes) {
-        <section id="sec-projetos" class="doc-secao mb-0">
+        <section id="sec-projetos" class="doc-secao" [class.mb-0]="!doc.opcoes.incluir_riscos_estrategicos">
           <h2 class="doc-secao-titulo">8. Projetos Estruturantes e Grupos Transversais</h2>
 
           <div class="row g-3 mb-3 doc-resumo-strip">
@@ -539,6 +552,80 @@
             </div>
           } @else {
             <p class="text-muted small mb-0">Nenhum projeto estruturante ou grupo transversal vinculado a este planejamento.</p>
+          }
+        </section>
+      }
+
+      <!-- 9. Matriz e Gestão de Riscos Estratégicos -->
+      @if (doc.opcoes.incluir_riscos_estrategicos && doc.secoes.riscos_estrategicos; as riscosSec) {
+        <section id="sec-riscos" class="doc-secao mb-0">
+          <h2 class="doc-secao-titulo">9. Matriz e Gestão de Riscos Estratégicos</h2>
+
+          <div class="row g-3 mb-3 doc-resumo-strip">
+            <div class="col-6 col-md-3">
+              <div class="doc-kpi-label">Riscos Ativos</div>
+              <div class="doc-kpi-valor">{{ riscosSec.resumo.total_riscos }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="doc-kpi-label">Críticos / Altos</div>
+              <div class="doc-kpi-valor">{{ riscosSec.resumo.criticos_altos }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="doc-kpi-label">Contingências em Alerta</div>
+              <div class="doc-kpi-valor">{{ riscosSec.resumo.contingencias_alerta }}</div>
+            </div>
+            <div class="col-6 col-md-3">
+              <div class="doc-kpi-label">Mitigação Média Real</div>
+              <div class="doc-kpi-valor">
+                {{ riscosSec.resumo.mitigacao_media_pct !== null ? (riscosSec.resumo.mitigacao_media_pct | number:'1.1-1') + '%' : '—' }}
+              </div>
+            </div>
+          </div>
+
+          @if (riscosSec.riscos.length > 0) {
+            <div class="table-responsive">
+              <table class="table table-sm doc-tabela mb-0">
+                <thead>
+                  <tr>
+                    <th style="width: 10%">Código</th>
+                    <th>Risco / Evento e KRs Expostos</th>
+                    <th style="width: 18%">Classificação</th>
+                    <th style="width: 16%">Responsáveis / Status</th>
+                    <th class="text-end" style="width: 14%">Mitigação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (rk of riscosSec.riscos; track rk.codigo) {
+                    <tr>
+                      <td class="fw-semibold text-dark doc-tabular">{{ rk.codigo }}</td>
+                      <td class="text-wrap">
+                        <div class="fw-semibold text-dark">{{ rk.titulo }}</div>
+                        <div class="text-secondary small mt-1">{{ rk.descricao_evento }}</div>
+                        @if (rk.krs_vinculados && rk.krs_vinculados !== '—') {
+                          <div class="text-secondary small mt-1"><strong>KRs/Objetivos:</strong> {{ rk.krs_vinculados }}</div>
+                        }
+                      </td>
+                      <td class="text-wrap">
+                        <div class="fw-semibold text-dark small">{{ rk.nivel_inerente }} (Res.: {{ rk.nivel_residual }})</div>
+                        <div class="text-secondary small">Rel.: {{ rk.relevancia }} · At.: {{ rk.atuacao }}</div>
+                      </td>
+                      <td class="text-wrap">
+                        <div class="text-dark small fw-semibold">{{ rk.responsaveis }}</div>
+                        <div class="text-secondary small">{{ rk.status }}</div>
+                      </td>
+                      <td class="text-end doc-tabular">
+                        <div class="fw-semibold text-dark">
+                          {{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '%' : '—' }}
+                        </div>
+                        <div class="text-secondary small">{{ rk.qtd_acoes }} ação(ões)</div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+            <p class="text-muted small mb-0">Nenhum risco estratégico mapeado para este ciclo.</p>
           }
         </section>
       }

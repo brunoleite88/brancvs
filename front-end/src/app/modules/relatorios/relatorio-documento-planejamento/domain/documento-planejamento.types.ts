@@ -82,6 +82,22 @@ export interface ProjetoEstruturanteItem {
   qtd_marcos: number;
 }
 
+export interface DocumentoRiscoEstrategicoItem {
+  codigo: string;
+  titulo: string;
+  descricao_evento: string;
+  categoria: string;
+  relevancia: string;
+  atuacao: string;
+  nivel_inerente: string;
+  nivel_residual: string;
+  status: string;
+  responsaveis: string;
+  krs_vinculados: string;
+  qtd_acoes: number;
+  indice_mitigacao_pct: number | null;
+}
+
 export interface DocumentoPlanejamentoParams {
   planejamento_id: string;
   incluir_swot: boolean;
@@ -89,6 +105,7 @@ export interface DocumentoPlanejamentoParams {
   incluir_objetivos_metas: boolean;
   incluir_planos_acao: boolean;
   incluir_projetos_estruturantes: boolean;
+  incluir_riscos_estrategicos: boolean;
 }
 
 export interface DocumentoPlanejamentoPayload {
@@ -104,6 +121,7 @@ export interface DocumentoPlanejamentoPayload {
     incluir_objetivos_metas: boolean;
     incluir_planos_acao: boolean;
     incluir_projetos_estruturantes: boolean;
+    incluir_riscos_estrategicos: boolean;
   };
   secoes: {
     introducao: DocumentoEditorialTexto;
@@ -149,6 +167,16 @@ export interface DocumentoPlanejamentoPayload {
       };
       projetos: ProjetoEstruturanteItem[];
     };
+    riscos_estrategicos?: {
+      resumo: {
+        total_riscos: number;
+        criticos_altos: number;
+        atuacao_maxima: number;
+        contingencias_alerta: number;
+        mitigacao_media_pct: number | null;
+      };
+      riscos: DocumentoRiscoEstrategicoItem[];
+    };
   };
   totais: {
     eixos: number;
@@ -159,5 +187,6 @@ export interface DocumentoPlanejamentoPayload {
     entregas_planos: number;
     unidades_executoras: number;
     projetos_estruturantes: number;
+    riscos_estrategicos?: number;
   };
 }

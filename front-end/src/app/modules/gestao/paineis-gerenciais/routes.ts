@@ -4,6 +4,7 @@ import { authTenantVersionInterceptor, errorInterceptor } from 'src/app/v2/infra
 import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.service';
 import { UnidadeService } from 'src/app/v2/services/unidade.service';
 import { PainelApiClient } from './infra/painel-api.client';
+import { GestaoRiscosApiClient } from '../gestao-riscos/infra/gestao-riscos-api.client';
 
 export const routes: Routes = [
   {
@@ -14,6 +15,7 @@ export const routes: Routes = [
       BreadcrumbService,
       UnidadeService,
       PainelApiClient,
+      GestaoRiscosApiClient,
     ],
     children: [
       {
@@ -55,6 +57,12 @@ export const routes: Routes = [
         data: { breadcrumb: 'Monitoramento & Repactuação' },
         loadComponent: () =>
           import('./ui/pages/repactuacoes-painel.page').then(m => m.RepactuacoesPainelPage),
+      },
+      {
+        path: 'riscos',
+        data: { breadcrumb: 'Gestão de Riscos Institucionais' },
+        loadComponent: () =>
+          import('../gestao-riscos/ui/gestao-riscos.page').then(m => m.GestaoRiscosPage),
       },
       {
         path: 'modalidades',

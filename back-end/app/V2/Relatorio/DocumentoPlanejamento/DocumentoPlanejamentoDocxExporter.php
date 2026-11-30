@@ -77,6 +77,10 @@ class DocumentoPlanejamentoDocxExporter
         if (!empty($opcoes['incluir_projetos_estruturantes'])) {
             $fichaRows[] = ['Projetos Estruturantes', "{$totais['projetos_estruturantes']} projetos estruturantes e grupos transversais"];
         }
+        if (!empty($opcoes['incluir_riscos_estrategicos'])) {
+            $riscosTot = $totais['riscos_estrategicos'] ?? 0;
+            $fichaRows[] = ['Gestão de Riscos', "{$riscosTot} riscos institucionais mapeados"];
+        }
         $fichaRows[] = ['Emissão', $plano['gerado_em']];
 
         $body .= $this->keyValueTable($fichaRows, [3000, 6360]);
@@ -253,6 +257,40 @@ class DocumentoPlanejamentoDocxExporter
                 );
             } else {
                 $body .= $this->bodyParagraph('Nenhum projeto estruturante vinculado a este planejamento.');
+            }
+        }
+
+        if (!empty($opcoes['incluir_riscos_estrategicos']) && !empty($secoes['riscos_estrategicos'])) {
+            $body .= $this->heading1('9. Matriz e Gestão de Riscos Estratégicos');
+            $riscosSec = $secoes['riscos_estrategicos'];
+            $resRisco = $riscosSec['resumo'];
+            $mitStr = $resRisco['mitigacao_media_pct'] !== null
+                ? number_format((float) $resRisco['mitigacao_media_pct'], 1, ',', '.') . '%'
+                : 'Sem ações vinculadas';
+            $body .= $this->bodyParagraph(
+                "Total consolidado: {$resRisco['total_riscos']} riscos ativos ({$resRisco['criticos_altos']} críticos/altos, {$resRisco['atuacao_maxima']} em atuação máxima), mitigação média real de {$mitStr} e {$resRisco['contingencias_alerta']} contingência(s) em alerta/acionada(s)."
+            );
+
+            if (!empty($riscosSec['riscos'])) {
+                $rows = [];
+                foreach ($riscosSec['riscos'] as $rk) {
+                    $desc = "{$rk['titulo']}\n{$rk['descricao_evento']}";
+                    if ($rk['krs_vinculados'] !== '—') {
+                        $desc .= "\nKRs/Objetivos: {$rk['krs_vinculados']}";
+                    }
+                    $classif = "{$rk['nivel_inerente']} (Res.: {$rk['nivel_residual']})\nRel.: {$rk['relevancia']} · At.: {$rk['atuacao']}";
+                    $mitVal = $rk['indice_mitigacao_pct'] !== null
+                        ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . "% ({$rk['qtd_acoes']} ações)"
+                        : "— ({$rk['qtd_acoes']} ações)";
+                    $rows[] = [$rk['codigo'], $desc, $classif, "{$rk['responsaveis']}\n{$rk['status']}", $mitVal];
+                }
+                $body .= $this->dataTable(
+                    ['Código', 'Risco / KRs Expostos', 'Classificação', 'Responsáveis / Status', 'Mitigação'],
+                    $rows,
+                    [800, 3860, 1900, 1500, 1300]
+                );
+            } else {
+                $body .= $this->bodyParagraph('Nenhum risco estratégico mapeado para este ciclo.');
             }
         }
 

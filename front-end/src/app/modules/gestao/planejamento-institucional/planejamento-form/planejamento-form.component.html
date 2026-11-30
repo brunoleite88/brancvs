@@ -67,8 +67,11 @@
         </div>
         <div class="col-md-6 mb-3">
           <div class="card border-warning h-100 shadow-sm">
-            <div class="card-header bg-warning text-dark fw-bold">
-              <i class="bi bi-exclamation-triangle me-1"></i> Fraquezas (Ambiente Interno)
+            <div class="card-header bg-warning text-dark fw-bold d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-exclamation-triangle me-1"></i> Fraquezas (Ambiente Interno)</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-dark btn-sm py-0 px-2" (click)="derivarRisco('SWOT', 'swot_fraquezas', 'Fraquezas (SWOT)')">
+                <i class="bi bi-shield-exclamation me-1"></i>Derivar Risco
+              </button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Pontos Vulneráveis e Desafios Operacionais" [rows]="6" controlName="swot_fraquezas" [control]="form!.controls.swot_fraquezas" placeholder="Ex.: Gargalos no saneamento de RPVs, obsolescência pontual de equipamentos de TI..."></input-textarea>
@@ -77,8 +80,11 @@
         </div>
         <div class="col-md-6 mb-3">
           <div class="card border-danger h-100 shadow-sm">
-            <div class="card-header bg-danger text-white fw-bold">
-              <i class="bi bi-shield-slash me-1"></i> Ameaças (Ambiente Externo)
+            <div class="card-header bg-danger text-white fw-bold d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-shield-slash me-1"></i> Ameaças (Ambiente Externo)</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-light btn-sm py-0 px-2" (click)="derivarRisco('SWOT', 'swot_ameacas', 'Ameaças (SWOT)')">
+                <i class="bi bi-shield-exclamation me-1"></i>Derivar Risco
+              </button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Riscos e Ameaças Externas" [rows]="6" controlName="swot_ameacas" [control]="form!.controls.swot_ameacas" placeholder="Ex.: Bloqueios judiciais e ordens intempestivas, instabilidade de sistemas externos (PJe)..."></input-textarea>
@@ -97,8 +103,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-primary">
-              <i class="bi bi-bank me-1"></i> Político
+            <div class="card-header fw-bold bg-light text-primary d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-bank me-1"></i> Político</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_politico', 'Político')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Fatores Políticos e Governamentais" [rows]="4" controlName="pestal_politico" [control]="form!.controls.pestal_politico"></input-textarea>
@@ -107,8 +114,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-success">
-              <i class="bi bi-cash-coin me-1"></i> Econômico
+            <div class="card-header fw-bold bg-light text-success d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-cash-coin me-1"></i> Econômico</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_economico', 'Econômico')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Fatores Econômicos e Fiscais" [rows]="4" controlName="pestal_economico" [control]="form!.controls.pestal_economico"></input-textarea>
@@ -117,8 +125,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-info">
-              <i class="bi bi-people me-1"></i> Social
+            <div class="card-header fw-bold bg-light text-info d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-people me-1"></i> Social</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_social', 'Social')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Fatores Sociais e Cidadania" [rows]="4" controlName="pestal_social" [control]="form!.controls.pestal_social"></input-textarea>
@@ -127,8 +136,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-dark">
-              <i class="bi bi-cpu me-1"></i> Tecnológico
+            <div class="card-header fw-bold bg-light text-dark d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-cpu me-1"></i> Tecnológico</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_tecnologico', 'Tecnológico')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Inovação e IA (MinutIA / SPA)" [rows]="4" controlName="pestal_tecnologico" [control]="form!.controls.pestal_tecnologico"></input-textarea>
@@ -137,8 +147,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-success">
-              <i class="bi bi-tree me-1"></i> Ambiental
+            <div class="card-header fw-bold bg-light text-success d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-tree me-1"></i> Ambiental</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_ambiental', 'Ambiental')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Sustentabilidade e Práticas ESG" [rows]="4" controlName="pestal_ambiental" [control]="form!.controls.pestal_ambiental"></input-textarea>
@@ -147,8 +158,9 @@
         </div>
         <div class="col-md-4 mb-3">
           <div class="card h-100 shadow-sm">
-            <div class="card-header fw-bold bg-light text-secondary">
-              <i class="bi bi-briefcase me-1"></i> Legal / Jurídico
+            <div class="card-header fw-bold bg-light text-secondary d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-briefcase me-1"></i> Legal / Jurídico</span>
+              <button *ngIf="podeDerivarRisco()" type="button" class="btn btn-outline-primary btn-sm py-0 px-2" (click)="derivarRisco('PESTAL', 'pestal_legal', 'Legal / Jurídico')">Derivar Risco</button>
             </div>
             <div class="card-body p-2">
               <input-textarea [size]="12" label="Marco Regulatório e Jurisprudência" [rows]="4" controlName="pestal_legal" [control]="form!.controls.pestal_legal"></input-textarea>
@@ -174,6 +186,9 @@
     </tab>
     <tab key="OBJETIVOS" label="Elementos">
       <planejamento-list-objetivo #objetivos noPersist [entity]="entity" [disabled]="action == 'consult'" [planejamento_superior_id]="form.controls.planejamento_superior_id.value"></planejamento-list-objetivo>
+    </tab>
+    <tab key="JANELAS_ELABORACAO" label="Janelas de Elaboração">
+      <planejamento-janelas-elaboracao [planejamentoId]="entity?.id" [disabled]="action == 'consult'"></planejamento-janelas-elaboracao>
     </tab>
   </tabs>
 </editable-form>

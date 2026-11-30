@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\V2\Relatorio\DocumentoPlanejamento;
 
+use App\V2\GestaoRiscos\GestaoRiscosCatalogos;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -94,6 +95,7 @@ class DocumentoPlanejamentoDataProvider
         $incluirObjetivosMetas = (bool) ($opcoes['incluir_objetivos_metas'] ?? true);
         $incluirPlanosAcao = (bool) ($opcoes['incluir_planos_acao'] ?? true);
         $incluirProjetosEstruturantes = (bool) ($opcoes['incluir_projetos_estruturantes'] ?? true);
+        $incluirRiscosEstrategicos = (bool) ($opcoes['incluir_riscos_estrategicos'] ?? true);
 
         $introducao = $this->resolverTextoEditorial(
             $plano->introducao ?? null,
@@ -110,6 +112,9 @@ class DocumentoPlanejamentoDataProvider
             $plano,
             $estruturaEstrategica['codigos_kr']
         );
+        $riscosEstrategicos = $incluirRiscosEstrategicos
+            ? $this->carregarRiscosEstrategicos($plano->id)
+            : ['resumo' => ['total_riscos' => 0, 'criticos_altos' => 0, 'atuacao_maxima' => 0, 'contingencias_alerta' => 0, 'mitigacao_media_pct' => null], 'riscos' => []];
 
         return [
             'titulo_documento' => 'Documento Final do Planejamento Estratégico',
@@ -135,6 +140,7 @@ class DocumentoPlanejamentoDataProvider
                 'incluir_objetivos_metas' => $incluirObjetivosMetas,
                 'incluir_planos_acao' => $incluirPlanosAcao,
                 'incluir_projetos_estruturantes' => $incluirProjetosEstruturantes,
+                'incluir_riscos_estrategicos' => $incluirRiscosEstrategicos,
             ],
             'secoes' => [
                 'introducao' => $introducao,
@@ -150,6 +156,7 @@ class DocumentoPlanejamentoDataProvider
                 'plano_objetivos_metas' => $estruturaEstrategica['eixos'],
                 'sintese_planos_acao' => $sintesePlanos,
                 'projetos_estruturantes' => $projetosEstruturantes,
+                'riscos_estrategicos' => $riscosEstrategicos,
             ],
             'totais' => [
                 'eixos' => count($estruturaEstrategica['eixos']),
@@ -160,6 +167,7 @@ class DocumentoPlanejamentoDataProvider
                 'entregas_planos' => $sintesePlanos['resumo']['total_entregas'],
                 'unidades_executoras' => $sintesePlanos['resumo']['total_unidades'],
                 'projetos_estruturantes' => $projetosEstruturantes['resumo']['total_projetos'],
+                'riscos_estrategicos' => $riscosEstrategicos['resumo']['total_riscos'],
             ],
         ];
     }
@@ -719,6 +727,190 @@ class DocumentoPlanejamentoDataProvider
                 'total_marcos' => $totalMarcos,
             ],
             'projetos' => $lista,
+        ];
+    }
+
+    private function carregarRiscosEstrategicos(string $planejamentoId): array
+    {
+        $vazio = [
+            'resumo' => [
+                'total_riscos' => 0,
+                'criticos_altos' => 0,
+                'atuacao_maxima' => 0,
+                'contingencias_alerta' => 0,
+                'mitigacao_media_pct' => null,
+            ],
+            'riscos' => [],
+        ];
+
+        $db = DB::connection('tenant');
+        if (!Schema::connection('tenant')->hasTable('riscos')) {
+            return $vazio;
+        }
+
+        $riscosRows = $db->table('riscos as r')
+            ->leftJoin('unidades as ug', 'ug.id', '=', 'r.unidade_gestora_id')
+            ->whereNull('r.deleted_at')
+            ->where('r.status', '!=', 'ENCERRADO')
+            ->where(function ($q) use ($planejamentoId, $db) {
+                $q->where('r.planejamento_id', $planejamentoId)
+                  ->orWhereNull('r.planejamento_id');
+                if (Schema::connection('tenant')->hasTable('riscos_objetivos')) {
+                    $idsPorObjetivo = $db->table('riscos_objetivos as ro')
+                        ->join('planejamentos_objetivos as po', 'po.id', '=', 'ro.planejamento_objetivo_id')
+                        ->whereNull('ro.deleted_at')
+                        ->whereNull('po.deleted_at')
+                        ->where('po.planejamento_id', $planejamentoId)
+                        ->pluck('ro.risco_id')
+                        ->all();
+                    if (!empty($idsPorObjetivo)) {
+                        $q->orWhereIn('r.id', $idsPorObjetivo);
+                    }
+                }
+            })
+            ->orderByRaw("CASE r.nivel_inerente WHEN 'CRITICO' THEN 1 WHEN 'ALTO' THEN 2 WHEN 'MEDIO' THEN 3 ELSE 4 END")
+            ->orderBy('r.codigo')
+            ->get([
+                'r.id',
+                'r.codigo',
+                'r.titulo',
+                'r.descricao_evento',
+                'r.categoria',
+                'r.relevancia',
+                'r.necessidade_atuacao',
+                'r.nivel_inerente',
+                'r.nivel_residual',
+                'r.status',
+                'ug.sigla as unidade_gestora_sigla',
+            ]);
+
+        if ($riscosRows->isEmpty()) {
+            return $vazio;
+        }
+
+        $riscoIds = $riscosRows->pluck('id')->all();
+        $krsPorRisco = [];
+        $progressosPorRisco = [];
+        $acoesQtdPorRisco = [];
+        $contAlertaPorRisco = [];
+        $unidadesPorRisco = [];
+
+        if (Schema::connection('tenant')->hasTable('riscos_objetivos')) {
+            $obs = $db->table('riscos_objetivos as ro')
+                ->join('planejamentos_objetivos as po', 'po.id', '=', 'ro.planejamento_objetivo_id')
+                ->whereNull('ro.deleted_at')
+                ->whereNull('po.deleted_at')
+                ->whereIn('ro.risco_id', $riscoIds)
+                ->get(['ro.risco_id', 'po.nome']);
+            foreach ($obs as $ob) {
+                $krsPorRisco[$ob->risco_id][] = $ob->nome;
+            }
+        }
+
+        if (Schema::connection('tenant')->hasTable('riscos_entregas')) {
+            $ents = $db->table('riscos_entregas as re')
+                ->join('planos_entregas_entregas as pee', 'pee.id', '=', 're.plano_entrega_entrega_id')
+                ->whereNull('re.deleted_at')
+                ->whereNull('pee.deleted_at')
+                ->whereIn('re.risco_id', $riscoIds)
+                ->get(['re.risco_id', 'pee.progresso_realizado']);
+            foreach ($ents as $en) {
+                $progressosPorRisco[$en->risco_id][] = (float) ($en->progresso_realizado ?? 0);
+                $acoesQtdPorRisco[$en->risco_id] = ($acoesQtdPorRisco[$en->risco_id] ?? 0) + 1;
+            }
+        }
+
+        if (Schema::connection('tenant')->hasTable('riscos_projetos')) {
+            $projs = $db->table('riscos_projetos as rp')
+                ->join('projetos as p', 'p.id', '=', 'rp.projeto_id')
+                ->whereNull('rp.deleted_at')
+                ->whereNull('p.deleted_at')
+                ->whereIn('rp.risco_id', $riscoIds)
+                ->get(['rp.risco_id', 'p.progresso']);
+            foreach ($projs as $pr) {
+                $progressosPorRisco[$pr->risco_id][] = (float) ($pr->progresso ?? 0);
+                $acoesQtdPorRisco[$pr->risco_id] = ($acoesQtdPorRisco[$pr->risco_id] ?? 0) + 1;
+            }
+        }
+
+        if (Schema::connection('tenant')->hasTable('riscos_contingencias')) {
+            $cgs = $db->table('riscos_contingencias')
+                ->whereNull('deleted_at')
+                ->whereIn('risco_id', $riscoIds)
+                ->whereIn('status', ['EM_ALERTA', 'ACIONADO'])
+                ->get(['risco_id']);
+            foreach ($cgs as $cg) {
+                $contAlertaPorRisco[$cg->risco_id] = ($contAlertaPorRisco[$cg->risco_id] ?? 0) + 1;
+            }
+        }
+
+        if (Schema::connection('tenant')->hasTable('riscos_unidades')) {
+            $uns = $db->table('riscos_unidades as ru')
+                ->join('unidades as u', 'u.id', '=', 'ru.unidade_id')
+                ->whereNull('ru.deleted_at')
+                ->whereNull('u.deleted_at')
+                ->whereIn('ru.risco_id', $riscoIds)
+                ->orderBy('ru.papel')
+                ->orderBy('u.sigla')
+                ->get(['ru.risco_id', 'u.sigla']);
+            foreach ($uns as $un) {
+                $unidadesPorRisco[$un->risco_id][$un->sigla] = $un->sigla;
+            }
+        }
+
+        $criticosAltos = 0;
+        $atuacaoMaxima = 0;
+        $contingenciasAlertaTotal = 0;
+        $mitigacoesGlobais = [];
+        $lista = [];
+
+        foreach ($riscosRows as $r) {
+            if (in_array($r->nivel_inerente, ['CRITICO', 'ALTO'], true)) {
+                $criticosAltos++;
+            }
+            if ($r->necessidade_atuacao === 'MAXIMA') {
+                $atuacaoMaxima++;
+            }
+            $contAlerta = $contAlertaPorRisco[$r->id] ?? 0;
+            $contingenciasAlertaTotal += $contAlerta;
+
+            $progs = $progressosPorRisco[$r->id] ?? [];
+            $mitigacao = !empty($progs) ? round(array_sum($progs) / count($progs), 1) : null;
+            if ($mitigacao !== null) {
+                $mitigacoesGlobais[] = $mitigacao;
+            }
+
+            $siglas = array_values($unidadesPorRisco[$r->id] ?? []);
+            if (empty($siglas) && !empty($r->unidade_gestora_sigla)) {
+                $siglas = [$r->unidade_gestora_sigla];
+            }
+
+            $lista[] = [
+                'codigo' => $r->codigo,
+                'titulo' => $r->titulo,
+                'descricao_evento' => $r->descricao_evento,
+                'categoria' => GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::CATEGORIAS, $r->categoria),
+                'relevancia' => GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::RELEVANCIAS, $r->relevancia),
+                'atuacao' => GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::ATUACOES, $r->necessidade_atuacao),
+                'nivel_inerente' => GestaoRiscosCatalogos::NIVEIS_LABELS[$r->nivel_inerente] ?? $r->nivel_inerente,
+                'nivel_residual' => GestaoRiscosCatalogos::NIVEIS_LABELS[$r->nivel_residual] ?? $r->nivel_residual,
+                'status' => GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::STATUS_RISCO, $r->status),
+                'responsaveis' => implode(', ', $siglas) ?: '—',
+                'krs_vinculados' => implode('; ', array_slice($krsPorRisco[$r->id] ?? [], 0, 3)) ?: '—',
+                'qtd_acoes' => $acoesQtdPorRisco[$r->id] ?? 0,
+                'indice_mitigacao_pct' => $mitigacao,
+            ];
+        }
+
+        return [
+            'resumo' => [
+                'total_riscos' => count($lista),
+                'criticos_altos' => $criticosAltos,
+                'atuacao_maxima' => $atuacaoMaxima,
+                'contingencias_alerta' => $contingenciasAlertaTotal,
+                'mitigacao_media_pct' => !empty($mitigacoesGlobais) ? round(array_sum($mitigacoesGlobais) / count($mitigacoesGlobais), 1) : null,
+            ],
+            'riscos' => $lista,
         ];
     }
 

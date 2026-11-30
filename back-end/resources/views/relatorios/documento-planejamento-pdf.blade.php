@@ -213,6 +213,12 @@
         <td>{{ $doc['totais']['projetos_estruturantes'] }} projetos estruturantes e grupos transversais vinculados</td>
       </tr>
       @endif
+      @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
+      <tr>
+        <th>Gestão de Riscos</th>
+        <td>{{ $doc['totais']['riscos_estrategicos'] ?? 0 }} riscos institucionais mapeados ({{ $doc['secoes']['riscos_estrategicos']['resumo']['criticos_altos'] ?? 0 }} críticos/altos)</td>
+      </tr>
+      @endif
       <tr>
         <th>Emissão</th>
         <td>{{ $doc['plano']['gerado_em'] }}</td>
@@ -530,6 +536,66 @@
       </table>
     @else
       <p>Nenhum projeto estruturante vinculado a este planejamento.</p>
+    @endif
+  @endif
+
+  @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
+    <h1 class="secao">9. Matriz e Gestão de Riscos Estratégicos</h1>
+    @php($riscosSec = $doc['secoes']['riscos_estrategicos'])
+    <table class="ficha" style="margin-bottom: 10px;">
+      <tr>
+        <th>Riscos Mapeados</th>
+        <td>{{ $riscosSec['resumo']['total_riscos'] }} risco(s) ativo(s) ({{ $riscosSec['resumo']['criticos_altos'] }} críticos ou altos · {{ $riscosSec['resumo']['atuacao_maxima'] }} em atuação máxima)</td>
+      </tr>
+      <tr>
+        <th>Mitigação / Contingências</th>
+        <td>
+          Mitigação média real: {{ $riscosSec['resumo']['mitigacao_media_pct'] !== null ? number_format((float) $riscosSec['resumo']['mitigacao_media_pct'], 1, ',', '.') . '%' : 'Sem ações vinculadas' }}
+          · Contingências em alerta/acionadas: {{ $riscosSec['resumo']['contingencias_alerta'] }}
+        </td>
+      </tr>
+    </table>
+
+    @if(!empty($riscosSec['riscos']))
+      <table class="dados">
+        <thead>
+          <tr>
+            <th style="width: 9%;">Código</th>
+            <th>Risco / Evento e KRs Expostos</th>
+            <th style="width: 18%;">Classificação</th>
+            <th style="width: 14%;">Responsáveis</th>
+            <th style="width: 14%;" class="num">Mitigação</th>
+          </tr>
+        </thead>
+        <tbody>
+          @foreach($riscosSec['riscos'] as $rk)
+            <tr>
+              <td><strong>{{ $rk['codigo'] }}</strong></td>
+              <td>
+                <strong>{{ $rk['titulo'] }}</strong>
+                <div class="fundamentacao">{{ $rk['descricao_evento'] }}</div>
+                @if($rk['krs_vinculados'] !== '—')
+                  <div class="fundamentacao"><strong>KRs/Objetivos:</strong> {{ $rk['krs_vinculados'] }}</div>
+                @endif
+              </td>
+              <td>
+                <div><strong>{{ $rk['nivel_inerente'] }}</strong> (Res.: {{ $rk['nivel_residual'] }})</div>
+                <div class="fundamentacao">Rel.: {{ $rk['relevancia'] }} · At.: {{ $rk['atuacao'] }}</div>
+              </td>
+              <td>
+                <div>{{ $rk['responsaveis'] }}</div>
+                <div class="fundamentacao">{{ $rk['status'] }}</div>
+              </td>
+              <td class="num">
+                {{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%' : '—' }}
+                <div class="fundamentacao">{{ $rk['qtd_acoes'] }} ação(ões)</div>
+              </td>
+            </tr>
+          @endforeach
+        </tbody>
+      </table>
+    @else
+      <p>Nenhum risco estratégico mapeado para este ciclo.</p>
     @endif
   @endif
 </body>

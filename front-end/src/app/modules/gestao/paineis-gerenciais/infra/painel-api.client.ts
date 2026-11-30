@@ -187,6 +187,11 @@ export interface CockpitKpis {
   corregedoria_rascunhos_mes: number;
   corregedoria_total_mes: number;
   ocorrencias_ativas: number;
+  riscos_total?: number;
+  riscos_criticos_altos?: number;
+  riscos_atuacao_maxima?: number;
+  riscos_contingencias_alerta?: number;
+  riscos_com_desvio?: number;
   farol: {
     verde: number;
     amarelo: number;
@@ -298,6 +303,24 @@ export interface CockpitUnidadeDrilldown {
   }>;
 }
 
+export interface CockpitRiscoResumo {
+  total: number;
+  criticos_altos: number;
+  atuacao_maxima: number;
+  contingencias_alerta: number;
+  com_desvio_entrega: number;
+  principais: Array<{
+    id: string;
+    codigo: string;
+    titulo: string;
+    nivel_inerente: string;
+    status: string;
+    unidade_sigla: string | null;
+    contingencias_alerta: number;
+    entregas_em_risco: number;
+  }>;
+}
+
 export interface CockpitGabineteResponse {
   config: CockpitConfig;
   pode_editar: boolean;
@@ -307,6 +330,7 @@ export interface CockpitGabineteResponse {
   eixos_estrategicos: CockpitEixoEstrategico[];
   macro_areas: CockpitMacroArea[];
   unidades: CockpitUnidadeDetalhe[];
+  riscos_resumo?: CockpitRiscoResumo;
 }
 
 export interface RepactuacaoItem {

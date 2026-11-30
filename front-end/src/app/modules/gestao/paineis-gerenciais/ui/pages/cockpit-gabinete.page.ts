@@ -146,6 +146,12 @@ export class CockpitGabinetePage implements OnInit {
     });
   }
 
+  acessarRiscos(): void {
+    this.go.navigate({
+      route: ['gestao', 'riscos'],
+    });
+  }
+
   selecionarSetor(unidade: CockpitUnidadeDetalhe): void {
     this.setorSelecionado.set(unidade);
   }

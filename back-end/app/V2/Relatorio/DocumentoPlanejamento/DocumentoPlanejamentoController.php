@@ -127,6 +127,7 @@ class DocumentoPlanejamentoController extends Controller
             'incluir_objetivos_metas' => ['nullable'],
             'incluir_planos_acao' => ['nullable'],
             'incluir_projetos_estruturantes' => ['nullable'],
+            'incluir_riscos_estrategicos' => ['nullable'],
         ]);
 
         return [
@@ -136,6 +137,7 @@ class DocumentoPlanejamentoController extends Controller
             'incluir_objetivos_metas' => $this->toBool($request->input('incluir_objetivos_metas'), true),
             'incluir_planos_acao' => $this->toBool($request->input('incluir_planos_acao'), true),
             'incluir_projetos_estruturantes' => $this->toBool($request->input('incluir_projetos_estruturantes'), true),
+            'incluir_riscos_estrategicos' => $this->toBool($request->input('incluir_riscos_estrategicos'), true),
         ];
     }
 

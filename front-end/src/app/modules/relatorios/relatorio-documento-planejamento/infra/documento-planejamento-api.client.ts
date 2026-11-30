@@ -49,6 +49,7 @@ export class DocumentoPlanejamentoApiClient extends TenantV2ResourceApiBase {
       incluir_objetivos_metas: String(params.incluir_objetivos_metas),
       incluir_planos_acao: String(params.incluir_planos_acao),
       incluir_projetos_estruturantes: String(params.incluir_projetos_estruturantes),
+      incluir_riscos_estrategicos: String(params.incluir_riscos_estrategicos),
     };
   }
 }

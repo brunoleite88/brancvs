@@ -375,6 +375,11 @@ class CockpitGabineteDataProvider
                 'corregedoria_rascunhos_mes' => $dadosIntegrados['corregedoria']['rascunhos'],
                 'corregedoria_total_mes' => $dadosIntegrados['corregedoria']['total'],
                 'ocorrencias_ativas' => $dadosIntegrados['ocorrencias']['total'],
+                'riscos_total' => $dadosIntegrados['riscos']['total'],
+                'riscos_criticos_altos' => $dadosIntegrados['riscos']['criticos_altos'],
+                'riscos_atuacao_maxima' => $dadosIntegrados['riscos']['atuacao_maxima'],
+                'riscos_contingencias_alerta' => $dadosIntegrados['riscos']['contingencias_alerta'],
+                'riscos_com_desvio' => $dadosIntegrados['riscos']['com_desvio_entrega'],
                 'farol' => [
                     'verde' => $farolVerdeQtd,
                     'amarelo' => $farolAmareloQtd,
@@ -387,6 +392,7 @@ class CockpitGabineteDataProvider
             'eixos_estrategicos' => $dadosIntegrados['eixos_estrategicos'],
             'macro_areas' => $macroAreasFinal,
             'unidades' => $unidadesDetalhes,
+            'riscos_resumo' => $dadosIntegrados['riscos'],
         ];
     }
 
@@ -773,6 +779,98 @@ class CockpitGabineteDataProvider
             }
         }
 
+        // 7. Riscos Institucionais (monitoramento dinâmico)
+        $riscosResumo = [
+            'total' => 0,
+            'criticos_altos' => 0,
+            'atuacao_maxima' => 0,
+            'contingencias_alerta' => 0,
+            'com_desvio_entrega' => 0,
+            'principais' => [],
+        ];
+        if (Schema::connection('tenant')->hasTable('riscos')) {
+            $hojeDia = $hoje->copy()->startOfDay();
+            $riscosAtivos = DB::connection('tenant')->table('riscos as r')
+                ->leftJoin('unidades as u', 'u.id', '=', 'r.unidade_gestora_id')
+                ->whereNull('r.deleted_at')
+                ->where('r.status', '!=', 'ENCERRADO')
+                ->orderByRaw("CASE r.nivel_inerente WHEN 'CRITICO' THEN 1 WHEN 'ALTO' THEN 2 WHEN 'MEDIO' THEN 3 ELSE 4 END")
+                ->orderBy('r.codigo')
+                ->get(['r.id', 'r.codigo', 'r.titulo', 'r.nivel_inerente', 'r.necessidade_atuacao', 'r.status', 'u.sigla as unidade_sigla']);
+
+            $riscosIds = $riscosAtivos->pluck('id')->all();
+            $contAlertaPorRisco = [];
+            $desvioPorRisco = [];
+
+            if (!empty($riscosIds) && Schema::connection('tenant')->hasTable('riscos_contingencias')) {
+                $conts = DB::connection('tenant')->table('riscos_contingencias')
+                    ->whereNull('deleted_at')
+                    ->whereIn('risco_id', $riscosIds)
+                    ->whereIn('status', ['EM_ALERTA', 'ACIONADO'])
+                    ->get(['risco_id']);
+                foreach ($conts as $ct) {
+                    $contAlertaPorRisco[$ct->risco_id] = ($contAlertaPorRisco[$ct->risco_id] ?? 0) + 1;
+                }
+            }
+
+            if (!empty($riscosIds) && Schema::connection('tenant')->hasTable('riscos_entregas')) {
+                $vEnts = DB::connection('tenant')->table('riscos_entregas as re')
+                    ->join('planos_entregas_entregas as pee', 'pee.id', '=', 're.plano_entrega_entrega_id')
+                    ->whereNull('re.deleted_at')
+                    ->whereNull('pee.deleted_at')
+                    ->whereIn('re.risco_id', $riscosIds)
+                    ->get(['re.risco_id', 'pee.id as entrega_id', 'pee.progresso_realizado', 'pee.data_fim']);
+
+                $vEntregaIds = $vEnts->pluck('entrega_id')->unique()->values()->all();
+                $repPendIds = [];
+                if (!empty($vEntregaIds) && Schema::connection('tenant')->hasTable('planos_entregas_repactuacoes')) {
+                    $repPendIds = DB::connection('tenant')->table('planos_entregas_repactuacoes')
+                        ->whereNull('deleted_at')
+                        ->whereIn('plano_entrega_entrega_id', $vEntregaIds)
+                        ->where('status', 'PENDENTE')
+                        ->pluck('plano_entrega_entrega_id')
+                        ->flip()
+                        ->all();
+                }
+
+                foreach ($vEnts as $ve) {
+                    $progVe = (float) ($ve->progresso_realizado ?? 0);
+                    $atrasoVe = $progVe < 100.0 && !empty($ve->data_fim) && Carbon::parse($ve->data_fim)->lt($hojeDia);
+                    $repVe = isset($repPendIds[$ve->entrega_id]);
+                    if ($atrasoVe || $repVe) {
+                        $desvioPorRisco[$ve->risco_id] = ($desvioPorRisco[$ve->risco_id] ?? 0) + 1;
+                    }
+                }
+            }
+
+            $riscosResumo['total'] = $riscosAtivos->count();
+            foreach ($riscosAtivos as $rk) {
+                if (in_array($rk->nivel_inerente, ['CRITICO', 'ALTO'], true)) {
+                    $riscosResumo['criticos_altos']++;
+                }
+                if ($rk->necessidade_atuacao === 'MAXIMA') {
+                    $riscosResumo['atuacao_maxima']++;
+                }
+                $cAlerta = $contAlertaPorRisco[$rk->id] ?? 0;
+                $cDesvio = $desvioPorRisco[$rk->id] ?? 0;
+                $riscosResumo['contingencias_alerta'] += $cAlerta;
+                if ($cDesvio > 0) {
+                    $riscosResumo['com_desvio_entrega']++;
+                }
+            }
+
+            $riscosResumo['principais'] = $riscosAtivos->take(5)->map(fn($rk) => [
+                'id' => $rk->id,
+                'codigo' => $rk->codigo,
+                'titulo' => $rk->titulo,
+                'nivel_inerente' => $rk->nivel_inerente,
+                'status' => $rk->status,
+                'unidade_sigla' => $rk->unidade_sigla,
+                'contingencias_alerta' => $contAlertaPorRisco[$rk->id] ?? 0,
+                'entregas_em_risco' => $desvioPorRisco[$rk->id] ?? 0,
+            ])->values()->all();
+        }
+
         return [
             'eixos_estrategicos' => $eixosFinal,
             'projetos' => [
@@ -805,6 +903,7 @@ class CockpitGabineteDataProvider
                 'total' => $ocorrenciasTotal,
             ],
             'ocorrencias_unidade' => $ocorrenciasUnidade,
+            'riscos' => $riscosResumo,
         ];
     }
 
