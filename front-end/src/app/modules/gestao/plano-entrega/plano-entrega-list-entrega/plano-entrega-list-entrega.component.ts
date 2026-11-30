@@ -69,6 +69,7 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
     return this._dataFim;
   }
   @Input() execucao: boolean = false;
+  @Input() janelaElaboracaoId?: string | null;
 
   public get items(): PlanoEntregaEntrega[] {
     if (!this.gridControl.value) this.gridControl.setValue([]);
@@ -95,7 +96,7 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
   constructor(public injector: Injector) {
     super(injector);
     this.title = this.lex.translate("Entregas");
-    this.join = ["unidade", "entrega", "reacoes.usuario:id,nome,apelido", 'produtos'];
+    this.join = ["unidade", "entrega", "reacoes.usuario:id,nome,apelido", 'produtos', 'validacoes.avaliador:id,nome'];
     this.code = "MOD_PENT";
     this.cdRef = injector.get<ChangeDetectorRef>(ChangeDetectorRef);
     this.dao = injector.get<PlanoEntregaEntregaDaoService>(PlanoEntregaEntregaDaoService);
@@ -180,21 +181,83 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
   }
 
   public dynamicOptions(row: any): ToolbarButton[] {
-    return !this.execucao && !this.isDisabled ? this.options : [];
+    if (this.execucao || this.isDisabled) return [];
+    if (this.isEntregaBloqueadaPorAprovacao(row)) {
+      return this.options.filter((op) => op.label !== this.OPTION_EXCLUIR.label);
+    }
+    return this.options;
   }
 
   public dynamicButtons(row: any): ToolbarButton[] {
     const btns = [];
-    if(this.isDisabled) btns.push(Object.assign({ onClick: this.consult.bind(this) }, this.OPTION_INFORMACOES));
+    if(this.isDisabled || this.isEntregaBloqueadaPorAprovacao(row)) btns.push(Object.assign({ onClick: this.consult.bind(this) }, this.OPTION_INFORMACOES));
     const statusComHistorico = ['ATIVO', 'CONCLUIDO', 'AVALIADO', 'SUSPENSO', 'CANCELADO'];
     if((this.execucao || this.isDisabled) && this.entity && statusComHistorico.includes(this.entity.status)){
         btns.push({ label: this.lex.translate("Históricos de Execução"), icon: "bi bi-activity", color: 'btn-outline-secondary', onClick: this.showProgresso.bind(this) });   
     } 
-    if(!row._status) btns.push({ label: "Detalhes", icon: "bi bi-eye", color: 'btn-outline-secondary', onClick: this.showDetalhes.bind(this) });   
+    if(!row._status) btns.push({ label: "Detalhes", icon: "bi bi-eye", color: 'btn-outline-secondary', onClick: this.showDetalhes.bind(this) });
+    if (row.parecer_comissao || row.validacoes?.length) {
+      btns.push({ label: "Parecer Comissão", icon: "bi bi-clipboard2-check", color: row.status_validacao === 'DEVOLVIDA_RESSALVA' ? 'btn-outline-danger' : 'btn-outline-primary', onClick: this.verParecerComissao.bind(this) });
+    }
     return btns;
   }
 
+  public isEntregaBloqueadaPorAprovacao(row: PlanoEntregaEntrega): boolean {
+    const temJanela = !!(this.janelaElaboracaoId || this.entity?.janela_elaboracao_id);
+    if (!temJanela) return false;
+    if (row.status_validacao !== 'APROVADA') return false;
+    return !this.auth.hasPermissionTo('MOD_PENT_COMISSAO_VALIDAR') && !this.auth.isAdmin();
+  }
+
+  public canEditEntrega(row: PlanoEntregaEntrega): boolean {
+    return !this.isEntregaBloqueadaPorAprovacao(row);
+  }
+
+  public statusValidacaoLabel(row: PlanoEntregaEntrega): string {
+    switch (row.status_validacao) {
+      case 'APROVADA': return 'Aprovada';
+      case 'DEVOLVIDA_RESSALVA': return 'Devolvida c/ Ressalva';
+      case 'AGUARDANDO_VALIDACAO': return 'Em Análise';
+      case 'CORRIGIDA': return 'Corrigida (Reenvio)';
+      default: return 'Rascunho';
+    }
+  }
+
+  public statusValidacaoBadge(row: PlanoEntregaEntrega): string {
+    switch (row.status_validacao) {
+      case 'APROVADA': return 'bg-success';
+      case 'DEVOLVIDA_RESSALVA': return 'bg-danger';
+      case 'AGUARDANDO_VALIDACAO': return 'bg-warning text-dark';
+      case 'CORRIGIDA': return 'bg-info text-dark';
+      default: return 'bg-secondary';
+    }
+  }
+
+  public verParecerComissao(row: PlanoEntregaEntrega) {
+    const linhas: string[] = [];
+    linhas.push(`Status: ${this.statusValidacaoLabel(row)}`);
+    if (row.impacto_score !== null && row.impacto_score !== undefined) {
+      linhas.push(`Score de Impacto Objetivo: ${row.impacto_score}/100 (${row.impacto_classificacao || '-'})`);
+    }
+    if (row.parecer_comissao) {
+      linhas.push(`\nParecer / Ressalvas:\n${row.parecer_comissao}`);
+    }
+    if (row.validacoes?.length) {
+      linhas.push('\nÚltimas movimentações:');
+      row.validacoes.slice(0, 5).forEach((v) => {
+        const dt = v.created_at ? new Date(v.created_at).toLocaleDateString('pt-BR') : '';
+        const txt = v.ressalvas || v.parecer || v.resposta_unidade || '';
+        linhas.push(`• [${dt}] ${v.acao}${v.avaliador?.nome ? ' (' + v.avaliador.nome + ')' : ''}: ${txt}`);
+      });
+    }
+    this.dialog.alert('Validação — Comissão de Planejamento', linhas.join('\n'));
+  }
+
   public async edit(entrega: PlanoEntregaEntrega) {
+    if (this.isEntregaBloqueadaPorAprovacao(entrega)) {
+      this.dialog.alert('Entrega já aprovada', 'Esta ação/entrega já foi aprovada pela Comissão de Planejamento e não pode ser alterada.');
+      return;
+    }
     if(this.execucao) {
       this.grid!.edit(entrega);
     } else {
@@ -243,6 +306,10 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
   }
 
   public async delete(entrega: PlanoEntregaEntrega) {
+    if (this.isEntregaBloqueadaPorAprovacao(entrega)) {
+      this.dialog.alert('Entrega já aprovada', 'Esta ação/entrega já foi aprovada pela Comissão de Planejamento e não pode ser excluída.');
+      return;
+    }
     let confirm = await this.dialog.confirm("Exclui ?", "Deseja realmente excluir?");
     if (confirm) {
       let index = this.items.indexOf(entrega);

@@ -59,6 +59,7 @@ class PlanoEntrega extends ModelBase implements HasStatusHistory
     public $fillable = [ /* TYPE; NULL?; DEFAULT?; */ // COMMENT
         'nome', /* varchar(256); NOT NULL; */ // Nome do plano de entregas
         'planejamento_id', /* char(36); */
+        'janela_elaboracao_id', /* char(36); */
         'cadeia_valor_id', /* char(36); */
         'unidade_id', /* char(36); NOT NULL; */
         'plano_entrega_id', /* char(36); */
@@ -169,6 +170,11 @@ class PlanoEntrega extends ModelBase implements HasStatusHistory
     public function planejamento(): BelongsTo
     {
         return $this->belongsTo(Planejamento::class);
+    }
+
+    public function janelaElaboracao(): BelongsTo
+    {
+        return $this->belongsTo(PlanejamentoJanelaElaboracao::class, 'janela_elaboracao_id');
     }
 
     public function cadeiaValor(): BelongsTo

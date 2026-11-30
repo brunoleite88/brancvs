@@ -1,0 +1,34 @@
+.comissao-page {
+  max-width: 100%;
+}
+
+.kpi-card {
+  border-radius: 8px;
+}
+
+.micro-text {
+  font-size: 0.75rem;
+}
+
+.comissao-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  z-index: 1060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.comissao-modal-card {
+  width: 100%;
+  max-width: 880px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.comissao-modal-body {
+  overflow-y: auto;
+}

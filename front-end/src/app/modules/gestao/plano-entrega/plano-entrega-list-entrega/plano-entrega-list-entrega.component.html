@@ -10,6 +10,15 @@
         <column [title]="'Entrega'" [minWidth]="250" [maxWidth]="380" verticalAlign="middle" cellClass="align-middle" [template]="columnEntregaTitulo" [editTemplate]="columnEntregaTitulo">
             <ng-template let-row="row" #columnEntregaTitulo>
                 <div class="entrega-titulo fw-bold text-dark text-break text-wrap">{{row.descricao}}</div>
+                <div *ngIf="!!(janelaElaboracaoId || entity?.janela_elaboracao_id)" class="mt-1 d-flex flex-wrap gap-1 align-items-center">
+                    <span class="badge" [ngClass]="statusValidacaoBadge(row)">{{statusValidacaoLabel(row)}}</span>
+                    <span *ngIf="row.impacto_score !== null && row.impacto_score !== undefined" class="badge bg-light text-dark border">
+                        Impacto: {{row.impacto_score | number:'1.0-1'}} ({{row.impacto_classificacao}})
+                    </span>
+                </div>
+                <div *ngIf="row.status_validacao === 'DEVOLVIDA_RESSALVA' && row.parecer_comissao" class="text-danger small mt-1 text-wrap border-start border-danger border-2 ps-2">
+                    <strong>Ressalva:</strong> {{row.parecer_comissao}}
+                </div>
             </ng-template>
         </column>
         <column [title]="'Demandante'" [width]="120" [minWidth]="110" [align]="'center'" verticalAlign="middle" cellClass="align-middle" [template]="columnDemandante" [editTemplate]="columnDemandante">
@@ -86,6 +95,6 @@
                 </div>
             </ng-template>
         </column>
-        <column type="options" [width]="115" [minWidth]="110" verticalAlign="middle" cellClass="align-middle" [onEdit]="edit.bind(this)" [dynamicButtons]="dynamicButtons.bind(this)" [dynamicOptions]="dynamicOptions.bind(this)"></column>
+        <column type="options" [width]="115" [minWidth]="110" verticalAlign="middle" cellClass="align-middle" [canEdit]="canEditEntrega.bind(this)" [onEdit]="edit.bind(this)" [dynamicButtons]="dynamicButtons.bind(this)" [dynamicOptions]="dynamicOptions.bind(this)"></column>
     </columns>
 </grid>

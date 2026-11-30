@@ -65,6 +65,11 @@ class Planejamento extends ModelBase
         return $this->hasMany(PlanejamentoObjetivo::class);
     }
 
+    public function janelasElaboracao()
+    {
+        return $this->hasMany(PlanejamentoJanelaElaboracao::class, 'planejamento_id');
+    }
+
     public function planejamentos()
     {
         return $this->hasMany(Planejamento::class, 'planejamento_superior_id');

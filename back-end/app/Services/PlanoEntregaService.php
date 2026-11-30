@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\PlanoEntregaStatus;
+use App\Models\PlanejamentoJanelaElaboracao;
 use App\Models\Unidade;
 use App\Models\PlanoEntrega;
 use App\Models\StatusJustificativa;
@@ -80,12 +81,40 @@ class PlanoEntregaService extends ServiceBase
     {
         if ($action == ServiceBase::ACTION_INSERT) {
             $planoEntrega["criacao_usuario_id"] = parent::loggedUser()->id;
+            if (empty($planoEntrega["janela_elaboracao_id"]) && !empty($this->buffer["janela_elaboracao_id"])) {
+                $planoEntrega["janela_elaboracao_id"] = $this->buffer["janela_elaboracao_id"];
+            }
+            if (!empty($planoEntrega["janela_elaboracao_id"]) && !empty($planoEntrega["entregas"])) {
+                foreach ($planoEntrega["entregas"] as &$entrega) {
+                    if (empty($entrega["status_validacao"])) {
+                        $entrega["status_validacao"] = "RASCUNHO";
+                    }
+                    $entrega["homologado"] = 0;
+                }
+                unset($entrega);
+            }
         } else { // ServiceBase::ACTION_EDIT
             /* (RN_PTR_E) O Plano de Trabalho precisará ser repactuado (retornar ao status de AGUARDANDO_ASSINATURA) quando houver quaisquer alterações no plano de entrega que impacte as entregas do plano de trabalho; (alterada a entrega ou cancelada); */
             $this->buffer["planosTrabalhosImpactados"] = [];
-            foreach ($planoEntrega["entregas"] as $entrega) {
-                array_merge($this->buffer["planosTrabalhosImpactados"], $this->planosImpactadosPorAlteracaoEntrega($entrega));
+            foreach ($planoEntrega["entregas"] as &$entrega) {
+                $this->buffer["planosTrabalhosImpactados"] = array_merge(
+                    $this->buffer["planosTrabalhosImpactados"],
+                    $this->planosImpactadosPorAlteracaoEntrega($entrega)
+                );
+                if (isset($entrega["_status"]) && $entrega["_status"] === "ADD" && (!empty($planoEntrega["janela_elaboracao_id"]) || !empty($this->buffer["janela_elaboracao_id"]))) {
+                    if (empty($entrega["status_validacao"])) {
+                        $entrega["status_validacao"] = "RASCUNHO";
+                    }
+                    $entrega["homologado"] = 0;
+                } elseif (isset($entrega["_status"]) && $entrega["_status"] === "EDIT" && !empty($entrega["id"])) {
+                    $atual = PlanoEntregaEntrega::find($entrega["id"]);
+                    if ($atual && $atual->status_validacao === "DEVOLVIDA_RESSALVA") {
+                        $entrega["status_validacao"] = "CORRIGIDA";
+                        $entrega["homologado"] = 0;
+                    }
+                }
             }
+            unset($entrega);
         }
         return $planoEntrega;
     }
@@ -96,6 +125,10 @@ class PlanoEntregaService extends ServiceBase
         $usuario = parent::loggedUser();
         switch ($action) {
             case ServiceBase::ACTION_INSERT:
+                if (!empty($planoEntrega->janela_elaboracao_id)) {
+                    $this->statusService->atualizaStatus($planoEntrega, 'INCLUIDO', 'O Plano de Ação Setorial foi criado em janela de elaboração e aguarda submissão à Comissão.');
+                    break;
+                }
                 // (RN_PENT_A) Quando um Plano de Entregas é criado adquire automaticamente o status INCLUIDO;
                 # Se a unidade é instituidora ou a unidade pai é raiz, o plano de entregas é homologado automaticamente
                 if ($planoEntrega["unidade"]["instituidora"] || ($planoEntrega["unidade"]->unidadePai && empty($planoEntrega["unidade"]->unidadePai->path))) {
@@ -400,6 +433,15 @@ class PlanoEntregaService extends ServiceBase
         if($this->planosUnidadeComPendenciasExecucaoAvaliacao($planoEntrega["unidade_id"], $planoEntrega["id"], now()))
             throw new ValidateException("Não é possível liberar para homologação um plano enquanto houver pendências de registro de execução e/ou avaliação de planos anteriores!");
 
+        if (!empty($planoEntrega->janela_elaboracao_id)) {
+            app(\App\V2\PlanoEntrega\Comissao\ComissaoPlanoEntregaService::class)->reenviarPlanoAposRessalvas(
+                $planoEntrega->id,
+                ['justificativa' => $data['justificativa'] ?? ''],
+                parent::loggedUser()
+            );
+            return true;
+        }
+
         try {
             DB::beginTransaction();
             $this->statusService->atualizaStatus($planoEntrega, 'HOMOLOGANDO', $data["justificativa"]);
@@ -655,6 +697,13 @@ class PlanoEntregaService extends ServiceBase
         $programaId = UtilService::valueOrNull($dataOrEntity, 'programa_id');
         $programa = $programaId ? $this->programaRepository->findById((string) $programaId) : null;
         $this->validaPermissaoIncluir($dataOrEntity, $usuario);
+
+        $janela = $this->validarJanelaElaboracao($dataOrEntity, $usuario, $action);
+        if ($janela) {
+            $dataOrEntity['janela_elaboracao_id'] = $janela->id;
+            $this->buffer['janela_elaboracao_id'] = $janela->id;
+        }
+
         $unidade = $this->unidadeRepository->findById((string) $dataOrEntity["unidade_id"]);
         if(!is_null($unidade?->data_inativacao)){
             throw new ServerException("ValidatePlanoEntrega", "A unidade está inativa.");
@@ -701,6 +750,19 @@ class PlanoEntregaService extends ServiceBase
                 throw new ServerException("ValidatePlanoEntrega", "Depois de criado um Plano de Entregas, não é possível alterar a sua Unidade.\n[ver RN_PENT_K]");
             if ($dataOrEntity["programa_id"] != $planoEntrega->programa_id)
                 throw new ServerException("ValidatePlanoEntrega", "Depois de criado um Plano de Entregas, não é possível alterar o seu Programa.\n[ver RN_PENT_K]");
+            if (!empty($planoEntrega->janela_elaboracao_id) && !$usuario->hasPermissionTo('MOD_PENT_COMISSAO_VALIDAR') && !($usuario->perfil && in_array((int) $usuario->perfil->nivel, [0, 1, 2], true))) {
+                $aprovadasIds = PlanoEntregaEntrega::where('plano_entrega_id', $planoEntrega->id)
+                    ->where('status_validacao', 'APROVADA')
+                    ->whereNull('deleted_at')
+                    ->pluck('descricao', 'id');
+                foreach (($dataOrEntity['entregas'] ?? []) as $entItem) {
+                    $statusOp = $entItem['_status'] ?? null;
+                    $entId = $entItem['id'] ?? null;
+                    if ($entId && $aprovadasIds->has($entId) && in_array($statusOp, ['EDIT', 'DELETE'], true)) {
+                        throw new ValidateException("A ação/entrega '{$aprovadasIds->get($entId)}' já foi aprovada pela Comissão de Planejamento e está bloqueada para alteração ou exclusão.", 422);
+                    }
+                }
+            }
             $this->verificaContribuicoesEntregas($dataOrEntity["entregas"]);
         }
         if ($action == ServiceBase::ACTION_INSERT) {
@@ -746,13 +808,81 @@ class PlanoEntregaService extends ServiceBase
         return $result;
     }
 
+    private function validarJanelaElaboracao(array $dataOrEntity, $usuario, string $action): ?PlanejamentoJanelaElaboracao
+    {
+        $planejamentoId = UtilService::valueOrNull($dataOrEntity, 'planejamento_id');
+        $janelaId = UtilService::valueOrNull($dataOrEntity, 'janela_elaboracao_id');
+        $planoExistente = ($action === ServiceBase::ACTION_EDIT && !empty($dataOrEntity['id']))
+            ? PlanoEntrega::with(['entregas' => fn($q) => $q->whereNull('deleted_at')])->find($dataOrEntity['id'])
+            : null;
+
+        if ($planoExistente && !empty($planoExistente->janela_elaboracao_id)) {
+            $janelaId = $planoExistente->janela_elaboracao_id;
+        }
+
+        if (empty($janelaId) && $action === ServiceBase::ACTION_INSERT && !empty($planejamentoId)) {
+            $possuiJanelas = PlanejamentoJanelaElaboracao::where('planejamento_id', $planejamentoId)
+                ->whereNull('deleted_at')
+                ->exists();
+            if ($possuiJanelas) {
+                $janelaAberta = PlanejamentoJanelaElaboracao::where('planejamento_id', $planejamentoId)
+                    ->where('status', 'ABERTA')
+                    ->whereNull('deleted_at')
+                    ->orderByDesc('data_inicio_elaboracao')
+                    ->first();
+                if ($janelaAberta) {
+                    $janelaId = $janelaAberta->id;
+                } elseif (!$usuario->hasPermissionTo('MOD_PLAN_JANELA_EDT') && !($usuario->perfil && in_array((int) $usuario->perfil->nivel, [0, 1, 2], true))) {
+                    throw new ValidateException('Não há janela de elaboração ABERTA para este Planejamento Estratégico no momento.', 422);
+                }
+            }
+        }
+
+        if (empty($janelaId)) {
+            return null;
+        }
+
+        $janela = PlanejamentoJanelaElaboracao::find($janelaId);
+        if (!$janela) {
+            throw new ValidateException('Janela de elaboração selecionada não foi encontrada.', 422);
+        }
+
+        if (!empty($planejamentoId) && $janela->planejamento_id !== $planejamentoId) {
+            throw new ValidateException('A janela de elaboração selecionada não pertence ao Planejamento Estratégico informado.', 422);
+        }
+
+        $ehGestorJanela = $usuario->hasPermissionTo('MOD_PLAN_JANELA_EDT')
+            || $usuario->hasPermissionTo('MOD_PENT_COMISSAO_VALIDAR')
+            || ($usuario->perfil && in_array((int) $usuario->perfil->nivel, [0, 1, 2], true));
+
+        if ($ehGestorJanela) {
+            return $janela;
+        }
+
+        if ($action === ServiceBase::ACTION_INSERT) {
+            if (!$janela->permiteElaboracaoEm()) {
+                throw new ValidateException("Fora do período determinado para elaboração neste ciclo ({$janela->titulo}).", 422);
+            }
+        } elseif ($planoExistente) {
+            $emRevisaoRessalva = $planoExistente->entregas->contains(fn($e) => in_array($e->status_validacao, ['DEVOLVIDA_RESSALVA', 'CORRIGIDA'], true));
+            $ok = $emRevisaoRessalva ? ($janela->permiteElaboracaoEm() || $janela->permiteCorrecaoEm()) : $janela->permiteElaboracaoEm();
+            if (!$ok) {
+                throw new ValidateException("Prazo encerrado para alterações na janela ({$janela->titulo}).", 422);
+            }
+        }
+
+        return $janela;
+    }
+
     public function temSobreposicaoDeDatas($planoEntrega)
     {
         $dataInicio = new DateTime($planoEntrega["data_inicio"]);
         $dataFim = new DateTime($planoEntrega["data_fim"]);
+        $janelaId = UtilService::valueOrNull($planoEntrega, 'janela_elaboracao_id');
 
         $planosDaUnidade = PlanoEntrega::where('unidade_id', $planoEntrega['unidade_id'])
         ->where('status', '!=', 'CANCELADO')
+        ->when(!empty($janelaId), fn($q) => $q->where('janela_elaboracao_id', $janelaId), fn($q) => $q->whereNull('janela_elaboracao_id'))
         ->where(function ($query) use ($dataInicio, $dataFim) {
             $query->where('data_inicio', '<=', $dataFim)
                 ->where('data_fim', '>=', $dataInicio);

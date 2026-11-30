@@ -8,6 +8,7 @@ import { PlanoEntregaEntregaObjetivo } from './plano-entrega-entrega-objetivo.mo
 import { PlanoEntregaEntregaProcesso } from './plano-entrega-entrega-processo.model';
 import { PlanoEntregaEntregaProduto } from './plano-entrega-entrega-produto.model';
 import { PlanoEntrega } from './plano-entrega.model';
+import { ImpactoClassificacao, PlanoEntregaEntregaValidacao, StatusValidacaoEntrega } from './plano-entrega-entrega-validacao.model';
 import { PlanoTrabalhoEntrega } from './plano-trabalho-entrega.model';
 import { Produto } from './produto.model';
 import { HasReacoes, Reacao } from './reacao';
@@ -46,6 +47,13 @@ export class PlanoEntregaEntrega extends Base implements HasAvaliacao, HasMetaRe
   public reacoes: Reacao[] = []; /* Reações da entrega */
   public etiquetas: LookupItem[] = []; /* Etiquetas */
   public checklist: Checklist[] = []; /* Checklist */
+  public status_validacao: StatusValidacaoEntrega = 'RASCUNHO';
+  public parecer_comissao: string | null = null;
+  public impacto_score: number | null = null;
+  public impacto_classificacao: ImpactoClassificacao | null = null;
+  public validado_por_id: string | null = null;
+  public validado_at: Date | string | null = null;
+  public validacoes?: PlanoEntregaEntregaValidacao[];
 
   public entrega_id: string = '';
   public unidade_id: string = '';                        

@@ -1,8 +1,15 @@
 <?php
 
+use App\V2\Planejamento\JanelaElaboracao\PlanejamentoJanelaController;
 use App\V2\Planejamento\Objetivo\PlanejamentoObjetivoController as PlanejamentoObjetivoV2;
 use App\V2\Planejamento\TipoObjetivo\TipoPlanejamentoObjetivoController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('planejamento/janelas', [PlanejamentoJanelaController::class, 'index']);
+Route::get('planejamento/{planejamentoId}/janelas-ativas', [PlanejamentoJanelaController::class, 'ativasPorPlanejamento'])->whereUuid('planejamentoId');
+Route::post('planejamento/janelas', [PlanejamentoJanelaController::class, 'store']);
+Route::put('planejamento/janelas/{id}', [PlanejamentoJanelaController::class, 'update'])->whereUuid('id');
+Route::delete('planejamento/janelas/{id}', [PlanejamentoJanelaController::class, 'destroy'])->whereUuid('id');
 
 Route::get('planejamento/tipo-objetivo', [TipoPlanejamentoObjetivoController::class, 'index']);
 Route::post('planejamento/tipo-objetivo', [TipoPlanejamentoObjetivoController::class, 'store']);

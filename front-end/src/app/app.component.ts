@@ -269,6 +269,12 @@ export class AppComponent implements IAppComponent {
         route: ['gestao', 'planejamento'],
         icon: this.entity.getIcon('Planejamento'),
       },
+      GESTAO_RISCOS: {
+        name: this.lex.translate("Gestão de Riscos"),
+        permition: ['MOD_RISCOS_CONS', 'MOD_RISCOS', 'MOD_PLAN_INST'],
+        route: ['gestao', 'riscos'],
+        icon: 'bi bi-shield-exclamation',
+      },
       PLANOS_ENTREGAS: {
         name: this.lex.translate("Elaboração"),
         permition: 'MOD_PENT',
@@ -277,6 +283,12 @@ export class AppComponent implements IAppComponent {
         params: {
           planejamento: true,
         },
+      },
+      COMISSAO_VALIDACAO: {
+        name: "Validação da Comissão",
+        permition: ['MOD_PENT_COMISSAO_CONS', 'MOD_PENT_COMISSAO_VALIDAR'],
+        route: ['gestao', 'plano-entrega', 'comissao'],
+        icon: 'bi bi-clipboard2-check',
       },
       PLANOS_TRABALHOS: {
         name: "Planos e Execução",
@@ -606,6 +618,7 @@ export class AppComponent implements IAppComponent {
         icon: 'bi bi-list',
         menu: [
           this.menuSchema.PLANOS_ENTREGAS,
+          this.menuSchema.COMISSAO_VALIDACAO,
           this.menuSchema.EXECUCAO_PLANOS_ENTREGAS,
           this.menuSchema.AVALIACAO_PLANOS_ENTREGAS,
         ],
@@ -631,6 +644,7 @@ export class AppComponent implements IAppComponent {
         id: "navbarDropdownGestaoPlanejamento",
         menu: [
           this.menuSchema.PLANEJAMENTOS_INSTITUCIONAIS,
+          this.menuSchema.GESTAO_RISCOS,
           this.menuSchema.CADEIAS_VALORES,
           this.menuSchema.PROGRAMAS_GESTAO,
           this.menuSchema.EIXOS_TEMATICOS,

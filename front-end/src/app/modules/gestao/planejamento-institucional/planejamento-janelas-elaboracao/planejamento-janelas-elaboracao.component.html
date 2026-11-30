@@ -1,0 +1,117 @@
+<div class="p-2">
+  <div *ngIf="!planejamentoId" class="alert alert-info mb-0">
+    Salve primeiro o Planejamento Institucional para configurar suas janelas determinadas de elaboração.
+  </div>
+
+  <ng-container *ngIf="planejamentoId">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <h6 class="mb-0 fw-bold">Janelas Determinadas de Elaboração Setorial</h6>
+        <small class="text-muted">
+          Define os períodos em que as unidades lançam ações do novo ciclo e submetem para validação pela Comissão de Planejamento.
+        </small>
+      </div>
+      <button *ngIf="podeGerir && !formVisivel" type="button" class="btn btn-primary btn-sm" (click)="novaJanela()">
+        <i class="bi bi-calendar-plus me-1"></i> Nova Janela de Elaboração
+      </button>
+    </div>
+
+    <div *ngIf="erroMensagem" class="alert alert-danger py-2">{{ erroMensagem }}</div>
+
+    <!-- Formulário de criação/edição -->
+    <div *ngIf="formVisivel" class="card border-primary mb-3 shadow-sm">
+      <div class="card-header bg-light fw-bold d-flex justify-content-between align-items-center">
+        <span>{{ editandoId ? 'Editar Janela de Elaboração' : 'Nova Janela de Elaboração' }}</span>
+        <button type="button" class="btn-close btn-sm" (click)="cancelarFormulario()"></button>
+      </div>
+      <div class="card-body">
+        <div class="row g-2">
+          <div class="col-md-8">
+            <label class="form-label small fw-semibold mb-1">Título da Janela / Ciclo *</label>
+            <input type="text" class="form-control form-control-sm" [(ngModel)]="formModel.titulo" maxlength="150" placeholder="Ex.: Elaboração Inicial Ciclo 2027" />
+          </div>
+          <div class="col-md-4">
+            <label class="form-label small fw-semibold mb-1">Status *</label>
+            <select class="form-select form-select-sm" [(ngModel)]="formModel.status">
+              <option value="RASCUNHO">Rascunho (oculta)</option>
+              <option value="ABERTA">Aberta (unidades elaboram)</option>
+              <option value="EM_ANALISE">Em Análise (Comissão / correções)</option>
+              <option value="ENCERRADA">Encerrada</option>
+            </select>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Início da Elaboração *</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="formModel.data_inicio_elaboracao" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Fim da Elaboração *</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="formModel.data_fim_elaboracao" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Prazo Limite da Comissão</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="formModel.data_fim_validacao" />
+          </div>
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Prazo p/ Ajuste de Ressalvas</label>
+            <input type="date" class="form-control form-control-sm" [(ngModel)]="formModel.prazo_correcao_ressalvas" />
+          </div>
+          <div class="col-md-12">
+            <label class="form-label small fw-semibold mb-1">Orientações / Diretrizes do Período</label>
+            <textarea rows="2" class="form-control form-control-sm" [(ngModel)]="formModel.observacoes" placeholder="Critérios prioritários ou orientações às unidades setoriais..."></textarea>
+          </div>
+          <div class="col-md-12 d-flex gap-4 pt-1">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="chkComissao" [(ngModel)]="formModel.exige_validacao_comissao" />
+              <label class="form-check-label small" for="chkComissao">Exige validação por entrega pela Comissão</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="chkExcecao" [(ngModel)]="formModel.permite_excecao" />
+              <label class="form-check-label small" for="chkExcecao">Permitir submissão fora da data (exceção)</label>
+            </div>
+          </div>
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cancelarFormulario()">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando" (click)="salvarJanela()">
+            {{ salvando ? 'Salvando...' : 'Salvar Janela' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="carregando" class="text-muted small py-3">Carregando janelas...</div>
+
+    <div *ngIf="!carregando && !janelas.length" class="alert alert-light border small text-muted">
+      Nenhuma janela de elaboração configurada ainda. Enquanto não houver janelas, o planejamento opera no modo padrão sem bloqueio por período.
+    </div>
+
+    <div *ngFor="let j of janelas" class="card mb-2 shadow-sm">
+      <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div>
+          <div class="d-flex align-items-center gap-2">
+            <strong class="text-dark">{{ j.titulo }}</strong>
+            <span class="badge" [ngClass]="statusBadgeClass(j.status)">{{ j.status }}</span>
+            <span *ngIf="j.permite_elaboracao_agora" class="badge bg-outline-success border border-success text-success">Submissões Abertas</span>
+            <span *ngIf="!j.permite_elaboracao_agora && j.permite_correcao_agora" class="badge bg-outline-warning border border-warning text-dark">Aberto p/ Correção de Ressalvas</span>
+          </div>
+          <div class="small text-muted mt-1">
+            Elaboração: <strong>{{ j.data_inicio_elaboracao | date:'dd/MM/yyyy' }}</strong> até <strong>{{ j.data_fim_elaboracao | date:'dd/MM/yyyy' }}</strong>
+            <span *ngIf="j.data_fim_validacao"> · Comissão: até <strong>{{ j.data_fim_validacao | date:'dd/MM/yyyy' }}</strong></span>
+            <span *ngIf="j.prazo_correcao_ressalvas"> · Ressalvas: até <strong>{{ j.prazo_correcao_ressalvas | date:'dd/MM/yyyy' }}</strong></span>
+          </div>
+          <div class="small text-secondary mt-1" *ngIf="j.resumo_planos">
+            Planos neste ciclo: <strong>{{ j.resumo_planos.TOTAL }}</strong>
+            (Rascunho/Ajuste: {{ j.resumo_planos.INCLUIDO }} · Em Análise: {{ j.resumo_planos.HOMOLOGANDO }} · Ativos: {{ j.resumo_planos.ATIVO }})
+          </div>
+        </div>
+        <div class="d-flex gap-1 flex-wrap" *ngIf="podeGerir">
+          <button *ngIf="j.status !== 'ABERTA'" type="button" class="btn btn-outline-success btn-sm" (click)="alterarStatus(j, 'ABERTA')">Abrir</button>
+          <button *ngIf="j.status === 'ABERTA'" type="button" class="btn btn-outline-warning btn-sm" (click)="alterarStatus(j, 'EM_ANALISE')">Pôr em Análise</button>
+          <button *ngIf="j.status !== 'ENCERRADA'" type="button" class="btn btn-outline-secondary btn-sm" (click)="alterarStatus(j, 'ENCERRADA')">Encerrar</button>
+          <button type="button" class="btn btn-outline-primary btn-sm" (click)="editarJanela(j)">Editar</button>
+          <button *ngIf="(j.resumo_planos?.TOTAL || 0) === 0" type="button" class="btn btn-outline-danger btn-sm" (click)="excluirJanela(j)">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</div>

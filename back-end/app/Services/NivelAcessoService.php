@@ -12,6 +12,7 @@ class NivelAcessoService extends ServiceBase{
 
   const PERFIL_ADMINISTRADOR_NEGOCIAL = 2;
   const PERFIL_CHEFIA = 3;
+  const PERFIL_COMISSAO_PLANEJAMENTO = 4;
   const PERFIL_PARTICIPANTE = 5;
   const PERFIL_COLABORADOR = 6;
   const PERFIL_CONSULTA = 7;
@@ -26,6 +27,9 @@ class NivelAcessoService extends ServiceBase{
   }
   static function getPerfilChefia(): ?Perfil {
     return Perfil::where('nivel', self::PERFIL_CHEFIA)->first();
+  }
+  static function getPerfilComissaoPlanejamento(): ?Perfil {
+    return Perfil::where('nivel', self::PERFIL_COMISSAO_PLANEJAMENTO)->first();
   }
   static function getPerfilAdministrador(): ?Perfil {
     return Perfil::where('nivel', self::PERFIL_ADMINISTRADOR_NEGOCIAL)->first();

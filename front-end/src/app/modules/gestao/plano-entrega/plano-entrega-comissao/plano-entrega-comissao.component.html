@@ -1,0 +1,319 @@
+<div class="comissao-page container-fluid px-3 py-3">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-1 text-dark">
+        <i class="bi bi-clipboard2-check text-primary me-2"></i>Validação da Comissão de Planejamento
+      </h4>
+      <p class="text-muted small mb-0">
+        Análise transversal de ações setoriais por entrega individual com critérios objetivos de impacto, aprovação e devolução com ressalvas.
+      </p>
+    </div>
+    <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="carregando" (click)="carregarFila()">
+      <i class="bi bi-arrow-clockwise me-1"></i> Atualizar Fila
+    </button>
+  </div>
+
+  <div *ngIf="erroMensagem" class="alert alert-danger">{{ erroMensagem }}</div>
+
+  <!-- KPI Cards -->
+  <div class="row g-2 mb-3" *ngIf="fila?.resumo as r">
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">PLANOS NO CICLO</div>
+          <div class="fs-4 fw-bold text-dark">{{ r.total_planos }}</div>
+          <div class="micro-text text-secondary">{{ r.planos_homologando }} análise · {{ r.planos_ativos }} ativos</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm border-warning">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">AGUARDANDO ANÁLISE</div>
+          <div class="fs-4 fw-bold text-warning-emphasis">{{ r.pendentes_analise }}</div>
+          <div class="micro-text text-secondary">Entregas na fila</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm border-success">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">APROVADAS</div>
+          <div class="fs-4 fw-bold text-success">{{ r.aprovadas }}</div>
+          <div class="micro-text text-secondary">De {{ r.total_entregas }} entrega(s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm border-danger">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">COM RESSALVAS</div>
+          <div class="fs-4 fw-bold text-danger">{{ r.devolvidas_ressalva }}</div>
+          <div class="micro-text text-secondary">Devolvidas p/ ajuste</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">IMPACTO MÉDIO</div>
+          <div class="fs-4 fw-bold text-primary">{{ r.score_medio_impacto !== null ? (r.score_medio_impacto + ' pts') : '—' }}</div>
+          <div class="micro-text text-secondary">Escala objetiva 0–100</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-xl-2">
+      <div class="card kpi-card h-100 shadow-sm bg-light">
+        <div class="card-body py-2 px-3">
+          <div class="text-muted small">LEGADO INTACTO</div>
+          <div class="fs-4 fw-bold text-secondary">{{ r.planos_legado }}</div>
+          <div class="micro-text text-muted">Planos ATIVO ciclo anterior</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="card mb-3 shadow-sm">
+    <div class="card-body py-2 px-3">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-3 col-lg-2">
+          <label class="form-label small fw-semibold mb-1">Janela / Ciclo</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.janela_elaboracao_id" (change)="carregarFila()">
+            <option value="">Todas as janelas</option>
+            <option *ngFor="let j of fila?.janelas || []" [value]="j.id">{{ j.titulo }} ({{ j.status }})</option>
+          </select>
+        </div>
+        <div class="col-md-3 col-lg-2">
+          <label class="form-label small fw-semibold mb-1">Unidade</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.unidade_id" (change)="carregarFila()">
+            <option value="">Todas</option>
+            <option *ngFor="let u of fila?.filtros_disponiveis?.unidades || []" [value]="u.id">{{ u.sigla }} - {{ u.nome }}</option>
+          </select>
+        </div>
+        <div class="col-md-3 col-lg-2">
+          <label class="form-label small fw-semibold mb-1">Status da Entrega</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.status_validacao" (change)="carregarFila()">
+            <option value="">Todos</option>
+            <option value="AGUARDANDO_VALIDACAO">Aguardando Análise</option>
+            <option value="CORRIGIDA">Corrigida (Reenvio)</option>
+            <option value="DEVOLVIDA_RESSALVA">Devolvida c/ Ressalva</option>
+            <option value="APROVADA">Aprovada</option>
+            <option value="RASCUNHO">Rascunho</option>
+          </select>
+        </div>
+        <div class="col-md-3 col-lg-2">
+          <label class="form-label small fw-semibold mb-1">Impacto</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.impacto_classificacao" (change)="carregarFila()">
+            <option value="">Todos</option>
+            <option value="ALTO">Alto (&ge; 75)</option>
+            <option value="MEDIO">Médio (50–74)</option>
+            <option value="BAIXO">Baixo (&lt; 50)</option>
+          </select>
+        </div>
+        <div class="col-md-4 col-lg-2">
+          <label class="form-label small fw-semibold mb-1">Objetivo / KR</label>
+          <select class="form-select form-select-sm" [(ngModel)]="filtros.objetivo_id" (change)="carregarFila()">
+            <option value="">Todos os objetivos</option>
+            <option *ngFor="let obj of fila?.filtros_disponiveis?.objetivos || []" [value]="obj.id">{{ obj.nome }}</option>
+          </select>
+        </div>
+        <div class="col-md-8 col-lg-2 d-flex gap-1">
+          <input type="text" class="form-control form-control-sm" [(ngModel)]="filtros.busca" (keyup.enter)="carregarFila()" placeholder="Buscar ação..." />
+          <button type="button" class="btn btn-primary btn-sm" (click)="carregarFila()" title="Filtrar"><i class="bi bi-search"></i></button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="limparFiltros()" title="Limpar"><i class="bi bi-x-lg"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lista de Planos / Entregas -->
+  <div *ngIf="carregando" class="alert alert-light border text-muted">Carregando fila de validação...</div>
+
+  <div *ngIf="!carregando && (!fila?.planos?.length)" class="alert alert-light border text-center py-4 text-muted">
+    Nenhum plano/entrega encontrado no novo fluxo de janelas de elaboração para os filtros informados.
+  </div>
+
+  <div *ngFor="let plano of fila?.planos || []" class="card mb-3 shadow-sm">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <span class="badge bg-primary me-2">{{ plano.unidade_sigla }}</span>
+        <strong>#{{ plano.numero }} · {{ plano.nome }}</strong>
+        <span class="text-muted small ms-2" *ngIf="plano.janela_titulo">
+          <i class="bi bi-calendar-event me-1"></i>{{ plano.janela_titulo }}
+        </span>
+      </div>
+      <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="badge bg-dark">Status Plano: {{ plano.status }}</span>
+        <span class="badge bg-success-subtle text-success border border-success">Aprovadas: {{ plano.resumo_entregas.aprovadas }}</span>
+        <span class="badge bg-warning-subtle text-dark border border-warning" *ngIf="plano.resumo_entregas.pendentes > 0">Pendentes: {{ plano.resumo_entregas.pendentes }}</span>
+        <span class="badge bg-danger-subtle text-danger border border-danger" *ngIf="plano.resumo_entregas.devolvidas > 0">Ressalvas: {{ plano.resumo_entregas.devolvidas }}</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 30%;">Ação / Entrega Setorial</th>
+            <th style="width: 24%;">Objetivos / KRs Vinculados</th>
+            <th style="width: 14%;" class="text-center">Status Validação</th>
+            <th style="width: 14%;" class="text-center">Impacto Objetivo</th>
+            <th style="width: 18%;" class="text-end">Ações da Comissão</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let entrega of plano.entregas">
+            <tr>
+              <td>
+                <div class="fw-bold text-dark">{{ entrega.descricao }}</div>
+                <div class="text-muted mt-1" *ngIf="entrega.destinatario || entrega.modelo_entrega">
+                  <span *ngIf="entrega.modelo_entrega">{{ entrega.modelo_entrega }} · </span>
+                  <span *ngIf="entrega.destinatario">Dest.: {{ entrega.destinatario }} · </span>
+                  <span>Meta: <strong>{{ formatarMeta(entrega.meta) }}</strong></span>
+                </div>
+                <div *ngIf="entrega.parecer_comissao" class="mt-1 p-1 rounded border"
+                     [ngClass]="entrega.status_validacao === 'DEVOLVIDA_RESSALVA' ? 'bg-danger-subtle border-danger text-danger-emphasis' : 'bg-light text-secondary'">
+                  <strong>{{ entrega.status_validacao === 'DEVOLVIDA_RESSALVA' ? 'Ressalva:' : 'Parecer:' }}</strong>
+                  {{ entrega.parecer_comissao }}
+                </div>
+              </td>
+              <td>
+                <div *ngIf="!entrega.objetivos?.length" class="text-danger small">Sem vínculo estratégico</div>
+                <div class="d-flex flex-wrap gap-1" *ngIf="entrega.objetivos?.length">
+                  <span *ngFor="let obj of entrega.objetivos" class="badge bg-light text-dark border text-wrap text-start">
+                    {{ obj.nome }}
+                  </span>
+                </div>
+              </td>
+              <td class="text-center">
+                <span class="badge" [ngClass]="statusEntregaBadge(entrega.status_validacao)">
+                  {{ statusEntregaLabel(entrega.status_validacao) }}
+                </span>
+                <div class="micro-text text-muted mt-1" *ngIf="entrega.validado_por_nome">
+                  {{ entrega.validado_por_nome }}
+                </div>
+              </td>
+              <td class="text-center">
+                <ng-container *ngIf="entrega.impacto_score !== null && entrega.impacto_score !== undefined; else semScore">
+                  <div class="fw-bold">{{ entrega.impacto_score | number:'1.0-1' }} / 100</div>
+                  <span class="badge" [ngClass]="impactoBadge(entrega.impacto_classificacao)">{{ entrega.impacto_classificacao }}</span>
+                </ng-container>
+                <ng-template #semScore><span class="text-muted">Não avaliado</span></ng-template>
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <button type="button" class="btn btn-outline-secondary" (click)="toggleHistorico(entrega.id)" title="Histórico de revisões">
+                    <i class="bi bi-clock-history"></i> ({{ entrega.historico_validacoes?.length || 0 }})
+                  </button>
+                  <button *ngIf="fila?.permissoes?.comissao_validar"
+                          type="button" class="btn btn-primary" (click)="abrirAnalise(plano, entrega)">
+                    <i class="bi bi-clipboard-check me-1"></i> Analisar
+                  </button>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="historicoAbertoId === entrega.id" class="table-light">
+              <td colspan="5" class="px-4 py-2">
+                <div class="fw-semibold mb-1">Trilha de Validação &amp; Respostas:</div>
+                <div *ngIf="!entrega.historico_validacoes?.length" class="text-muted">Sem registros de tramitação ainda.</div>
+                <div *ngFor="let h of entrega.historico_validacoes" class="border-start border-2 ps-2 mb-1">
+                  <span class="badge bg-secondary me-1">{{ h.acao }}</span>
+                  <span class="text-muted">{{ h.created_at | date:'dd/MM/yyyy HH:mm' }}</span>
+                  <span *ngIf="h.avaliador_nome"> · <strong>{{ h.avaliador_nome }}</strong></span>
+                  <span *ngIf="h.score_impacto !== null && h.score_impacto !== undefined"> · Score: <strong>{{ h.score_impacto }} ({{ h.classificacao_impacto }})</strong></span>
+                  <div *ngIf="h.ressalvas" class="text-danger">Ressalvas: {{ h.ressalvas }}</div>
+                  <div *ngIf="h.parecer" class="text-dark">Parecer: {{ h.parecer }}</div>
+                  <div *ngIf="h.resposta_unidade" class="text-primary">Resposta da unidade: {{ h.resposta_unidade }}</div>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Modal Analise Objetiva da Entrega -->
+  <div *ngIf="entregaAnalise" class="comissao-modal-backdrop">
+    <div class="card comissao-modal-card shadow-lg">
+      <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <div>
+          <h6 class="mb-0 fw-bold">Análise Objetiva de Impacto — Comissão de Planejamento</h6>
+          <small>{{ entregaAnalise.plano.unidade_sigla }} · {{ entregaAnalise.plano.nome }}</small>
+        </div>
+        <button type="button" class="btn-close btn-close-white" (click)="fecharAnalise()"></button>
+      </div>
+      <div class="card-body comissao-modal-body">
+        <div class="alert alert-light border py-2 mb-3">
+          <div class="fw-bold text-dark">{{ entregaAnalise.entrega.descricao }}</div>
+          <div class="small text-muted mt-1" *ngIf="entregaAnalise.entrega.descricao_entrega">{{ entregaAnalise.entrega.descricao_entrega }}</div>
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            <span *ngFor="let obj of entregaAnalise.entrega.objetivos" class="badge bg-info-subtle text-dark border border-info">
+              {{ obj.nome }}
+            </span>
+            <span *ngIf="!entregaAnalise.entrega.objetivos?.length" class="badge bg-danger">Atenção: Nenhum objetivo estratégico vinculado</span>
+          </div>
+          <div *ngIf="entregaAnalise.entrega.historico_validacoes?.length && entregaAnalise.entrega.historico_validacoes[0].resposta_unidade"
+               class="mt-2 small text-primary border-top pt-1">
+            <strong>Última resposta / justificativa da unidade:</strong> {{ entregaAnalise.entrega.historico_validacoes[0].resposta_unidade }}
+          </div>
+        </div>
+
+        <h6 class="fw-bold mb-2">Critérios Objetivos de Impacto (Nota 0 a 5 por critério)</h6>
+        <div *ngFor="let c of fila?.criterios_objetivos || []" class="border rounded p-2 mb-2 bg-light-subtle">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+            <div style="max-width: 65%;">
+              <div class="fw-semibold small text-dark">
+                {{ c.titulo }} <span class="badge bg-secondary ms-1">Peso {{ c.peso }}%</span>
+              </div>
+              <div class="micro-text text-muted">{{ c.descricao }}</div>
+            </div>
+            <div class="btn-group btn-group-sm" role="group">
+              <button *ngFor="let n of [0, 1, 2, 3, 4, 5]" type="button" class="btn"
+                      [ngClass]="getCriterioValor(c.campo) === n ? 'btn-primary' : 'btn-outline-secondary'"
+                      (click)="setCriterioValor(c.campo, n)">
+                {{ n }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score calculado em tempo real -->
+        <div class="card bg-light border mb-3 mt-2">
+          <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+            <div>
+              <span class="small fw-semibold text-secondary">Score Calculado de Impacto Estratégico:</span>
+              <span class="fs-5 fw-bold text-dark ms-2">{{ scoreCalculado }} / 100</span>
+            </div>
+            <span class="badge fs-6" [ngClass]="impactoBadge(classificacaoCalculada)">
+              IMPACTO {{ classificacaoCalculada }}
+            </span>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1">Parecer Técnico / Recomendações (Aprovação)</label>
+            <textarea rows="3" class="form-control form-control-sm" [(ngModel)]="avaliacaoForm.parecer" placeholder="Comentário opcional ao aprovar..."></textarea>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold mb-1 text-danger">Ressalvas p/ Ajuste da Unidade (Obrigatório ao devolver)</label>
+            <textarea rows="3" class="form-control form-control-sm border-danger" [(ngModel)]="avaliacaoForm.ressalvas" placeholder="Descreva o que a unidade precisa ajustar para reenvio..."></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer d-flex justify-content-between align-items-center bg-light">
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fecharAnalise()">Cancelar</button>
+        <div class="d-flex gap-2">
+          <button type="button" class="btn btn-danger btn-sm" [disabled]="salvandoValidacao" (click)="enviarValidacao('DEVOLVER_RESSALVA')">
+            <i class="bi bi-arrow-return-left me-1"></i> Devolver com Ressalvas
+          </button>
+          <button type="button" class="btn btn-success btn-sm" [disabled]="salvandoValidacao" (click)="enviarValidacao('APROVAR')">
+            <i class="bi bi-check2-circle me-1"></i> Aprovar Entrega
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
