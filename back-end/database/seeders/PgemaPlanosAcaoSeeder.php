@@ -228,11 +228,12 @@ class PgemaPlanosAcaoSeeder extends Seeder
                     $processoSei = trim($uMeta['processo_sei'] ?? '');
                     $temSei = !empty($processoSei) && stripos($processoSei, 'Verificar') === false;
 
-                    // 9. Criar ou localizar o Plano de Ação Setorial (Plano de Entrega)
+                    // 9. Criar ou localizar o Plano de Ação Setorial legado (sem janela de elaboração)
                     $nomePlano = "Plano de Ação Setorial (2026–2030) - {$sigla}";
                     $planoEntrega = PlanoEntrega::withTrashed()
                         ->where('unidade_id', $unidade->id)
                         ->where('planejamento_id', $planejamento->id)
+                        ->whereNull('janela_elaboracao_id')
                         ->first();
 
                     if ($planoEntrega) {
@@ -335,6 +336,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 'progresso_esperado' => 100.00,
                                 'progresso_realizado' => $progressoRealizado,
                                 'homologado' => 1,
+                                'status_validacao' => 'APROVADA',
                                 'etiquetas' => $etiquetas,
                             ]);
                         } else {
@@ -352,6 +354,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 'progresso_esperado' => 100.00,
                                 'progresso_realizado' => $progressoRealizado,
                                 'homologado' => 1,
+                                'status_validacao' => 'APROVADA',
                                 'data_inicio' => '2026-01-01 00:00:00',
                                 'data_fim' => '2030-12-31 23:59:59',
                                 'etiquetas' => $etiquetas,
@@ -396,6 +399,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                 $todasEntregasAtivasIds = array_values(array_unique($todasEntregasAtivasIds));
                 $planosDoPlanejamentoIds = PlanoEntrega::withTrashed()
                     ->where('planejamento_id', $planejamento->id)
+                    ->whereNull('janela_elaboracao_id')
                     ->pluck('id')
                     ->toArray();
 
@@ -406,10 +410,31 @@ class PgemaPlanosAcaoSeeder extends Seeder
                         ->pluck('plano_entrega_entrega_id')
                         ->toArray();
 
+                    $entregasComRiscosIds = [];
+                    if (DB::getSchemaBuilder()->hasTable('riscos_entregas')) {
+                        $entregasComRiscosIds = DB::table('riscos_entregas')
+                            ->whereNull('deleted_at')
+                            ->pluck('plano_entrega_entrega_id')
+                            ->toArray();
+                    }
+                    if (DB::getSchemaBuilder()->hasTable('riscos_medidas_avulsas')) {
+                        $convertidasIds = DB::table('riscos_medidas_avulsas')
+                            ->whereNotNull('convertida_entrega_id')
+                            ->whereNull('deleted_at')
+                            ->pluck('convertida_entrega_id')
+                            ->toArray();
+                        $entregasComRiscosIds = array_merge($entregasComRiscosIds, $convertidasIds);
+                    }
+
+                    $entregasProtegidasIds = array_values(array_unique(array_merge(
+                        $todasEntregasAtivasIds,
+                        $entregasComPtIds,
+                        $entregasComRiscosIds
+                    )));
+
                     $entregasObsoletasIds = PlanoEntregaEntrega::withTrashed()
                         ->whereIn('plano_entrega_id', $planosDoPlanejamentoIds)
-                        ->whereNotIn('id', $todasEntregasAtivasIds)
-                        ->whereNotIn('id', $entregasComPtIds)
+                        ->whereNotIn('id', $entregasProtegidasIds)
                         ->pluck('id')
                         ->toArray();
 
