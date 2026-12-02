@@ -170,6 +170,11 @@ class PgemaPlanosAcaoSeeder extends Seeder
                     'P.SSP' => 'PSP',
                 ];
 
+                // Garantir chefe real da unidade Sede (PGE-MA) separado da conta técnica admin
+                if ($this->sincronizarChefeSede($unidadesDb, $perfilUnidadeId)) {
+                    $totalGestoresCriados++;
+                }
+
                 foreach ($unidadesOverview as $index => $uMeta) {
                     $sigla = trim($uMeta['sigla'] ?? '');
                     if (empty($sigla) || !isset($unidadesDb[$sigla])) {
@@ -178,50 +183,24 @@ class PgemaPlanosAcaoSeeder extends Seeder
 
                     $unidade = $unidadesDb[$sigla];
                     $responsavelRaw = trim($uMeta['responsavel'] ?? '');
+                    $siglaAntiga = $siglasMigradas[$sigla] ?? null;
 
-                    // Normalizar nome do gestor
-                    $nomeGestor = $this->normalizarNomeGestor($responsavelRaw, $sigla, $uMeta['nome'] ?? $sigla);
-                    $siglaLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $sigla));
-                    $emailGestor = "gestor.{$siglaLower}@pge.ma.gov.br";
-                    $cpfGestor = sprintf('999%08d', $index + 1);
-
-                    // Migrar e-mail do gestor quando a sigla da unidade foi atualizada
-                    $usuario = Usuario::where('email', $emailGestor)->first();
-                    if (!$usuario && isset($siglasMigradas[$sigla])) {
-                        $antigaLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $siglasMigradas[$sigla]));
-                        $usuario = Usuario::where('email', "gestor.{$antigaLower}@pge.ma.gov.br")->first();
-                        if ($usuario) {
-                            $usuario->update([
-                                'email' => $emailGestor,
-                                'nome' => $nomeGestor,
-                                'apelido' => explode(' ', $nomeGestor)[0],
-                            ]);
-                        }
-                    }
-
-                    // 7. Criar ou localizar o Agente Público Gestor da Unidade
-                    if (!$usuario) {
-                        $usuario = Usuario::firstOrCreate(
-                            ['email' => $emailGestor],
-                            [
-                                'id' => (string) Str::uuid(),
-                                'nome' => $nomeGestor,
-                                'cpf' => $cpfGestor,
-                                'matricula' => sprintf('PGE-%05d', $index + 100),
-                                'apelido' => explode(' ', $nomeGestor)[0],
-                                'perfil_id' => $perfilUnidadeId,
-                                'situacao_funcional' => 'ATIVO_PERMANENTE',
-                                'situacao_siape' => 'ATIVO',
-                                'usuario_externo' => 0,
-                                'is_admin' => 0,
-                                'participa_pgd' => 'sim',
-                                'password' => bcrypt('123456'),
-                            ]
-                        );
-                    }
+                    [$usuario, $ehLotacaoPrincipal] = $this->sincronizarUsuarioChefe(
+                        $sigla,
+                        $perfilUnidadeId,
+                        $index + 1,
+                        $responsavelRaw,
+                        $uMeta['nome'] ?? $sigla,
+                        $siglaAntiga
+                    );
                     $totalGestoresCriados++;
 
-                    // 8. Vincular Agente Público à Unidade como GESTOR e LOTADO
+                    // 8. Vincular Agente Público à Unidade como GESTOR (e LOTADO apenas na unidade principal)
+                    $atribuicoesParaRevogar = in_array($sigla, ['ASCOM', 'SCCF'], true)
+                        ? ['GESTOR', 'HOMOLOGADOR_PLANO_ENTREGA', 'AVALIADOR_PLANO_ENTREGA']
+                        : ['GESTOR'];
+                    $this->revogarAtribuicoesOutrosGestores($unidade->id, $usuario->id, $atribuicoesParaRevogar);
+
                     $unidadeIntegrante = UnidadeIntegrante::firstOrCreate(
                         [
                             'unidade_id' => $unidade->id,
@@ -232,7 +211,22 @@ class PgemaPlanosAcaoSeeder extends Seeder
                         ]
                     );
 
-                    foreach (['GESTOR', 'LOTADO', 'HOMOLOGADOR_PLANO_ENTREGA', 'AVALIADOR_PLANO_ENTREGA'] as $atrib) {
+                    if (!$ehLotacaoPrincipal) {
+                        DB::table('unidades_integrantes_atribuicoes')
+                            ->where('unidade_integrante_id', $unidadeIntegrante->id)
+                            ->where('atribuicao', 'LOTADO')
+                            ->whereNull('deleted_at')
+                            ->update([
+                                'deleted_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                    }
+
+                    $atribuicoesGestor = $ehLotacaoPrincipal
+                        ? ['GESTOR', 'LOTADO', 'HOMOLOGADOR_PLANO_ENTREGA', 'AVALIADOR_PLANO_ENTREGA']
+                        : ['GESTOR', 'HOMOLOGADOR_PLANO_ENTREGA', 'AVALIADOR_PLANO_ENTREGA'];
+
+                    foreach ($atribuicoesGestor as $atrib) {
                         UnidadeIntegranteAtribuicao::firstOrCreate([
                             'unidade_integrante_id' => $unidadeIntegrante->id,
                             'atribuicao' => $atrib,
@@ -485,12 +479,239 @@ class PgemaPlanosAcaoSeeder extends Seeder
     }
 
     /**
+     * Mapeamento canônico das chefias reais das 42 unidades (Extranet PGE-MA).
+     */
+    private function chefesUnidadesReais(): array
+    {
+        return [
+            'PGE-MA' => [
+                'nome' => 'Denílson Souza dos Reis Almeida',
+                'matricula' => '864711',
+                'email' => 'gestor.pgema@pge.ma.gov.br',
+                'cpf' => '99900000042',
+            ],
+            'ASCOM' => [
+                'nome' => 'Martha Jackson Franco de Sá Monteiro',
+                'matricula' => '864714',
+                'email' => 'gestor.ouv@pge.ma.gov.br',
+                'cpf' => '99900000012',
+                'lotado' => false,
+            ],
+            'CEQUIDADE' => ['nome' => 'Gestor CEQUIDADE', 'matricula' => 'PGE-00102'],
+            'CG' => ['nome' => 'Gustavo Cesário Saboia de Almada Lima', 'matricula' => '866174'],
+            'CS' => ['nome' => 'Gestor CS', 'matricula' => 'PGE-00104'],
+            'CSL' => ['nome' => 'Rayssa Fernanda Cunha Costa', 'matricula' => 'PGE-00105'],
+            'ESAP' => ['nome' => 'Francisco Edilton Lima de Oliveira', 'matricula' => '238368'],
+            'GAB' => ['nome' => 'Marcia Fernanda Correa Bastos', 'matricula' => '878816'],
+            'NC' => ['nome' => 'João Ribeiro Furtado Neto', 'matricula' => '843197'],
+            'NCIA' => ['nome' => 'Gestor NCIA', 'matricula' => 'PGE-00109'],
+            'NIRF' => ['nome' => 'Marcelo de Oliveira Sampaio', 'matricula' => '238371'],
+            'OUV' => ['nome' => 'Martha Jackson Franco de Sá Monteiro', 'matricula' => '864714'],
+            'P.SEDUC' => ['nome' => 'Felipe Fonseca de Carvalho Nina', 'matricula' => '892224'],
+            'P.SES' => ['nome' => 'Carlos Henrique Falcão de Lima', 'matricula' => '238365'],
+            'P.SSP' => ['nome' => 'Oscar Lafaiete de Albuquerque Lima Filho', 'matricula' => '864726'],
+            'PA' => ['nome' => 'Thaís Iluminata César Cavalcante', 'matricula' => '864713'],
+            'PB' => ['nome' => 'Ricardo de Lima Sellos', 'matricula' => '238267'],
+            'PCF' => ['nome' => 'Rogério Belo Pires Matos', 'matricula' => '237053'],
+            'PDA' => ['nome' => 'Angelus Emilio Medeiros de Azevedo Maia', 'matricula' => '864716'],
+            'PERJP' => ['nome' => 'Lucio Flavio Araújo Brandão', 'matricula' => '896813'],
+            'PGA' => ['nome' => 'Socorro de Maria Santana Trabulsi', 'matricula' => '236357'],
+            'PGAAE' => ['nome' => 'Marcus Vinicius Bacellar Romano', 'matricula' => '866173'],
+            'PGAAJ' => ['nome' => 'João Victor Holanda do Amaral', 'matricula' => '866150'],
+            'PGACG' => ['nome' => 'Victor Paiva Gomes Marques do Rosário', 'matricula' => '896809'],
+            'PGARI' => ['nome' => 'Daniel Blume Pereira de Almeida', 'matricula' => '237958'],
+            'PJ' => ['nome' => 'Marcelo Apolo Vieira Franklin', 'matricula' => '237376'],
+            'PJEFP' => ['nome' => 'João Batista de Oliveira Filho', 'matricula' => '238367'],
+            'PPIMA' => ['nome' => 'Osvaldo Santos Cardoso', 'matricula' => '236258'],
+            'PRI' => ['nome' => 'Gestor PRI', 'matricula' => 'PGE-00125'],
+            'PRT' => ['nome' => 'Gestor PRT', 'matricula' => 'PGE-00126'],
+            'PT' => ['nome' => 'Adriana Moreira de Araújo', 'matricula' => '890786'],
+            'SCC' => ['nome' => 'Clarice Maria Ribeiro Nogueira', 'matricula' => '00902265'],
+            'SCCF' => [
+                'nome' => 'Ana Célia Macedo Launé',
+                'matricula' => '239320',
+                'email' => 'gestor.usf@pge.ma.gov.br',
+                'cpf' => '99900000041',
+                'lotado' => false,
+            ],
+            'SDD' => ['nome' => 'Leticia Costa Leite Lima', 'matricula' => '868506'],
+            'SEO' => ['nome' => 'Gestor SEO', 'matricula' => 'PGE-00133'],
+            'SGA' => ['nome' => 'Francisco Beolandio dos Santos Silva', 'matricula' => '864709'],
+            'SGRH' => ['nome' => 'Maria Luzia Waquim Anceles', 'matricula' => '236322'],
+            'SGT' => ['nome' => 'Silvia Cristina Madeira Dias', 'matricula' => '236528'],
+            'SI' => ['nome' => 'Alice dos Prazeres Silva Vinhais', 'matricula' => '236475'],
+            'SMP' => ['nome' => 'Soraya Cristina Luz Maranhão', 'matricula' => '237037'],
+            'UGAM' => ['nome' => 'Leidyane Maria Silva Lins', 'matricula' => '898321'],
+            'USF' => ['nome' => 'Ana Célia Macedo Launé', 'matricula' => '239320'],
+        ];
+    }
+
+    /**
+     * Cria ou atualiza o usuário chefe da unidade com nome e matrícula canônicos.
+     *
+     * @return array{0: Usuario, 1: bool}
+     */
+    private function sincronizarUsuarioChefe(
+        string $sigla,
+        string $perfilUnidadeId,
+        int $ordemFallback,
+        string $responsavelRaw,
+        string $nomeUnidade,
+        ?string $siglaAntiga = null
+    ): array {
+        $config = $this->chefesUnidadesReais()[$sigla] ?? [];
+        $siglaLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $sigla));
+        $emailGestor = $config['email'] ?? "gestor.{$siglaLower}@pge.ma.gov.br";
+        $nomeGestor = $config['nome'] ?? $this->normalizarNomeGestor($responsavelRaw, $sigla, $nomeUnidade);
+        $apelidoGestor = str_starts_with($nomeGestor, 'Gestor ') ? $nomeGestor : explode(' ', $nomeGestor)[0];
+        $matriculaFallback = sprintf('PGE-%05d', $ordemFallback + 99);
+        $matriculaDesejada = $config['matricula'] ?? $matriculaFallback;
+        $cpfGestor = $config['cpf'] ?? sprintf('999%08d', $ordemFallback);
+        $ehLotacaoPrincipal = $config['lotado'] ?? true;
+
+        $usuario = Usuario::withTrashed()->where('email', $emailGestor)->first();
+        if (!$usuario && $siglaAntiga !== null) {
+            $antigaLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $siglaAntiga));
+            $usuario = Usuario::withTrashed()->where('email', "gestor.{$antigaLower}@pge.ma.gov.br")->first();
+        }
+
+        if ($usuario) {
+            if ($usuario->trashed()) {
+                $usuario->restore();
+            }
+
+            $updates = [];
+            if ($usuario->email !== $emailGestor) {
+                $updates['email'] = $emailGestor;
+            }
+            if ($usuario->nome !== $nomeGestor) {
+                $updates['nome'] = $nomeGestor;
+            }
+            if ($usuario->apelido !== $apelidoGestor) {
+                $updates['apelido'] = $apelidoGestor;
+            }
+            if (!empty($matriculaDesejada) && $usuario->matricula !== $matriculaDesejada) {
+                $matriculaEmUso = Usuario::withTrashed()
+                    ->where('matricula', $matriculaDesejada)
+                    ->where('id', '!=', $usuario->id)
+                    ->exists();
+                if (!$matriculaEmUso) {
+                    $updates['matricula'] = $matriculaDesejada;
+                }
+            }
+            if (!empty($updates)) {
+                $usuario->update($updates);
+            }
+            return [$usuario, $ehLotacaoPrincipal];
+        }
+
+        $matriculaFinal = $matriculaDesejada;
+        if (Usuario::withTrashed()->where('matricula', $matriculaFinal)->exists()) {
+            $matriculaFinal = $matriculaFallback;
+        }
+
+        $usuario = Usuario::create([
+            'id' => (string) Str::uuid(),
+            'email' => $emailGestor,
+            'nome' => $nomeGestor,
+            'cpf' => $cpfGestor,
+            'matricula' => $matriculaFinal,
+            'apelido' => $apelidoGestor,
+            'perfil_id' => $perfilUnidadeId,
+            'situacao_funcional' => 'ATIVO_PERMANENTE',
+            'situacao_siape' => 'ATIVO',
+            'usuario_externo' => 0,
+            'is_admin' => 0,
+            'participa_pgd' => 'sim',
+            'password' => bcrypt('123456'),
+        ]);
+
+        return [$usuario, $ehLotacaoPrincipal];
+    }
+
+    /**
+     * Remove atribuições de chefia de outros vínculos na unidade (ex.: admin na sede ou placeholders substituídos).
+     */
+    private function revogarAtribuicoesOutrosGestores(string $unidadeId, string $usuarioGestorId, array $atribuicoes = ['GESTOR']): void
+    {
+        $outrosIntegrantesIds = DB::table('unidades_integrantes')
+            ->where('unidade_id', $unidadeId)
+            ->where('usuario_id', '!=', $usuarioGestorId)
+            ->whereNull('deleted_at')
+            ->pluck('id');
+
+        if ($outrosIntegrantesIds->isEmpty()) {
+            return;
+        }
+
+        DB::table('unidades_integrantes_atribuicoes')
+            ->whereIn('unidade_integrante_id', $outrosIntegrantesIds)
+            ->whereIn('atribuicao', $atribuicoes)
+            ->whereNull('deleted_at')
+            ->update([
+                'deleted_at' => now(),
+                'updated_at' => now(),
+            ]);
+    }
+
+    /**
+     * Sincroniza o usuário chefe dedicado da unidade Sede (PGE-MA), mantendo a conta admin separada.
+     */
+    private function sincronizarChefeSede($unidadesDb, string $perfilUnidadeId): bool
+    {
+        $unidadeSede = $unidadesDb['PGE-MA'] ?? null;
+        if (!$unidadeSede) {
+            return false;
+        }
+
+        [$usuarioSede] = $this->sincronizarUsuarioChefe(
+            'PGE-MA',
+            $perfilUnidadeId,
+            42,
+            '',
+            $unidadeSede->nome ?? 'PGE-MA'
+        );
+
+        $this->revogarAtribuicoesOutrosGestores($unidadeSede->id, $usuarioSede->id, ['GESTOR']);
+
+        $integranteSede = UnidadeIntegrante::firstOrCreate(
+            [
+                'unidade_id' => $unidadeSede->id,
+                'usuario_id' => $usuarioSede->id,
+            ],
+            [
+                'id' => (string) Str::uuid(),
+            ]
+        );
+
+        foreach (['GESTOR', 'LOTADO', 'HOMOLOGADOR_PLANO_ENTREGA', 'AVALIADOR_PLANO_ENTREGA'] as $atrib) {
+            $existe = DB::table('unidades_integrantes_atribuicoes')
+                ->where('unidade_integrante_id', $integranteSede->id)
+                ->where('atribuicao', $atrib)
+                ->whereNull('deleted_at')
+                ->exists();
+
+            if (!$existe) {
+                DB::table('unidades_integrantes_atribuicoes')->insert([
+                    'id' => (string) Str::uuid(),
+                    'unidade_integrante_id' => $integranteSede->id,
+                    'atribuicao' => $atrib,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Limpa e formata o nome do responsável
      */
     private function normalizarNomeGestor(string $raw, string $sigla, string $nomeUnidade): string
     {
         if (empty($raw) || stripos($raw, 'Chefia') !== false || stripos($raw, 'Presidência') !== false || stripos($raw, 'Direção') !== false || stripos($raw, 'Procurador(a)') !== false || stripos($raw, 'Corpo de') !== false) {
-            return "Gestor(a) - {$sigla}";
+            return "Gestor {$sigla}";
         }
 
         // Se tiver '/', pegar o primeiro
@@ -503,6 +724,6 @@ class PgemaPlanosAcaoSeeder extends Seeder
         $raw = preg_replace('/\(.*?\)/', '', $raw);
         $raw = trim($raw);
 
-        return $raw ?: "Gestor(a) - {$sigla}";
+        return $raw ?: "Gestor {$sigla}";
     }
 }
