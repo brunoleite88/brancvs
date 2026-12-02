@@ -163,6 +163,12 @@ class PgemaPlanosAcaoSeeder extends Seeder
                 $krMap
             ) {
                 $todasEntregasAtivasIds = [];
+                $siglasMigradas = [
+                    'PGACG' => 'ASJUR',
+                    'P.SEDUC' => 'PEDU',
+                    'P.SES' => 'PSAU',
+                    'P.SSP' => 'PSP',
+                ];
 
                 foreach ($unidadesOverview as $index => $uMeta) {
                     $sigla = trim($uMeta['sigla'] ?? '');
@@ -179,24 +185,40 @@ class PgemaPlanosAcaoSeeder extends Seeder
                     $emailGestor = "gestor.{$siglaLower}@pge.ma.gov.br";
                     $cpfGestor = sprintf('999%08d', $index + 1);
 
+                    // Migrar e-mail do gestor quando a sigla da unidade foi atualizada
+                    $usuario = Usuario::where('email', $emailGestor)->first();
+                    if (!$usuario && isset($siglasMigradas[$sigla])) {
+                        $antigaLower = strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $siglasMigradas[$sigla]));
+                        $usuario = Usuario::where('email', "gestor.{$antigaLower}@pge.ma.gov.br")->first();
+                        if ($usuario) {
+                            $usuario->update([
+                                'email' => $emailGestor,
+                                'nome' => $nomeGestor,
+                                'apelido' => explode(' ', $nomeGestor)[0],
+                            ]);
+                        }
+                    }
+
                     // 7. Criar ou localizar o Agente Público Gestor da Unidade
-                    $usuario = Usuario::firstOrCreate(
-                        ['email' => $emailGestor],
-                        [
-                            'id' => (string) Str::uuid(),
-                            'nome' => $nomeGestor,
-                            'cpf' => $cpfGestor,
-                            'matricula' => sprintf('PGE-%05d', $index + 100),
-                            'apelido' => explode(' ', $nomeGestor)[0],
-                            'perfil_id' => $perfilUnidadeId,
-                            'situacao_funcional' => 'ATIVO_PERMANENTE',
-                            'situacao_siape' => 'ATIVO',
-                            'usuario_externo' => 0,
-                            'is_admin' => 0,
-                            'participa_pgd' => 'sim',
-                            'password' => bcrypt('123456'),
-                        ]
-                    );
+                    if (!$usuario) {
+                        $usuario = Usuario::firstOrCreate(
+                            ['email' => $emailGestor],
+                            [
+                                'id' => (string) Str::uuid(),
+                                'nome' => $nomeGestor,
+                                'cpf' => $cpfGestor,
+                                'matricula' => sprintf('PGE-%05d', $index + 100),
+                                'apelido' => explode(' ', $nomeGestor)[0],
+                                'perfil_id' => $perfilUnidadeId,
+                                'situacao_funcional' => 'ATIVO_PERMANENTE',
+                                'situacao_siape' => 'ATIVO',
+                                'usuario_externo' => 0,
+                                'is_admin' => 0,
+                                'participa_pgd' => 'sim',
+                                'password' => bcrypt('123456'),
+                            ]
+                        );
+                    }
                     $totalGestoresCriados++;
 
                     // 8. Vincular Agente Público à Unidade como GESTOR e LOTADO

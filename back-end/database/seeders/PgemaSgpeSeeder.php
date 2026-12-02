@@ -93,7 +93,13 @@ class PgemaSgpeSeeder extends Seeder
         }
         $this->command->info("Unidade Raiz PGE-MA configurada.");
 
-        // 4. Cadastrar Unidades Setoriais do SGPE
+        // 4. Cadastrar e migrar Unidades Setoriais do SGPE
+        $siglasMigradas = [
+            'PGACG' => 'ASJUR',
+            'P.SEDUC' => 'PEDU',
+            'P.SES' => 'PSAU',
+            'P.SSP' => 'PSP',
+        ];
         $unidadesMap = ['PGE-MA' => $unidadeRaiz->id];
         $unidadesList = $data['overview']['unidades'] ?? [];
 
@@ -103,9 +109,13 @@ class PgemaSgpeSeeder extends Seeder
             if (empty($sigla)) continue;
 
             $unidadeObj = Unidade::withTrashed()->where('sigla', $sigla)->first();
+            if (!$unidadeObj && isset($siglasMigradas[$sigla])) {
+                $unidadeObj = Unidade::withTrashed()->where('sigla', $siglasMigradas[$sigla])->first();
+            }
             if ($unidadeObj) {
                 $unidadeObj->restore();
                 $unidadeObj->update([
+                    'sigla' => $sigla,
                     'nome' => $nome,
                     'entidade_id' => $entidade->id,
                     'cidade_id' => $cidade ? $cidade->id : $unidadeObj->cidade_id,
