@@ -20,14 +20,14 @@ class CockpitConfigService
             'id' => 'contencioso-regionais',
             'nome' => 'Contencioso e Regionais',
             'siglas' => [
-                'PCF', 'PT', 'PA', 'PJ', 'PJEFP', 'PPIMA', 'PSAU', 'PSP', 'PEDU',
+                'PCF', 'PT', 'PA', 'PJ', 'PJEFP', 'PPIMA', 'P.SES', 'P.SSP', 'P.SEDUC',
                 'PERJP', 'PDA', 'PRI', 'PRT', 'PB', 'NIRF', 'NC', 'NCIA',
             ],
         ],
         [
             'id' => 'consultoria-juridica',
             'nome' => 'Consultoria Jurídica',
-            'siglas' => ['PGAAJ', 'ASJUR', 'CSL'],
+            'siglas' => ['PGAAJ', 'PGACG', 'CSL'],
         ],
         [
             'id' => 'direcao-governanca',

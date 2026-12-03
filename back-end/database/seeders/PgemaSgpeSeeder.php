@@ -93,7 +93,13 @@ class PgemaSgpeSeeder extends Seeder
         }
         $this->command->info("Unidade Raiz PGE-MA configurada.");
 
-        // 4. Cadastrar Unidades Setoriais do SGPE
+        // 4. Cadastrar e migrar Unidades Setoriais do SGPE
+        $siglasMigradas = [
+            'PGACG' => 'ASJUR',
+            'P.SEDUC' => 'PEDU',
+            'P.SES' => 'PSAU',
+            'P.SSP' => 'PSP',
+        ];
         $unidadesMap = ['PGE-MA' => $unidadeRaiz->id];
         $unidadesList = $data['overview']['unidades'] ?? [];
 
@@ -103,9 +109,13 @@ class PgemaSgpeSeeder extends Seeder
             if (empty($sigla)) continue;
 
             $unidadeObj = Unidade::withTrashed()->where('sigla', $sigla)->first();
+            if (!$unidadeObj && isset($siglasMigradas[$sigla])) {
+                $unidadeObj = Unidade::withTrashed()->where('sigla', $siglasMigradas[$sigla])->first();
+            }
             if ($unidadeObj) {
                 $unidadeObj->restore();
                 $unidadeObj->update([
+                    'sigla' => $sigla,
                     'nome' => $nome,
                     'entidade_id' => $entidade->id,
                     'cidade_id' => $cidade ? $cidade->id : $unidadeObj->cidade_id,
@@ -440,7 +450,7 @@ class PgemaSgpeSeeder extends Seeder
             `acao` text NOT NULL,
             `subacao` text DEFAULT NULL,
             `responsaveis` text DEFAULT NULL,
-            `prazo` varchar(100) DEFAULT NULL,
+            `prazo` text DEFAULT NULL,
             `pilar_3ps` varchar(100) DEFAULT NULL,
             `papel_unidade` varchar(50) DEFAULT NULL,
             `unidades_parceiras` text DEFAULT NULL,
@@ -467,6 +477,7 @@ class PgemaSgpeSeeder extends Seeder
             KEY `idx_codigo` (`codigo`)
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
 
+        DB::statement("ALTER TABLE `sgpe_iniciativas` MODIFY COLUMN `prazo` text DEFAULT NULL");
         DB::table('sgpe_iniciativas')->truncate();
         $acoesInsert = [];
         foreach ($data['acoes'] ?? [] as $acao) {
