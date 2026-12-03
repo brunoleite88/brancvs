@@ -128,7 +128,13 @@ class DocumentoPlanejamentoController extends Controller
             'incluir_planos_acao' => ['nullable'],
             'incluir_projetos_estruturantes' => ['nullable'],
             'incluir_riscos_estrategicos' => ['nullable'],
+            'orientacao' => ['nullable', 'in:paisagem,retrato'],
         ]);
+
+        $orientacao = strtolower((string) ($validado['orientacao'] ?? 'paisagem'));
+        if (!in_array($orientacao, ['paisagem', 'retrato'], true)) {
+            $orientacao = 'paisagem';
+        }
 
         return [
             'planejamento_id' => $validado['planejamento_id'],
@@ -138,6 +144,7 @@ class DocumentoPlanejamentoController extends Controller
             'incluir_planos_acao' => $this->toBool($request->input('incluir_planos_acao'), true),
             'incluir_projetos_estruturantes' => $this->toBool($request->input('incluir_projetos_estruturantes'), true),
             'incluir_riscos_estrategicos' => $this->toBool($request->input('incluir_riscos_estrategicos'), true),
+            'orientacao' => $orientacao,
         ];
     }
 

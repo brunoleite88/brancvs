@@ -1,6 +1,11 @@
 .doc-plan-container {
-  max-width: 1140px;
+  max-width: 1120px;
   margin: 0 auto;
+  transition: max-width 0.15s ease-in-out;
+}
+
+.doc-plan-container.is-retrato {
+  max-width: 800px;
 }
 
 .doc-toolbar-card {
@@ -10,230 +15,476 @@
   padding: 0.85rem 1rem;
 }
 
-.doc-sheet {
-  background: var(--background, #ffffff);
-  box-shadow: var(--surface-shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.08));
-  border-radius: 4px;
-  padding: 2rem 2.25rem;
-  color: #1f2937;
+.abnt-documento {
+  font-family: Arial, 'Liberation Sans', sans-serif;
+  color: #111111;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
-.doc-capa {
-  border-top: 3px solid var(--interactive, #1351b4);
-  padding-top: 1.25rem;
-  padding-bottom: 1.25rem;
-  border-bottom: 1px solid #e2e8f0;
-  margin-bottom: 1.75rem;
+.abnt-folha {
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  border: 1px solid #e2e8f0;
+  padding: 3rem 2.5rem 2.5rem 3.5rem;
+  font-family: Arial, 'Liberation Sans', sans-serif;
+  color: #111111;
 }
 
-.doc-orgao {
-  font-size: 0.8rem;
+/* Capa e Folha de Rosto */
+.abnt-capa,
+.abnt-folha-rosto {
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.is-retrato .abnt-capa,
+.is-retrato .abnt-folha-rosto {
+  min-height: 760px;
+}
+
+.is-retrato .abnt-divisoria {
+  min-height: 680px;
+}
+
+.abnt-pre-topo,
+.abnt-pre-rodape {
+  text-align: center;
+}
+
+.abnt-orgao-upper {
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #475569;
+  line-height: 1.4;
+}
+
+.abnt-unidade-capa {
+  font-size: 0.92rem;
+  margin-top: 0.25rem;
+}
+
+.abnt-pre-centro {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.abnt-titulo-capa {
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.35;
+  margin: 0 0 0.75rem 0;
+}
+
+.abnt-subtitulo-capa {
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.abnt-pre-rodape {
+  font-size: 1rem;
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.abnt-rosto-miolo {
+  padding: 1.5rem 0;
+}
+
+.abnt-titulo-rosto {
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-transform: uppercase;
   margin-bottom: 0.35rem;
 }
 
-.doc-titulo-principal {
-  font-size: 1.65rem;
+.abnt-subtitulo-rosto {
+  text-align: center;
+  font-size: 1rem;
   font-weight: 700;
-  color: #0f172a;
-  margin-bottom: 0.25rem;
+  margin-bottom: 1.75rem;
 }
 
-.doc-subtitulo-plano {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: var(--interactive, #1351b4);
-  margin-bottom: 1rem;
+.abnt-natureza {
+  margin: 0 0 1.75rem 36%;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  text-align: justify;
+  color: #222222;
 }
 
-.doc-ficha-table th,
-.doc-ficha-table td {
+.abnt-ficha-titulo {
   font-size: 0.85rem;
-  padding: 0.4rem 0.6rem;
-  border-color: #e2e8f0;
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
 }
 
-.doc-ficha-table th {
-  background-color: #f8fafc;
-  color: #475569;
-  font-weight: 600;
-  width: 18%;
+/* Sumário ABNT (NBR 6027) */
+.abnt-sumario-titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  margin: 0 0 0.75rem 0;
 }
 
-.doc-sumario {
+.abnt-sumario-nota {
+  font-size: 0.8rem;
+  color: #555555;
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.abnt-sumario-lista {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.25rem;
-  margin-top: 1rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid #f1f5f9;
+  flex-direction: column;
+  gap: 0.35rem;
 }
 
-.doc-sumario .btn-link {
-  color: var(--interactive, #1351b4);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.82rem;
+.abnt-sumario-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.2rem 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  text-align: left;
+  color: #111111;
+  font-family: Arial, 'Liberation Sans', sans-serif;
+  font-size: 1rem;
+  cursor: pointer;
 }
 
-.doc-sumario .btn-link:hover {
+.abnt-sumario-item:hover .abnt-sumario-label {
   text-decoration: underline;
 }
 
-.doc-secao {
-  margin-bottom: 2rem;
+.abnt-sumario-cap {
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-top: 0.55rem;
+}
+
+.abnt-sumario-sub {
+  padding-left: 1.75rem;
+  font-weight: 400;
+}
+
+.abnt-sumario-dots {
+  flex: 1;
+  border-bottom: 1px dotted #888888;
+  min-width: 1.5rem;
+}
+
+.abnt-sumario-ref {
+  font-size: 0.82rem;
+  color: #444444;
+  white-space: nowrap;
+}
+
+/* Folha Divisória Colorida (#0F2B4C — único elemento estilizado) */
+.abnt-divisoria {
+  background-color: #0f2b4c;
+  color: #ffffff;
+  min-height: 560px;
+  padding: 3.5rem 3rem 2.75rem 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 14px rgba(15, 43, 76, 0.2);
   scroll-margin-top: 1rem;
 }
 
-.doc-secao-titulo {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #0f172a;
-  border-bottom: 2px solid var(--interactive, #1351b4);
-  padding-bottom: 0.3rem;
-  margin-bottom: 0.85rem;
+.abnt-divisoria-entidade {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b8cce0;
+  margin-bottom: 1.25rem;
 }
 
-.doc-subtitulo {
-  font-size: 0.95rem;
+.abnt-divisoria-rotulo {
+  font-size: 1.15rem;
   font-weight: 700;
-  color: var(--interactive, #1351b4);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffffff;
+  margin-bottom: 0.75rem;
+}
+
+.abnt-divisoria-fio {
+  width: 9rem;
+  border-top: 2px solid #6c90b8;
+}
+
+.abnt-divisoria-centro {
+  padding: 2.5rem 0;
+}
+
+.abnt-divisoria-titulo {
+  font-size: 2.1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.22;
+  color: #ffffff;
+  margin: 0 0 1.75rem 0;
+}
+
+.abnt-divisoria-roteiro {
+  border-left: 3px solid #6c90b8;
+  padding-left: 1rem;
+}
+
+.abnt-divisoria-roteiro-label {
+  font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b8cce0;
   margin-bottom: 0.45rem;
 }
 
-.doc-paragrafo {
-  font-size: 0.92rem;
+.abnt-divisoria-roteiro-item {
+  font-size: 1rem;
   line-height: 1.6;
-  text-align: justify;
-  margin-bottom: 0.65rem;
+  color: #eef4fa;
 }
 
-.doc-nota-default {
-  font-size: 0.8rem;
-  color: #64748b;
-  font-style: italic;
-  margin-bottom: 0.5rem;
+.abnt-divisoria-rodape {
+  font-size: 0.82rem;
+  color: #b8cce0;
 }
 
-.doc-lista {
-  font-size: 0.9rem;
-  line-height: 1.5;
-  padding-left: 1.25rem;
-  margin-bottom: 0.5rem;
-}
-
-.doc-lista li {
-  margin-bottom: 0.25rem;
-}
-
-.doc-tabela thead th {
-  background-color: #f8fafc;
-  color: #475569;
-  font-size: 0.75rem;
+/* Corpo Textual ABNT */
+.abnt-sec2 {
+  font-size: 1rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  border-bottom: 1px solid #cbd5e1;
+  color: #111111;
+  margin: 1.5rem 0 0.75rem 0;
+  scroll-margin-top: 1rem;
 }
 
-.doc-tabela td {
+.abnt-sec3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #222222;
+  margin: 1.1rem 0 0.5rem 0;
+}
+
+.abnt-texto {
+  font-size: 1rem;
+  line-height: 1.5;
+  text-indent: 1.25cm;
+  text-align: justify;
+  margin: 0 0 0.55rem 0;
+}
+
+.abnt-nota {
+  font-size: 0.84rem;
+  line-height: 1.3;
+  color: #444444;
+  font-style: italic;
+  margin: 0 0 0.75rem 0;
+}
+
+.abnt-lista {
+  margin: 0.35rem 0 0.75rem 1.25cm;
+  padding-left: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.abnt-lista li {
+  margin-bottom: 0.25rem;
+  text-align: justify;
+}
+
+.abnt-eixo-bloco {
+  margin-bottom: 1rem;
+}
+
+/* Quadros e Tabelas ABNT/IBGE */
+.abnt-legenda {
   font-size: 0.86rem;
-  vertical-align: top;
-  border-color: #e2e8f0;
-  padding: 0.45rem 0.6rem;
+  font-weight: 700;
+  color: #111111;
+  margin: 1rem 0 0.35rem 0;
 }
 
-.doc-col-num {
-  width: 88px;
+.abnt-fonte {
+  font-size: 0.84rem;
+  color: #333333;
+  margin: 0.3rem 0 1.25rem 0;
+}
+
+.abnt-quadro,
+.abnt-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  line-height: 1.25;
+  color: #111111;
+}
+
+.abnt-quadro th,
+.abnt-quadro td {
+  border: 1px solid #333333;
+  padding: 0.4rem 0.55rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.abnt-quadro th {
+  background-color: #efefef;
+  font-weight: 700;
+}
+
+.abnt-tabela {
+  border-top: 2px solid #111111;
+  border-bottom: 2px solid #111111;
+}
+
+.abnt-tabela th,
+.abnt-tabela td {
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  border-bottom: 1px solid #cccccc;
+  padding: 0.4rem 0.5rem;
+  vertical-align: top;
+  text-align: left;
+}
+
+.abnt-tabela th {
+  border-bottom: 1.5px solid #111111;
+  font-weight: 700;
+  background-color: #ffffff;
+}
+
+.abnt-quadro .num,
+.abnt-tabela .num {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .doc-tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.doc-eixo-cor {
-  display: inline-block;
-  width: 4px;
-  min-height: 1.25rem;
-  border-radius: 2px;
-  flex-shrink: 0;
+.abnt-detalhe {
+  font-size: 0.78rem;
+  color: #333333;
+  margin-top: 0.2rem;
 }
 
-.doc-mapa-lista {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.abnt-kr-linha {
+  padding-left: 1rem;
 }
 
-.doc-mapa-eixo {
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
-}
-
-.doc-eixo-faixa,
-.doc-eixo-subtitulo {
-  display: flex;
-  align-items: stretch;
-  gap: 0.6rem;
-  margin-bottom: 0.5rem;
-}
-
-.doc-eixo-subtitulo {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: #0f172a;
-}
-
-.doc-mapa-objetivos {
-  margin-left: 0.5rem;
-  margin-bottom: 0;
-}
-
-.doc-row-kr td {
-  background-color: #f8fafc;
-  font-size: 0.84rem;
-}
-
-.doc-resumo-strip {
-  padding: 0.75rem 0.25rem;
-  background-color: #f8fafc;
-  border-radius: 4px;
-}
-
-.doc-kpi-label {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  color: #64748b;
-  font-weight: 600;
-}
-
-.doc-kpi-valor {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: var(--interactive, #1351b4);
-  font-variant-numeric: tabular-nums;
+.abnt-lista-celula {
+  margin: 0.2rem 0 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
 }
 
 @media print {
+  @page {
+    size: A4 landscape;
+    margin: 3cm 2cm 2cm 3cm;
+  }
+
+  @page web_paisagem {
+    size: A4 landscape;
+    margin: 3cm 2cm 2cm 3cm;
+  }
+
+  @page web_retrato {
+    size: A4 portrait;
+    margin: 3cm 2cm 2cm 3cm;
+  }
+
   .doc-plan-container {
     max-width: 100%;
     padding: 0 !important;
   }
 
-  .doc-sheet {
+  .abnt-documento {
+    gap: 0;
+  }
+
+  .abnt-documento.is-paisagem {
+    page: web_paisagem;
+  }
+
+  .abnt-documento.is-retrato {
+    page: web_retrato;
+  }
+
+  .abnt-folha {
     box-shadow: none !important;
+    border: none !important;
     padding: 0 !important;
+    font-size: 12pt;
   }
 
-  .doc-secao {
-    page-break-inside: auto;
+  .is-paisagem .abnt-capa,
+  .is-paisagem .abnt-folha-rosto,
+  .is-paisagem .abnt-sumario {
+    min-height: 154mm;
+    break-after: page;
   }
 
-  .doc-mapa-eixo,
-  .doc-secao-titulo {
+  .is-retrato .abnt-capa,
+  .is-retrato .abnt-folha-rosto,
+  .is-retrato .abnt-sumario {
+    min-height: 242mm;
+    break-after: page;
+  }
+
+  .is-paisagem .abnt-divisoria {
+    min-height: 154mm;
+    box-shadow: none !important;
+    break-before: page;
+    break-after: page;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .is-retrato .abnt-divisoria {
+    min-height: 242mm;
+    box-shadow: none !important;
+    break-before: page;
+    break-after: page;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .abnt-capitulo-corpo {
+    break-after: auto;
+  }
+
+  .abnt-sec2,
+  .abnt-sec3,
+  .abnt-legenda {
     break-after: avoid;
+  }
+
+  .abnt-texto,
+  .abnt-lista {
+    font-size: 12pt;
+    line-height: 1.5;
+  }
+
+  .abnt-quadro,
+  .abnt-tabela {
+    font-size: 10pt;
+    line-height: 1.2;
   }
 }

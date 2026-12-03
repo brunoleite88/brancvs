@@ -98,6 +98,8 @@ export interface DocumentoRiscoEstrategicoItem {
   indice_mitigacao_pct: number | null;
 }
 
+export type DocumentoOrientacao = 'paisagem' | 'retrato';
+
 export interface DocumentoPlanejamentoParams {
   planejamento_id: string;
   incluir_swot: boolean;
@@ -106,6 +108,24 @@ export interface DocumentoPlanejamentoParams {
   incluir_planos_acao: boolean;
   incluir_projetos_estruturantes: boolean;
   incluir_riscos_estrategicos: boolean;
+  orientacao?: DocumentoOrientacao;
+}
+
+export interface DocumentoSubsecaoMeta {
+  codigo: string;
+  chave: string;
+  id: string;
+  titulo: string;
+}
+
+export interface DocumentoCapituloMeta {
+  numero: number;
+  codigo: string;
+  rotulo: string;
+  chave: string;
+  id: string;
+  titulo: string;
+  subsecoes: DocumentoSubsecaoMeta[];
 }
 
 export interface DocumentoPlanejamentoPayload {
@@ -113,6 +133,8 @@ export interface DocumentoPlanejamentoPayload {
   plano: PlanoDisponivelOption & {
     entidade_abrangencia: string | null;
     planejamento_superior_nome: string | null;
+    local_emissao?: string;
+    ano_emissao?: string;
     gerado_em: string;
   };
   opcoes: {
@@ -122,7 +144,9 @@ export interface DocumentoPlanejamentoPayload {
     incluir_planos_acao: boolean;
     incluir_projetos_estruturantes: boolean;
     incluir_riscos_estrategicos: boolean;
+    orientacao?: DocumentoOrientacao;
   };
+  estrutura_capitulos?: DocumentoCapituloMeta[];
   secoes: {
     introducao: DocumentoEditorialTexto;
     historico: DocumentoEditorialTexto;

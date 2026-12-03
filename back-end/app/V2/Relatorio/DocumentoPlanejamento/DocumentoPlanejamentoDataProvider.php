@@ -71,6 +71,7 @@ class DocumentoPlanejamentoDataProvider
     {
         $plano = DB::connection('tenant')->table('planejamentos as p')
             ->join('entidades as e', 'e.id', '=', 'p.entidade_id')
+            ->leftJoin('cidades as cid', 'cid.id', '=', 'e.cidade_id')
             ->leftJoin('unidades as u', 'u.id', '=', 'p.unidade_id')
             ->leftJoin('planejamentos as ps', 'ps.id', '=', 'p.planejamento_superior_id')
             ->where('p.id', $planejamentoId)
@@ -80,6 +81,9 @@ class DocumentoPlanejamentoDataProvider
                 'e.nome as entidade_nome',
                 'e.sigla as entidade_sigla',
                 'e.abrangencia as entidade_abrangencia',
+                'e.uf as entidade_uf',
+                'cid.nome as cidade_nome',
+                'cid.uf as cidade_uf',
                 'u.nome as unidade_nome',
                 'u.sigla as unidade_sigla',
                 'ps.nome as planejamento_superior_nome',
@@ -96,6 +100,10 @@ class DocumentoPlanejamentoDataProvider
         $incluirPlanosAcao = (bool) ($opcoes['incluir_planos_acao'] ?? true);
         $incluirProjetosEstruturantes = (bool) ($opcoes['incluir_projetos_estruturantes'] ?? true);
         $incluirRiscosEstrategicos = (bool) ($opcoes['incluir_riscos_estrategicos'] ?? true);
+        $orientacaoRaw = strtolower(trim((string) ($opcoes['orientacao'] ?? 'paisagem')));
+        $orientacao = in_array($orientacaoRaw, ['paisagem', 'retrato'], true)
+            ? $orientacaoRaw
+            : 'paisagem';
 
         $introducao = $this->resolverTextoEditorial(
             $plano->introducao ?? null,
@@ -116,6 +124,22 @@ class DocumentoPlanejamentoDataProvider
             ? $this->carregarRiscosEstrategicos($plano->id)
             : ['resumo' => ['total_riscos' => 0, 'criticos_altos' => 0, 'atuacao_maxima' => 0, 'contingencias_alerta' => 0, 'mitigacao_media_pct' => null], 'riscos' => []];
 
+        $cidade = trim((string) ($plano->cidade_nome ?? ''));
+        $uf = trim((string) ($plano->cidade_uf ?? $plano->entidade_uf ?? ''));
+        $localEmissao = $cidade !== ''
+            ? ($uf !== '' ? "{$cidade} – {$uf}" : $cidade)
+            : $uf;
+
+        $opcoes = [
+            'incluir_swot' => $incluirSwot,
+            'incluir_pestal' => $incluirPestal,
+            'incluir_objetivos_metas' => $incluirObjetivosMetas,
+            'incluir_planos_acao' => $incluirPlanosAcao,
+            'incluir_projetos_estruturantes' => $incluirProjetosEstruturantes,
+            'incluir_riscos_estrategicos' => $incluirRiscosEstrategicos,
+            'orientacao' => $orientacao,
+        ];
+
         return [
             'titulo_documento' => 'Documento Final do Planejamento Estratégico',
             'plano' => [
@@ -132,16 +156,12 @@ class DocumentoPlanejamentoDataProvider
                 'unidade_nome' => $plano->unidade_nome,
                 'unidade_sigla' => $plano->unidade_sigla,
                 'planejamento_superior_nome' => $plano->planejamento_superior_nome,
+                'local_emissao' => $localEmissao !== '' ? $localEmissao : 'Brasil',
+                'ano_emissao' => $hoje->format('Y'),
                 'gerado_em' => $hoje->format('d/m/Y H:i'),
             ],
-            'opcoes' => [
-                'incluir_swot' => $incluirSwot,
-                'incluir_pestal' => $incluirPestal,
-                'incluir_objetivos_metas' => $incluirObjetivosMetas,
-                'incluir_planos_acao' => $incluirPlanosAcao,
-                'incluir_projetos_estruturantes' => $incluirProjetosEstruturantes,
-                'incluir_riscos_estrategicos' => $incluirRiscosEstrategicos,
-            ],
+            'opcoes' => $opcoes,
+            'estrutura_capitulos' => $this->montarEstruturaCapitulos($opcoes),
             'secoes' => [
                 'introducao' => $introducao,
                 'historico' => $historico,
@@ -992,6 +1012,108 @@ class DocumentoPlanejamentoDataProvider
     private function formatarDataBr(?string $data): string
     {
         return !empty($data) ? Carbon::parse($data)->format('d/m/Y') : '—';
+    }
+
+    /**
+     * Monta a estrutura canônica de capítulos e seções segundo as normas ABNT (NBR 6024).
+     */
+    private function montarEstruturaCapitulos(array $opcoes): array
+    {
+        $capitulos = [];
+        $numCap = 1;
+
+        $capitulos[] = [
+            'numero' => $numCap,
+            'codigo' => (string) $numCap,
+            'rotulo' => 'CAPÍTULO ' . str_pad((string) $numCap, 2, '0', STR_PAD_LEFT),
+            'chave' => 'contextualizacao',
+            'id' => 'cap-contextualizacao',
+            'titulo' => 'Contextualização e Referencial Estratégico',
+            'subsecoes' => [
+                ['codigo' => "{$numCap}.1", 'chave' => 'introducao', 'id' => 'sec-introducao', 'titulo' => 'Introdução'],
+                ['codigo' => "{$numCap}.2", 'chave' => 'historico', 'id' => 'sec-historico', 'titulo' => 'Histórico Institucional'],
+                ['codigo' => "{$numCap}.3", 'chave' => 'referencial', 'id' => 'sec-referencial', 'titulo' => 'Referencial Estratégico'],
+            ],
+        ];
+        $numCap++;
+
+        if (!empty($opcoes['incluir_swot']) || !empty($opcoes['incluir_pestal'])) {
+            $subs = [];
+            $sub = 1;
+            if (!empty($opcoes['incluir_swot'])) {
+                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'swot', 'id' => 'sec-swot', 'titulo' => 'Matriz SWOT / FOFA'];
+                $sub++;
+            }
+            if (!empty($opcoes['incluir_pestal'])) {
+                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'pestal', 'id' => 'sec-pestal', 'titulo' => 'Diagnóstico Macroambiental (PESTAL)'];
+            }
+            $capitulos[] = [
+                'numero' => $numCap,
+                'codigo' => (string) $numCap,
+                'rotulo' => 'CAPÍTULO ' . str_pad((string) $numCap, 2, '0', STR_PAD_LEFT),
+                'chave' => 'diagnostico',
+                'id' => 'cap-diagnostico',
+                'titulo' => 'Diagnóstico Estratégico',
+                'subsecoes' => $subs,
+            ];
+            $numCap++;
+        }
+
+        $subsArq = [
+            ['codigo' => "{$numCap}.1", 'chave' => 'mapa', 'id' => 'sec-mapa', 'titulo' => 'Mapa Estratégico'],
+        ];
+        if (!empty($opcoes['incluir_objetivos_metas'])) {
+            $subsArq[] = ['codigo' => "{$numCap}.2", 'chave' => 'objetivos', 'id' => 'sec-objetivos', 'titulo' => 'Plano de Objetivos e Metas'];
+        }
+        $capitulos[] = [
+            'numero' => $numCap,
+            'codigo' => (string) $numCap,
+            'rotulo' => 'CAPÍTULO ' . str_pad((string) $numCap, 2, '0', STR_PAD_LEFT),
+            'chave' => 'arquitetura',
+            'id' => 'cap-arquitetura',
+            'titulo' => 'Arquitetura Estratégica, Objetivos e Metas',
+            'subsecoes' => $subsArq,
+        ];
+        $numCap++;
+
+        if (!empty($opcoes['incluir_planos_acao']) || !empty($opcoes['incluir_projetos_estruturantes'])) {
+            $subsDesd = [];
+            $sub = 1;
+            if (!empty($opcoes['incluir_planos_acao'])) {
+                $subsDesd[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'planos', 'id' => 'sec-planos', 'titulo' => 'Síntese dos Planos de Ação Setoriais'];
+                $sub++;
+            }
+            if (!empty($opcoes['incluir_projetos_estruturantes'])) {
+                $subsDesd[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'projetos', 'id' => 'sec-projetos', 'titulo' => 'Projetos Estruturantes e Grupos Transversais'];
+            }
+            $capitulos[] = [
+                'numero' => $numCap,
+                'codigo' => (string) $numCap,
+                'rotulo' => 'CAPÍTULO ' . str_pad((string) $numCap, 2, '0', STR_PAD_LEFT),
+                'chave' => 'desdobramento',
+                'id' => 'cap-desdobramento',
+                'titulo' => 'Desdobramento Setorial e Projetos Estruturantes',
+                'subsecoes' => $subsDesd,
+            ];
+            $numCap++;
+        }
+
+        if (!empty($opcoes['incluir_riscos_estrategicos'])) {
+            $capitulos[] = [
+                'numero' => $numCap,
+                'codigo' => (string) $numCap,
+                'rotulo' => 'CAPÍTULO ' . str_pad((string) $numCap, 2, '0', STR_PAD_LEFT),
+                'chave' => 'riscos',
+                'id' => 'cap-riscos',
+                'titulo' => 'Gestão de Riscos Estratégicos',
+                'subsecoes' => [
+                    ['codigo' => "{$numCap}.1", 'chave' => 'riscos_panorama', 'id' => 'sec-riscos-panorama', 'titulo' => 'Panorama Consolidado da Gestão de Riscos'],
+                    ['codigo' => "{$numCap}.2", 'chave' => 'riscos_matriz', 'id' => 'sec-riscos', 'titulo' => 'Matriz de Riscos e Ações de Mitigação'],
+                ],
+            ];
+        }
+
+        return $capitulos;
     }
 
     private function formatarPeriodo(?string $inicio, ?string $fim): string

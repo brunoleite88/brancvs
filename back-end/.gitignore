@@ -30,6 +30,9 @@ yarn-error.log
 /public/app.json
 /storage/logs
 /storage/fonts/*.ufm.json
+/storage/fonts/*.ufm
+/storage/fonts/*.ttf
+/storage/fonts/installed-fonts.json
 /storage/phpstan
 /storage/framework/phpstan
 .phpstan-diagnostics/

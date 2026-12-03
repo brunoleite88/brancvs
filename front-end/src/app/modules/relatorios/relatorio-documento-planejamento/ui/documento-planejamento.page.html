@@ -2,13 +2,17 @@
   <app-breadcrumb></app-breadcrumb>
 </div>
 
-<div class="container-fluid px-4 py-3 doc-plan-container">
+<div
+  class="container-fluid px-4 py-3 doc-plan-container"
+  [class.is-paisagem]="orientacao() === 'paisagem'"
+  [class.is-retrato]="orientacao() === 'retrato'"
+>
   <!-- Cabeçalho e Ações -->
   <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3 d-print-none">
     <div>
       <h2 class="mb-1 fw-semibold text-dark">Documento Final do Planejamento</h2>
       <p class="text-muted small mb-0">
-        Consolidação editorial do ciclo estratégico selecionado para publicação em PDF, DOCX editável ou impressão.
+        Consolidação formal em padrão ABNT (Arial 12pt, margens 3 cm / 2 cm, sumário paginado e divisórias por capítulo).
       </p>
     </div>
 
@@ -56,7 +60,7 @@
   <!-- Seleção do Plano e Seções -->
   <div class="doc-toolbar-card mb-4 d-print-none">
     <div class="row g-3 align-items-end">
-      <div class="col-12 col-lg-6">
+      <div class="col-12 col-lg-5">
         <label for="selectPlanoDocumento" class="form-label small fw-semibold text-secondary mb-1">
           Planejamento Institucional
         </label>
@@ -76,8 +80,24 @@
         </select>
       </div>
 
-      <div class="col-12 col-lg-6">
-        <div class="small fw-semibold text-secondary mb-1">Seções incluídas na visualização e exportação</div>
+      <div class="col-12 col-sm-6 col-lg-2">
+        <label for="selectOrientacaoDocumento" class="form-label small fw-semibold text-secondary mb-1">
+          Orientação (Web / PDF / DOCX)
+        </label>
+        <select
+          id="selectOrientacaoDocumento"
+          class="form-select form-select-sm"
+          [ngModel]="orientacao()"
+          (ngModelChange)="orientacao.set($event)"
+          [disabled]="carregandoDocumento()"
+        >
+          <option value="paisagem">Paisagem (Web)</option>
+          <option value="retrato">Retrato (ABNT)</option>
+        </select>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="small fw-semibold text-secondary mb-1">Capítulos e seções incluídos</div>
         <div class="d-flex flex-wrap gap-3 pt-1">
           <label class="form-check form-check-inline mb-0 small text-dark">
             <input type="checkbox" class="form-check-input" [ngModel]="incluirSwot()" (ngModelChange)="incluirSwot.set($event); onOpcaoChange()" />
@@ -113,519 +133,583 @@
   }
 
   @if (carregandoPlanos() || carregandoDocumento()) {
-    <div class="doc-sheet py-5 text-center text-muted">
+    <div class="abnt-folha py-5 text-center text-muted">
       <div class="spinner-border spinner-border-sm me-2" role="status"></div>
       Carregando publicação do planejamento...
     </div>
   } @else if (documento(); as doc) {
-    <!-- Folha Editorial -->
-    <article class="doc-sheet">
-      <!-- Capa / Cabeçalho Institucional -->
-      <header class="doc-capa">
-        <div class="doc-orgao">
-          {{ doc.plano.entidade_nome }}@if (doc.plano.entidade_sigla) { ({{ doc.plano.entidade_sigla }}) }
+    @let caps = capitulos();
+    @let subsMap = subsecoesPorChave();
+    @let numTabs = numeracaoQuadrosTabelas();
+
+    <article
+      class="abnt-documento"
+      [class.is-paisagem]="orientacao() === 'paisagem'"
+      [class.is-retrato]="orientacao() === 'retrato'"
+    >
+      <!-- 1. CAPA FORMAL ABNT -->
+      <section class="abnt-folha abnt-capa">
+        <div class="abnt-pre-topo">
+          <div class="abnt-orgao-upper">
+            {{ doc.plano.entidade_nome }}@if (doc.plano.entidade_sigla) { ({{ doc.plano.entidade_sigla }}) }
+          </div>
+          @if (doc.plano.unidade_nome) {
+            <div class="abnt-unidade-capa">
+              {{ doc.plano.unidade_sigla ? doc.plano.unidade_sigla + ' – ' : '' }}{{ doc.plano.unidade_nome }}
+            </div>
+          }
         </div>
-        <h1 class="doc-titulo-principal">{{ doc.titulo_documento }}</h1>
-        <div class="doc-subtitulo-plano">{{ doc.plano.nome }}</div>
 
-        <table class="table table-sm doc-ficha-table mb-0">
-          <tbody>
-            <tr>
-              <th>Unidade Responsável</th>
-              <td>
-                {{ doc.plano.unidade_nome ? (doc.plano.unidade_sigla ? doc.plano.unidade_sigla + ' – ' : '') + doc.plano.unidade_nome : doc.plano.entidade_nome }}
-              </td>
-              <th>Vigência</th>
-              <td>{{ doc.plano.periodo_formatado }} ({{ doc.plano.situacao_ciclo }})</td>
-            </tr>
-            <tr>
-              <th>Estrutura Estratégica</th>
-              <td>{{ doc.totais.eixos }} eixos · {{ doc.totais.objetivos }} objetivos · {{ doc.totais.krs }} KRs</td>
-              <th>Planos de Ação</th>
-              <td>{{ doc.totais.planos_acao }} planos · {{ doc.totais.entregas_planos }} entregas ({{ doc.totais.unidades_executoras }} unidades)</td>
-            </tr>
-            @if (doc.opcoes.incluir_projetos_estruturantes) {
-              <tr>
-                <th>Projetos Estruturantes</th>
-                <td colspan="3">{{ doc.totais.projetos_estruturantes }} projetos/grupos transversais · {{ doc.secoes.projetos_estruturantes.resumo.total_marcos }} marcos mapeados</td>
-              </tr>
-            }
-            @if (doc.opcoes.incluir_riscos_estrategicos) {
-              <tr>
-                <th>Gestão de Riscos</th>
-                <td colspan="3">{{ doc.totais.riscos_estrategicos ?? 0 }} riscos institucionais mapeados ({{ doc.secoes.riscos_estrategicos?.resumo?.criticos_altos ?? 0 }} críticos/altos)</td>
-              </tr>
-            }
-            @if (doc.plano.planejamento_superior_nome) {
-              <tr>
-                <th>Planejamento Superior</th>
-                <td colspan="3">{{ doc.plano.planejamento_superior_nome }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <div class="abnt-pre-centro">
+          <h1 class="abnt-titulo-capa">{{ doc.titulo_documento }}</h1>
+          <div class="abnt-subtitulo-capa">{{ doc.plano.nome }}</div>
+        </div>
 
-        <!-- Índice rápido em tela -->
-        <nav class="doc-sumario d-print-none" aria-label="Sumário do documento">
-          <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-introducao')">1. Introdução</button>
-          <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-historico')">2. Histórico</button>
-          <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-referencial')">3. Referencial Estratégico</button>
-          @if (doc.opcoes.incluir_swot || doc.opcoes.incluir_pestal) {
-            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-analises')">4. Análises Ambientais</button>
-          }
-          <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-mapa')">5. Mapa Estratégico</button>
-          @if (doc.opcoes.incluir_objetivos_metas) {
-            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-objetivos')">6. Objetivos e Metas</button>
-          }
-          @if (doc.opcoes.incluir_planos_acao) {
-            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-planos')">7. Planos de Ação</button>
-          }
-          @if (doc.opcoes.incluir_projetos_estruturantes) {
-            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-projetos')">8. Projetos Estruturantes</button>
-          }
-          @if (doc.opcoes.incluir_riscos_estrategicos) {
-            <button type="button" class="btn btn-link btn-sm p-0" (click)="scrollPara('sec-riscos')">9. Riscos Estratégicos</button>
-          }
-        </nav>
-      </header>
-
-      <!-- 1. Introdução -->
-      <section id="sec-introducao" class="doc-secao">
-        <h2 class="doc-secao-titulo">1. Introdução</h2>
-        @if (doc.secoes.introducao.origem === 'default') {
-          <p class="doc-nota-default">
-            Texto institucional padrão aplicado (este plano ainda não possui texto específico cadastrado na aba Documento Institucional).
-          </p>
-        }
-        @for (p of doc.secoes.introducao.paragrafos; track $index) {
-          <p class="doc-paragrafo">{{ p }}</p>
-        }
-      </section>
-
-      <!-- 2. Histórico -->
-      <section id="sec-historico" class="doc-secao">
-        <h2 class="doc-secao-titulo">2. Histórico Institucional</h2>
-        @if (doc.secoes.historico.origem === 'default') {
-          <p class="doc-nota-default">
-            Texto institucional padrão aplicado (este plano ainda não possui histórico específico cadastrado na aba Documento Institucional).
-          </p>
-        }
-        @for (p of doc.secoes.historico.paragrafos; track $index) {
-          <p class="doc-paragrafo">{{ p }}</p>
-        }
-      </section>
-
-      <!-- 3. Referencial Estratégico -->
-      <section id="sec-referencial" class="doc-secao">
-        <h2 class="doc-secao-titulo">3. Referencial Estratégico</h2>
-        <div class="row g-4">
-          <div class="col-md-6">
-            <h3 class="doc-subtitulo">Missão</h3>
-            <p class="doc-paragrafo">{{ doc.secoes.referencial.missao || 'Não informada.' }}</p>
-          </div>
-          <div class="col-md-6">
-            <h3 class="doc-subtitulo">Visão</h3>
-            <p class="doc-paragrafo">{{ doc.secoes.referencial.visao || 'Não informada.' }}</p>
-          </div>
-          <div class="col-md-6">
-            <h3 class="doc-subtitulo">Valores Institucionais</h3>
-            @if (doc.secoes.referencial.valores.length > 0) {
-              <ul class="doc-lista">
-                @for (v of doc.secoes.referencial.valores; track v) {
-                  <li>{{ v }}</li>
-                }
-              </ul>
-            } @else {
-              <p class="text-muted small mb-0">Não informados.</p>
-            }
-          </div>
-          <div class="col-md-6">
-            <h3 class="doc-subtitulo">Resultados Institucionais</h3>
-            @if (doc.secoes.referencial.resultados_institucionais.length > 0) {
-              <ul class="doc-lista">
-                @for (r of doc.secoes.referencial.resultados_institucionais; track r) {
-                  <li>{{ r }}</li>
-                }
-              </ul>
-            } @else {
-              <p class="text-muted small mb-0">Não informados.</p>
-            }
-          </div>
+        <div class="abnt-pre-rodape">
+          <div>{{ doc.plano.local_emissao || 'BRASIL' }}</div>
+          <div>{{ doc.plano.ano_emissao || '2026' }}</div>
         </div>
       </section>
 
-      <!-- 4. Análises Internas e Externas -->
-      @if (doc.opcoes.incluir_swot || doc.opcoes.incluir_pestal) {
-        <section id="sec-analises" class="doc-secao">
-          <h2 class="doc-secao-titulo">4. Análises Internas e Externas</h2>
+      <!-- 2. FOLHA DE ROSTO / FICHA TÉCNICA ABNT -->
+      <section class="abnt-folha abnt-folha-rosto">
+        <div class="abnt-pre-topo">
+          <div class="abnt-orgao-upper">
+            {{ doc.plano.entidade_nome }}@if (doc.plano.entidade_sigla) { ({{ doc.plano.entidade_sigla }}) }
+          </div>
+        </div>
 
-          @if (doc.opcoes.incluir_swot) {
-            <h3 class="doc-subtitulo">4.1 Matriz SWOT / FOFA</h3>
-            @if (doc.secoes.analises.possui_swot) {
-              <div class="table-responsive mb-4">
-                <table class="table table-sm doc-tabela mb-0">
-                  <thead>
-                    <tr>
-                      <th style="width: 50%">Ambiente Interno</th>
-                      <th style="width: 50%">Ambiente Externo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <div class="fw-semibold text-dark mb-1">{{ doc.secoes.analises.swot.forcas.titulo }}</div>
-                        @if (doc.secoes.analises.swot.forcas.itens.length > 0) {
-                          <ul class="doc-lista mb-0">
-                            @for (it of doc.secoes.analises.swot.forcas.itens; track it) { <li>{{ it }}</li> }
-                          </ul>
-                        } @else { <span class="text-muted small">Não informado.</span> }
-                      </td>
-                      <td>
-                        <div class="fw-semibold text-dark mb-1">{{ doc.secoes.analises.swot.oportunidades.titulo }}</div>
-                        @if (doc.secoes.analises.swot.oportunidades.itens.length > 0) {
-                          <ul class="doc-lista mb-0">
-                            @for (it of doc.secoes.analises.swot.oportunidades.itens; track it) { <li>{{ it }}</li> }
-                          </ul>
-                        } @else { <span class="text-muted small">Não informado.</span> }
-                      </td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <div class="fw-semibold text-dark mb-1">{{ doc.secoes.analises.swot.fraquezas.titulo }}</div>
-                        @if (doc.secoes.analises.swot.fraquezas.itens.length > 0) {
-                          <ul class="doc-lista mb-0">
-                            @for (it of doc.secoes.analises.swot.fraquezas.itens; track it) { <li>{{ it }}</li> }
-                          </ul>
-                        } @else { <span class="text-muted small">Não informado.</span> }
-                      </td>
-                      <td>
-                        <div class="fw-semibold text-dark mb-1">{{ doc.secoes.analises.swot.ameacas.titulo }}</div>
-                        @if (doc.secoes.analises.swot.ameacas.itens.length > 0) {
-                          <ul class="doc-lista mb-0">
-                            @for (it of doc.secoes.analises.swot.ameacas.itens; track it) { <li>{{ it }}</li> }
-                          </ul>
-                        } @else { <span class="text-muted small">Não informado.</span> }
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <p class="text-muted small mb-3">Matriz SWOT / FOFA não registrada para este planejamento.</p>
+        <div class="abnt-rosto-miolo">
+          <div class="abnt-titulo-rosto">{{ doc.titulo_documento }}</div>
+          <div class="abnt-subtitulo-rosto">{{ doc.plano.nome }}</div>
+
+          <p class="abnt-natureza">
+            Documento oficial consolidador do Planejamento Estratégico Institucional da {{ doc.plano.entidade_nome }}@if (doc.plano.entidade_sigla) { ({{ doc.plano.entidade_sigla }}) }, reunindo contextualização histórica, referencial estratégico, diagnóstico situacional, arquitetura de objetivos e resultados-chave, desdobramento tático-operacional, projetos estruturantes e matriz de riscos para o ciclo {{ doc.plano.periodo_formatado }}.
+          </p>
+
+          <div class="abnt-ficha-titulo">Ficha Técnica do Planejamento</div>
+          <table class="abnt-quadro">
+            <tbody>
+              <tr>
+                <th style="width: 32%">Unidade Responsável</th>
+                <td>
+                  {{ doc.plano.unidade_nome ? (doc.plano.unidade_sigla ? doc.plano.unidade_sigla + ' – ' : '') + doc.plano.unidade_nome : doc.plano.entidade_nome }}
+                </td>
+              </tr>
+              <tr>
+                <th>Vigência do Ciclo</th>
+                <td>{{ doc.plano.periodo_formatado }} ({{ doc.plano.situacao_ciclo }})</td>
+              </tr>
+              @if (doc.plano.planejamento_superior_nome) {
+                <tr>
+                  <th>Planejamento Superior</th>
+                  <td>{{ doc.plano.planejamento_superior_nome }}</td>
+                </tr>
+              }
+              <tr>
+                <th>Estrutura Estratégica</th>
+                <td>{{ doc.totais.eixos }} eixos temáticos, {{ doc.totais.objetivos }} objetivos estratégicos e {{ doc.totais.krs }} resultados-chave (KRs)</td>
+              </tr>
+              <tr>
+                <th>Desdobramento Setorial</th>
+                <td>{{ doc.totais.planos_acao }} planos de ação em {{ doc.totais.unidades_executoras }} unidades ({{ doc.totais.entregas_planos }} entregas registradas)</td>
+              </tr>
+              @if (doc.opcoes.incluir_projetos_estruturantes) {
+                <tr>
+                  <th>Projetos Estruturantes</th>
+                  <td>{{ doc.totais.projetos_estruturantes }} projetos estruturantes e grupos transversais vinculados</td>
+                </tr>
+              }
+              @if (doc.opcoes.incluir_riscos_estrategicos) {
+                <tr>
+                  <th>Gestão de Riscos</th>
+                  <td>{{ doc.totais.riscos_estrategicos ?? 0 }} riscos institucionais mapeados ({{ doc.secoes.riscos_estrategicos?.resumo?.criticos_altos ?? 0 }} críticos/altos)</td>
+                </tr>
+              }
+              <tr>
+                <th>Data e Hora de Emissão</th>
+                <td>{{ doc.plano.gerado_em }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="abnt-pre-rodape">
+          <div>{{ doc.plano.local_emissao || 'BRASIL' }}</div>
+          <div>{{ doc.plano.ano_emissao || '2026' }}</div>
+        </div>
+      </section>
+
+      <!-- 3. SUMÁRIO ABNT NAVEGÁVEL -->
+      <section class="abnt-folha abnt-sumario">
+        <h2 class="abnt-sumario-titulo">SUMÁRIO</h2>
+        <p class="abnt-sumario-nota d-print-none">
+          Clique em um capítulo ou seção para navegar. A numeração exata de páginas do sumário é gerada automaticamente na exportação em PDF e DOCX.
+        </p>
+
+        <div class="abnt-sumario-lista" role="navigation" aria-label="Sumário do documento">
+          @for (cap of caps; track cap.id) {
+            <button type="button" class="abnt-sumario-item abnt-sumario-cap" (click)="scrollPara(cap.id)">
+              <span class="abnt-sumario-label">{{ cap.codigo }} {{ cap.titulo }}</span>
+              <span class="abnt-sumario-dots" aria-hidden="true"></span>
+              <span class="abnt-sumario-ref">{{ cap.rotulo }}</span>
+            </button>
+            @for (sub of cap.subsecoes; track sub.id) {
+              <button type="button" class="abnt-sumario-item abnt-sumario-sub" (click)="scrollPara(sub.id)">
+                <span class="abnt-sumario-label">{{ sub.codigo }} {{ sub.titulo }}</span>
+                <span class="abnt-sumario-dots" aria-hidden="true"></span>
+                <span class="abnt-sumario-ref">{{ sub.codigo }}</span>
+              </button>
             }
           }
+        </div>
+      </section>
 
-          @if (doc.opcoes.incluir_pestal) {
-            <h3 class="doc-subtitulo">4.2 Diagnóstico Macroambiental (PESTAL)</h3>
-            @if (doc.secoes.analises.possui_pestal) {
-              <div class="table-responsive">
-                <table class="table table-sm doc-tabela mb-0">
-                  <thead>
-                    <tr>
-                      <th style="width: 24%">Dimensão</th>
-                      <th>Análise Contextual</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (dim of dimensoesPestal(); track dim.titulo) {
-                      <tr>
-                        <td class="fw-semibold text-dark">{{ dim.titulo }}</td>
-                        <td>
-                          @if (dim.itens.length > 0) {
-                            <ul class="doc-lista mb-0">
-                              @for (it of dim.itens; track it) { <li>{{ it }}</li> }
-                            </ul>
-                          } @else { <span class="text-muted small">Não informado.</span> }
-                        </td>
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
-            } @else {
-              <p class="text-muted small mb-0">Diagnóstico PESTAL não registrado para este planejamento.</p>
-            }
-          }
+      <!-- 4. CAPÍTULOS COM DIVISÓRIA COLORIDA + CONTEÚDO FORMAL ABNT -->
+      @for (cap of caps; track cap.id) {
+        <!-- Folha Divisória Colorida (#0F2B4C — único elemento estilizado) -->
+        <section [id]="cap.id" class="abnt-divisoria">
+          <div class="abnt-divisoria-topo">
+            <div class="abnt-divisoria-entidade">
+              {{ doc.plano.entidade_nome }}@if (doc.plano.entidade_sigla) { ({{ doc.plano.entidade_sigla }}) }
+            </div>
+            <div class="abnt-divisoria-rotulo">{{ cap.rotulo }}</div>
+            <div class="abnt-divisoria-fio"></div>
+          </div>
+
+          <div class="abnt-divisoria-centro">
+            <h2 class="abnt-divisoria-titulo">{{ cap.titulo }}</h2>
+            <div class="abnt-divisoria-roteiro">
+              <div class="abnt-divisoria-roteiro-label">Seções do capítulo</div>
+              @for (sub of cap.subsecoes; track sub.id) {
+                <div class="abnt-divisoria-roteiro-item">{{ sub.codigo }} {{ sub.titulo }}</div>
+              }
+            </div>
+          </div>
+
+          <div class="abnt-divisoria-rodape">
+            {{ doc.titulo_documento }} — {{ doc.plano.nome }}
+          </div>
         </section>
-      }
 
-      <!-- 5. Mapa Estratégico -->
-      <section id="sec-mapa" class="doc-secao">
-        <h2 class="doc-secao-titulo">5. Mapa Estratégico</h2>
-        @if (doc.secoes.mapa_estrategico.length === 0) {
-          <p class="text-muted small">Nenhum eixo ou objetivo cadastrado neste planejamento.</p>
-        } @else {
-          <div class="doc-mapa-lista">
-            @for (eixo of doc.secoes.mapa_estrategico; track eixo.id) {
-              <div class="doc-mapa-eixo">
-                <div class="doc-eixo-faixa">
-                  <span class="doc-eixo-cor" [style.background-color]="eixo.cor"></span>
-                  <div class="flex-fill">
-                    <div class="fw-semibold text-dark">{{ eixo.nome }}</div>
-                    <div class="text-muted small">
-                      {{ eixo.qtd_objetivos }} objetivos · {{ eixo.qtd_krs }} KRs · {{ eixo.qtd_entregas }} entregas vinculadas
-                    </div>
-                  </div>
-                </div>
-                <ul class="doc-lista doc-mapa-objetivos">
-                  @for (obj of eixo.objetivos; track obj.id) {
-                    <li>{{ obj.nome }}</li>
+        <!-- Corpo Textual ABNT do Capítulo -->
+        <section class="abnt-folha abnt-capitulo-corpo">
+          @if (cap.chave === 'contextualizacao') {
+            @let subIntro = subsMap['introducao'];
+            @let subHist = subsMap['historico'];
+            @let subRef = subsMap['referencial'];
+
+            @if (subIntro) {
+              <h3 [id]="subIntro.id" class="abnt-sec2 mt-0">{{ subIntro.codigo }} {{ subIntro.titulo }}</h3>
+              @if (doc.secoes.introducao.origem === 'default') {
+                <p class="abnt-nota">Texto institucional padrão aplicado (este plano ainda não possui texto específico cadastrado na aba Documento Institucional).</p>
+              }
+              @for (p of doc.secoes.introducao.paragrafos; track $index) {
+                <p class="abnt-texto">{{ p }}</p>
+              }
+            }
+
+            @if (subHist) {
+              <h3 [id]="subHist.id" class="abnt-sec2">{{ subHist.codigo }} {{ subHist.titulo }}</h3>
+              @if (doc.secoes.historico.origem === 'default') {
+                <p class="abnt-nota">Texto institucional padrão aplicado (este plano ainda não possui histórico específico cadastrado na aba Documento Institucional).</p>
+              }
+              @for (p of doc.secoes.historico.paragrafos; track $index) {
+                <p class="abnt-texto">{{ p }}</p>
+              }
+            }
+
+            @if (subRef) {
+              <h3 [id]="subRef.id" class="abnt-sec2">{{ subRef.codigo }} {{ subRef.titulo }}</h3>
+
+              <h4 class="abnt-sec3">{{ subRef.codigo }}.1 Missão</h4>
+              <p class="abnt-texto">{{ doc.secoes.referencial.missao || 'Não informada.' }}</p>
+
+              <h4 class="abnt-sec3">{{ subRef.codigo }}.2 Visão</h4>
+              <p class="abnt-texto">{{ doc.secoes.referencial.visao || 'Não informada.' }}</p>
+
+              <h4 class="abnt-sec3">{{ subRef.codigo }}.3 Valores Institucionais</h4>
+              @if (doc.secoes.referencial.valores.length > 0) {
+                <ul class="abnt-lista">
+                  @for (v of doc.secoes.referencial.valores; track v) {
+                    <li>{{ v }}</li>
                   }
                 </ul>
-              </div>
-            }
-          </div>
-        }
-      </section>
+              } @else {
+                <p class="abnt-texto">Não informados.</p>
+              }
 
-      <!-- 6. Plano de Objetivos e Metas -->
-      @if (doc.opcoes.incluir_objetivos_metas) {
-        <section id="sec-objetivos" class="doc-secao">
-          <h2 class="doc-secao-titulo">6. Plano de Objetivos e Metas</h2>
-          @if (doc.secoes.plano_objetivos_metas.length === 0) {
-            <p class="text-muted small">Sem objetivos e metas registrados neste planejamento.</p>
-          } @else {
-            @for (eixo of doc.secoes.plano_objetivos_metas; track eixo.id) {
-              <div class="mb-4">
-                <div class="doc-eixo-subtitulo">
-                  <span class="doc-eixo-cor" [style.background-color]="eixo.cor"></span>
-                  <span>{{ eixo.nome }}</span>
-                </div>
+              <h4 class="abnt-sec3">{{ subRef.codigo }}.4 Resultados Institucionais</h4>
+              @if (doc.secoes.referencial.resultados_institucionais.length > 0) {
+                <ul class="abnt-lista">
+                  @for (r of doc.secoes.referencial.resultados_institucionais; track r) {
+                    <li>{{ r }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="abnt-texto">Não informados.</p>
+              }
+            }
+          } @else if (cap.chave === 'diagnostico') {
+            @let subSwot = subsMap['swot'];
+            @let subPestal = subsMap['pestal'];
+
+            @if (doc.opcoes.incluir_swot && subSwot) {
+              <h3 [id]="subSwot.id" class="abnt-sec2 mt-0">{{ subSwot.codigo }} {{ subSwot.titulo }}</h3>
+              @if (doc.secoes.analises.possui_swot) {
+                <p class="abnt-texto">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças) considerados na formulação estratégica deste ciclo.</p>
+                <div class="abnt-legenda">Quadro {{ numTabs.quadros['swot'] }} – Matriz de Análise Ambiental (SWOT / FOFA)</div>
                 <div class="table-responsive">
-                  <table class="table table-sm doc-tabela mb-0">
+                  <table class="abnt-quadro">
                     <thead>
                       <tr>
-                        <th>Objetivo Estratégico / Meta (KR)</th>
-                        <th class="text-end doc-col-num">Entregas</th>
-                        <th class="text-end doc-col-num">Unidades</th>
+                        <th style="width: 50%">Ambiente Interno</th>
+                        <th style="width: 50%">Ambiente Externo</th>
                       </tr>
                     </thead>
                     <tbody>
-                      @for (obj of eixo.objetivos; track obj.id) {
-                        <tr class="doc-row-objetivo">
+                      <tr>
+                        <td>
+                          <strong>{{ doc.secoes.analises.swot.forcas.titulo }}</strong>
+                          @if (doc.secoes.analises.swot.forcas.itens.length > 0) {
+                            <ul class="abnt-lista-celula">
+                              @for (it of doc.secoes.analises.swot.forcas.itens; track it) { <li>{{ it }}</li> }
+                            </ul>
+                          } @else { <div>Não informado.</div> }
+                        </td>
+                        <td>
+                          <strong>{{ doc.secoes.analises.swot.oportunidades.titulo }}</strong>
+                          @if (doc.secoes.analises.swot.oportunidades.itens.length > 0) {
+                            <ul class="abnt-lista-celula">
+                              @for (it of doc.secoes.analises.swot.oportunidades.itens; track it) { <li>{{ it }}</li> }
+                            </ul>
+                          } @else { <div>Não informado.</div> }
+                        </td>
+                      </tr>
+                      <tr>
+                        <td>
+                          <strong>{{ doc.secoes.analises.swot.fraquezas.titulo }}</strong>
+                          @if (doc.secoes.analises.swot.fraquezas.itens.length > 0) {
+                            <ul class="abnt-lista-celula">
+                              @for (it of doc.secoes.analises.swot.fraquezas.itens; track it) { <li>{{ it }}</li> }
+                            </ul>
+                          } @else { <div>Não informado.</div> }
+                        </td>
+                        <td>
+                          <strong>{{ doc.secoes.analises.swot.ameacas.titulo }}</strong>
+                          @if (doc.secoes.analises.swot.ameacas.itens.length > 0) {
+                            <ul class="abnt-lista-celula">
+                              @for (it of doc.secoes.analises.swot.ameacas.itens; track it) { <li>{{ it }}</li> }
+                            </ul>
+                          } @else { <div>Não informado.</div> }
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="abnt-fonte">{{ fonteRodape() }}</div>
+              } @else {
+                <p class="abnt-texto">Matriz SWOT / FOFA não registrada para este planejamento.</p>
+              }
+            }
+
+            @if (doc.opcoes.incluir_pestal && subPestal) {
+              <h3 [id]="subPestal.id" class="abnt-sec2" [class.mt-0]="!subSwot">{{ subPestal.codigo }} {{ subPestal.titulo }}</h3>
+              @if (doc.secoes.analises.possui_pestal) {
+                <p class="abnt-texto">O diagnóstico macroambiental (PESTAL) avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais.</p>
+                <div class="abnt-legenda">Quadro {{ numTabs.quadros['pestal'] }} – Diagnóstico Macroambiental (PESTAL)</div>
+                <div class="table-responsive">
+                  <table class="abnt-quadro">
+                    <thead>
+                      <tr>
+                        <th style="width: 24%">Dimensão</th>
+                        <th>Análise Contextual</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (dim of dimensoesPestal(); track dim.titulo) {
+                        <tr>
+                          <td><strong>{{ dim.titulo }}</strong></td>
                           <td>
-                            <div class="fw-semibold text-dark">{{ obj.nome }}</div>
-                            @if (obj.fundamentacao) {
-                              <div class="text-muted small mt-1">{{ obj.fundamentacao }}</div>
-                            }
+                            @if (dim.itens.length > 0) {
+                              <ul class="abnt-lista-celula">
+                                @for (it of dim.itens; track it) { <li>{{ it }}</li> }
+                              </ul>
+                            } @else { <span>Não informado.</span> }
                           </td>
-                          <td class="text-end fw-semibold doc-tabular">{{ obj.qtd_entregas }}</td>
-                          <td class="text-end text-secondary doc-tabular">{{ obj.qtd_unidades }}</td>
                         </tr>
-                        @for (kr of obj.krs; track kr.id) {
-                          <tr class="doc-row-kr">
-                            <td class="ps-4">
-                              <div class="text-secondary">{{ kr.nome }}</div>
-                              @if (kr.fundamentacao) {
-                                <div class="text-muted small mt-1">{{ kr.fundamentacao }}</div>
-                              }
-                            </td>
-                            <td class="text-end text-secondary doc-tabular">{{ kr.qtd_entregas }}</td>
-                            <td class="text-end text-muted doc-tabular">{{ kr.qtd_unidades }}</td>
-                          </tr>
-                        }
                       }
                     </tbody>
                   </table>
                 </div>
-              </div>
+                <div class="abnt-fonte">{{ fonteRodape() }}</div>
+              } @else {
+                <p class="abnt-texto">Diagnóstico PESTAL não registrado para este planejamento.</p>
+              }
             }
-          }
-        </section>
-      }
+          } @else if (cap.chave === 'arquitetura') {
+            @let subMapa = subsMap['mapa'];
+            @let subObj = subsMap['objetivos'];
 
-      <!-- 7. Síntese de Planos de Ação -->
-      @if (doc.opcoes.incluir_planos_acao) {
-        <section id="sec-planos" [class]="doc.opcoes.incluir_projetos_estruturantes ? 'doc-secao' : 'doc-secao mb-0'">
-          <h2 class="doc-secao-titulo">7. Síntese dos Planos de Ação Setoriais</h2>
+            @if (subMapa) {
+              <h3 [id]="subMapa.id" class="abnt-sec2 mt-0">{{ subMapa.codigo }} {{ subMapa.titulo }}</h3>
+              <p class="abnt-texto">
+                A arquitetura estratégica organiza-se em {{ doc.totais.eixos }} eixos temáticos, compreendendo {{ doc.totais.objetivos }} objetivos estratégicos e {{ doc.totais.krs }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.
+              </p>
 
-          <div class="row g-3 mb-3 doc-resumo-strip">
-            <div class="col-4 col-md-4">
-              <div class="doc-kpi-label">Planos Setoriais</div>
-              <div class="doc-kpi-valor">{{ doc.secoes.sintese_planos_acao.resumo.total_planos }}</div>
-            </div>
-            <div class="col-4 col-md-4">
-              <div class="doc-kpi-label">Unidades Cobertas</div>
-              <div class="doc-kpi-valor">{{ doc.secoes.sintese_planos_acao.resumo.total_unidades }}</div>
-            </div>
-            <div class="col-4 col-md-4">
-              <div class="doc-kpi-label">Total de Entregas</div>
-              <div class="doc-kpi-valor">{{ doc.secoes.sintese_planos_acao.resumo.total_entregas }}</div>
-            </div>
-          </div>
+              @if (doc.secoes.mapa_estrategico.length === 0) {
+                <p class="abnt-texto">Nenhum eixo ou objetivo cadastrado neste planejamento.</p>
+              } @else {
+                @for (eixo of doc.secoes.mapa_estrategico; track eixo.id; let idxEixo = $index) {
+                  <div class="abnt-eixo-bloco">
+                    <h4 class="abnt-sec3">{{ subMapa.codigo }}.{{ idxEixo + 1 }} {{ eixo.nome }}</h4>
+                    <p class="abnt-nota">Composição: {{ eixo.qtd_objetivos }} objetivos estratégicos, {{ eixo.qtd_krs }} resultados-chave (KRs) e {{ eixo.qtd_entregas }} entregas vinculadas.</p>
+                    <ul class="abnt-lista">
+                      @for (obj of eixo.objetivos; track obj.id) {
+                        <li>{{ obj.nome }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              }
+            }
 
-          @if (doc.secoes.sintese_planos_acao.planos.length > 0) {
-            <div class="table-responsive">
-              <table class="table table-sm doc-tabela mb-0">
-                <thead>
-                  <tr>
-                    <th style="width: 12%">Unidade</th>
-                    <th>Plano de Ação Setorial</th>
-                    <th style="width: 20%">Gestor</th>
-                    <th style="width: 18%">Vigência</th>
-                    <th class="text-end doc-col-num">Entregas</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (pl of doc.secoes.sintese_planos_acao.planos; track pl.id) {
+            @if (doc.opcoes.incluir_objetivos_metas && subObj) {
+              <h3 [id]="subObj.id" class="abnt-sec2">{{ subObj.codigo }} {{ subObj.titulo }}</h3>
+              @if (doc.secoes.plano_objetivos_metas.length === 0) {
+                <p class="abnt-texto">Sem objetivos e metas registrados neste planejamento.</p>
+              } @else {
+                @for (eixo of doc.secoes.plano_objetivos_metas; track eixo.id; let idxTab = $index) {
+                  <div class="abnt-legenda">Tabela {{ numTabs.tabelasInicioObjetivos + idxTab }} – Objetivos Estratégicos e Metas (KRs): {{ eixo.nome }}</div>
+                  <div class="table-responsive">
+                    <table class="abnt-tabela">
+                      <thead>
+                        <tr>
+                          <th>Objetivo Estratégico / Meta (KR)</th>
+                          <th class="num" style="width: 14%">Entregas</th>
+                          <th class="num" style="width: 14%">Unidades</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (obj of eixo.objetivos; track obj.id) {
+                          <tr>
+                            <td>
+                              <strong>{{ obj.nome }}</strong>
+                              @if (obj.fundamentacao) {
+                                <div class="abnt-detalhe">{{ obj.fundamentacao }}</div>
+                              }
+                            </td>
+                            <td class="num doc-tabular"><strong>{{ obj.qtd_entregas }}</strong></td>
+                            <td class="num doc-tabular">{{ obj.qtd_unidades }}</td>
+                          </tr>
+                          @for (kr of obj.krs; track kr.id) {
+                            <tr>
+                              <td>
+                                <div class="abnt-kr-linha">Meta (KR): {{ kr.nome }}</div>
+                                @if (kr.fundamentacao) {
+                                  <div class="abnt-detalhe abnt-kr-linha">{{ kr.fundamentacao }}</div>
+                                }
+                              </td>
+                              <td class="num doc-tabular">{{ kr.qtd_entregas }}</td>
+                              <td class="num doc-tabular">{{ kr.qtd_unidades }}</td>
+                            </tr>
+                          }
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="abnt-fonte">{{ fonteRodape() }}</div>
+                }
+              }
+            }
+          } @else if (cap.chave === 'desdobramento') {
+            @let subPlanos = subsMap['planos'];
+            @let subProj = subsMap['projetos'];
+
+            @if (doc.opcoes.incluir_planos_acao && subPlanos) {
+              <h3 [id]="subPlanos.id" class="abnt-sec2 mt-0">{{ subPlanos.codigo }} {{ subPlanos.titulo }}</h3>
+              <p class="abnt-texto">
+                O desdobramento tático-operacional do ciclo contempla {{ doc.secoes.sintese_planos_acao.resumo.total_planos }} planos de ação setoriais distribuídos em {{ doc.secoes.sintese_planos_acao.resumo.total_unidades }} unidades administrativas e finalísticas, totalizando {{ doc.secoes.sintese_planos_acao.resumo.total_entregas }} entregas vinculadas às metas estratégicas institucionais.
+              </p>
+
+              @if (doc.secoes.sintese_planos_acao.planos.length > 0) {
+                <div class="abnt-legenda">Tabela {{ numTabs.tabelaPlanos }} – Síntese dos Planos de Ação Setoriais por Unidade</div>
+                <div class="table-responsive">
+                  <table class="abnt-tabela">
+                    <thead>
+                      <tr>
+                        <th style="width: 12%">Unidade</th>
+                        <th>Plano de Ação Setorial</th>
+                        <th style="width: 24%">Gestor Responsável</th>
+                        <th style="width: 18%">Vigência</th>
+                        <th class="num" style="width: 10%">Entregas</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (pl of doc.secoes.sintese_planos_acao.planos; track pl.id) {
+                        <tr>
+                          <td><strong>{{ pl.unidade_sigla }}</strong></td>
+                          <td>{{ pl.nome }}</td>
+                          <td>{{ pl.gestor }}</td>
+                          <td class="text-nowrap doc-tabular">{{ pl.data_inicio }} a {{ pl.data_fim }}</td>
+                          <td class="num doc-tabular">{{ pl.qtd_entregas }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="abnt-fonte">{{ fonteRodape() }}</div>
+              } @else {
+                <p class="abnt-texto">Nenhum plano de ação setorial vinculado a este planejamento até o momento.</p>
+              }
+            }
+
+            @if (doc.opcoes.incluir_projetos_estruturantes && subProj) {
+              <h3 [id]="subProj.id" class="abnt-sec2" [class.mt-0]="!subPlanos">{{ subProj.codigo }} {{ subProj.titulo }}</h3>
+              <p class="abnt-texto">
+                Estão vinculados ao planejamento {{ doc.secoes.projetos_estruturantes.resumo.total_projetos }} projetos estruturantes e grupos transversais estratégicos, reunindo {{ doc.secoes.projetos_estruturantes.resumo.total_marcos }} marcos e entregáveis programados para execução coordenada entre unidades.
+              </p>
+
+              @if (doc.secoes.projetos_estruturantes.projetos.length > 0) {
+                <div class="abnt-legenda">Quadro {{ numTabs.quadros['projetos'] }} – Portfólio de Projetos Estruturantes e Grupos Transversais</div>
+                <div class="table-responsive">
+                  <table class="abnt-quadro">
+                    <thead>
+                      <tr>
+                        <th style="width: 11%">Código</th>
+                        <th>Projeto / Objetivo</th>
+                        <th style="width: 24%">Líder e Unidades Envolvidas</th>
+                        <th style="width: 22%">KRs Vinculados / Horizonte</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (proj of doc.secoes.projetos_estruturantes.projetos; track $index) {
+                        <tr>
+                          <td><strong>{{ proj.codigo }}</strong></td>
+                          <td>
+                            <strong>{{ proj.titulo }}</strong>
+                            @if (proj.tipo) { <div class="abnt-detalhe">{{ proj.tipo }}</div> }
+                            @if (proj.objetivo) { <div class="abnt-detalhe">{{ proj.objetivo }}</div> }
+                          </td>
+                          <td>
+                            <div><strong>Líder:</strong> {{ proj.lider }}</div>
+                            @if (proj.unidades_participantes) {
+                              <div class="abnt-detalhe"><strong>Participantes:</strong> {{ proj.unidades_participantes }}</div>
+                            }
+                          </td>
+                          <td class="doc-tabular">
+                            @if (proj.krs_vinculados) { <div>{{ proj.krs_vinculados }}</div> }
+                            <div class="abnt-detalhe">{{ proj.prazo }}</div>
+                            @if (proj.numero_processo_sei) {
+                              <div class="abnt-detalhe">SEI {{ proj.numero_processo_sei }}</div>
+                            }
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="abnt-fonte">{{ fonteRodape() }}</div>
+              } @else {
+                <p class="abnt-texto">Nenhum projeto estruturante vinculado a este planejamento.</p>
+              }
+            }
+          } @else if (cap.chave === 'riscos' && doc.secoes.riscos_estrategicos; as riscosSec) {
+            @let subPan = subsMap['riscos_panorama'];
+            @let subMat = subsMap['riscos_matriz'];
+
+            @if (subPan) {
+              <h3 [id]="subPan.id" class="abnt-sec2 mt-0">{{ subPan.codigo }} {{ subPan.titulo }}</h3>
+              <p class="abnt-texto">
+                A matriz institucional de riscos acompanha {{ riscosSec.resumo.total_riscos }} riscos estratégicos ativos vinculados ao ciclo, dos quais {{ riscosSec.resumo.criticos_altos }} apresentam severidade crítica ou alta e {{ riscosSec.resumo.atuacao_maxima }} demandam atuação máxima de governança.
+              </p>
+
+              <div class="abnt-legenda">Tabela {{ numTabs.tabelaRiscos }} – Indicadores Consolidados da Gestão de Riscos Estratégicos</div>
+              <div class="table-responsive">
+                <table class="abnt-tabela">
+                  <thead>
                     <tr>
-                      <td class="fw-semibold text-dark">{{ pl.unidade_sigla }}</td>
-                      <td class="text-wrap">{{ pl.nome }}</td>
-                      <td class="text-secondary small">{{ pl.gestor }}</td>
-                      <td class="text-secondary small text-nowrap">{{ pl.data_inicio }} a {{ pl.data_fim }}</td>
-                      <td class="text-end fw-semibold doc-tabular">{{ pl.qtd_entregas }}</td>
+                      <th>Indicador</th>
+                      <th class="num" style="width: 30%">Valor Apurado</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <p class="text-muted small mb-0">Nenhum plano de ação setorial vinculado a este planejamento.</p>
-          }
-        </section>
-      }
-
-      <!-- 8. Projetos Estruturantes -->
-      @if (doc.opcoes.incluir_projetos_estruturantes) {
-        <section id="sec-projetos" class="doc-secao" [class.mb-0]="!doc.opcoes.incluir_riscos_estrategicos">
-          <h2 class="doc-secao-titulo">8. Projetos Estruturantes e Grupos Transversais</h2>
-
-          <div class="row g-3 mb-3 doc-resumo-strip">
-            <div class="col-6 col-md-4">
-              <div class="doc-kpi-label">Projetos e Grupos</div>
-              <div class="doc-kpi-valor">{{ doc.secoes.projetos_estruturantes.resumo.total_projetos }}</div>
-            </div>
-            <div class="col-6 col-md-4">
-              <div class="doc-kpi-label">Marcos / Entregáveis Mapeados</div>
-              <div class="doc-kpi-valor">{{ doc.secoes.projetos_estruturantes.resumo.total_marcos }}</div>
-            </div>
-          </div>
-
-          @if (doc.secoes.projetos_estruturantes.projetos.length > 0) {
-            <div class="table-responsive">
-              <table class="table table-sm doc-tabela mb-0">
-                <thead>
-                  <tr>
-                    <th style="width: 12%">Código</th>
-                    <th>Projeto / Objetivo</th>
-                    <th style="width: 24%">Líder e Participantes</th>
-                    <th style="width: 22%">KRs e Horizonte</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (proj of doc.secoes.projetos_estruturantes.projetos; track $index) {
+                  </thead>
+                  <tbody>
                     <tr>
-                      <td class="fw-semibold text-dark doc-tabular">
-                        {{ proj.codigo }}
-                        @if (proj.tipo) {
-                          <div class="text-secondary small fw-normal">{{ proj.tipo }}</div>
-                        }
-                      </td>
-                      <td class="text-wrap">
-                        <div class="fw-semibold text-dark">{{ proj.titulo }}</div>
-                        @if (proj.objetivo) {
-                          <div class="text-secondary small mt-1">{{ proj.objetivo }}</div>
-                        }
-                      </td>
-                      <td class="text-wrap">
-                        <div class="text-dark small fw-semibold">{{ proj.lider }}</div>
-                        @if (proj.unidades_participantes) {
-                          <div class="text-secondary small mt-1">{{ proj.unidades_participantes }}</div>
-                        }
-                      </td>
-                      <td class="text-wrap">
-                        @if (proj.krs_vinculados) {
-                          <div class="text-dark small fw-semibold doc-tabular">{{ proj.krs_vinculados }}</div>
-                        }
-                        <div class="text-secondary small doc-tabular">Prazo: {{ proj.prazo }}</div>
-                        @if (proj.qtd_marcos > 0) {
-                          <div class="text-secondary small doc-tabular">{{ proj.qtd_marcos }} marco(s)</div>
-                        }
-                        @if (proj.numero_processo_sei) {
-                          <div class="text-secondary small doc-tabular">SEI {{ proj.numero_processo_sei }}</div>
-                        }
+                      <td>Riscos estratégicos ativos monitorados</td>
+                      <td class="num doc-tabular">{{ riscosSec.resumo.total_riscos }}</td>
+                    </tr>
+                    <tr>
+                      <td>Riscos classificados em nível crítico ou alto</td>
+                      <td class="num doc-tabular">{{ riscosSec.resumo.criticos_altos }}</td>
+                    </tr>
+                    <tr>
+                      <td>Riscos em atuação máxima de governança</td>
+                      <td class="num doc-tabular">{{ riscosSec.resumo.atuacao_maxima }}</td>
+                    </tr>
+                    <tr>
+                      <td>Mitigação média real apurada</td>
+                      <td class="num doc-tabular">
+                        {{ riscosSec.resumo.mitigacao_media_pct !== null ? (riscosSec.resumo.mitigacao_media_pct | number:'1.1-1') + '%' : 'Sem ações vinculadas' }}
                       </td>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <p class="text-muted small mb-0">Nenhum projeto estruturante ou grupo transversal vinculado a este planejamento.</p>
-          }
-        </section>
-      }
-
-      <!-- 9. Matriz e Gestão de Riscos Estratégicos -->
-      @if (doc.opcoes.incluir_riscos_estrategicos && doc.secoes.riscos_estrategicos; as riscosSec) {
-        <section id="sec-riscos" class="doc-secao mb-0">
-          <h2 class="doc-secao-titulo">9. Matriz e Gestão de Riscos Estratégicos</h2>
-
-          <div class="row g-3 mb-3 doc-resumo-strip">
-            <div class="col-6 col-md-3">
-              <div class="doc-kpi-label">Riscos Ativos</div>
-              <div class="doc-kpi-valor">{{ riscosSec.resumo.total_riscos }}</div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="doc-kpi-label">Críticos / Altos</div>
-              <div class="doc-kpi-valor">{{ riscosSec.resumo.criticos_altos }}</div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="doc-kpi-label">Contingências em Alerta</div>
-              <div class="doc-kpi-valor">{{ riscosSec.resumo.contingencias_alerta }}</div>
-            </div>
-            <div class="col-6 col-md-3">
-              <div class="doc-kpi-label">Mitigação Média Real</div>
-              <div class="doc-kpi-valor">
-                {{ riscosSec.resumo.mitigacao_media_pct !== null ? (riscosSec.resumo.mitigacao_media_pct | number:'1.1-1') + '%' : '—' }}
+                    <tr>
+                      <td>Contingências em alerta ou acionadas</td>
+                      <td class="num doc-tabular">{{ riscosSec.resumo.contingencias_alerta }}</td>
+                    </tr>
+                  </tbody>
+                </table>
               </div>
-            </div>
-          </div>
+              <div class="abnt-fonte">{{ fonteRodape() }}</div>
+            }
 
-          @if (riscosSec.riscos.length > 0) {
-            <div class="table-responsive">
-              <table class="table table-sm doc-tabela mb-0">
-                <thead>
-                  <tr>
-                    <th style="width: 10%">Código</th>
-                    <th>Risco / Evento e KRs Expostos</th>
-                    <th style="width: 18%">Classificação</th>
-                    <th style="width: 16%">Responsáveis / Status</th>
-                    <th class="text-end" style="width: 14%">Mitigação</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (rk of riscosSec.riscos; track rk.codigo) {
-                    <tr>
-                      <td class="fw-semibold text-dark doc-tabular">{{ rk.codigo }}</td>
-                      <td class="text-wrap">
-                        <div class="fw-semibold text-dark">{{ rk.titulo }}</div>
-                        <div class="text-secondary small mt-1">{{ rk.descricao_evento }}</div>
-                        @if (rk.krs_vinculados && rk.krs_vinculados !== '—') {
-                          <div class="text-secondary small mt-1"><strong>KRs/Objetivos:</strong> {{ rk.krs_vinculados }}</div>
-                        }
-                      </td>
-                      <td class="text-wrap">
-                        <div class="fw-semibold text-dark small">{{ rk.nivel_inerente }} (Res.: {{ rk.nivel_residual }})</div>
-                        <div class="text-secondary small">Rel.: {{ rk.relevancia }} · At.: {{ rk.atuacao }}</div>
-                      </td>
-                      <td class="text-wrap">
-                        <div class="text-dark small fw-semibold">{{ rk.responsaveis }}</div>
-                        <div class="text-secondary small">{{ rk.status }}</div>
-                      </td>
-                      <td class="text-end doc-tabular">
-                        <div class="fw-semibold text-dark">
-                          {{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '%' : '—' }}
-                        </div>
-                        <div class="text-secondary small">{{ rk.qtd_acoes }} ação(ões)</div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          } @else {
-            <p class="text-muted small mb-0">Nenhum risco estratégico mapeado para este ciclo.</p>
+            @if (subMat) {
+              <h3 [id]="subMat.id" class="abnt-sec2">{{ subMat.codigo }} {{ subMat.titulo }}</h3>
+              @if (riscosSec.riscos.length > 0) {
+                <div class="abnt-legenda">Quadro {{ numTabs.quadros['riscos'] }} – Matriz de Riscos Estratégicos, Classificação e Mitigação</div>
+                <div class="table-responsive">
+                  <table class="abnt-quadro">
+                    <thead>
+                      <tr>
+                        <th style="width: 10%">Código</th>
+                        <th>Risco / Evento e KRs Expostos</th>
+                        <th style="width: 19%">Classificação</th>
+                        <th style="width: 15%">Responsáveis / Status</th>
+                        <th class="num" style="width: 13%">Mitigação</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (rk of riscosSec.riscos; track rk.codigo) {
+                        <tr>
+                          <td><strong>{{ rk.codigo }}</strong></td>
+                          <td>
+                            <strong>{{ rk.titulo }}</strong>
+                            <div class="abnt-detalhe">{{ rk.descricao_evento }}</div>
+                            @if (rk.krs_vinculados && rk.krs_vinculados !== '—') {
+                              <div class="abnt-detalhe"><strong>KRs/Objetivos:</strong> {{ rk.krs_vinculados }}</div>
+                            }
+                          </td>
+                          <td>
+                            <div><strong>{{ rk.nivel_inerente }}</strong> (Res.: {{ rk.nivel_residual }})</div>
+                            <div class="abnt-detalhe">Rel.: {{ rk.relevancia }} · At.: {{ rk.atuacao }}</div>
+                          </td>
+                          <td>
+                            <div>{{ rk.responsaveis }}</div>
+                            <div class="abnt-detalhe">{{ rk.status }}</div>
+                          </td>
+                          <td class="num doc-tabular">
+                            <div>{{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '%' : '—' }}</div>
+                            <div class="abnt-detalhe">{{ rk.qtd_acoes }} ação(ões)</div>
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+                <div class="abnt-fonte">{{ fonteRodape() }}</div>
+              } @else {
+                <p class="abnt-texto">Nenhum risco estratégico mapeado para este ciclo.</p>
+              }
+            }
           }
         </section>
       }

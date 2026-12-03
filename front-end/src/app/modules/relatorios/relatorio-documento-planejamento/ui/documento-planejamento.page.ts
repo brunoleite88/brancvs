@@ -8,8 +8,11 @@ import { BreadcrumbComponent } from 'src/app/v2/components/breadcrumb/breadcrumb
 import { MessageService } from 'src/app/v2/services/message.service';
 import {
   AnaliseBlocoItem,
+  DocumentoCapituloMeta,
+  DocumentoOrientacao,
   DocumentoPlanejamentoParams,
   DocumentoPlanejamentoPayload,
+  DocumentoSubsecaoMeta,
   PlanoDisponivelOption,
 } from '../domain/documento-planejamento.types';
 import { DocumentoPlanejamentoApiClient } from '../infra/documento-planejamento-api.client';
@@ -36,6 +39,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
   readonly incluirPlanosAcao = signal<boolean>(true);
   readonly incluirProjetosEstruturantes = signal<boolean>(true);
   readonly incluirRiscosEstrategicos = signal<boolean>(true);
+  readonly orientacao = signal<DocumentoOrientacao>('paisagem');
 
   readonly carregandoPlanos = signal<boolean>(true);
   readonly carregandoDocumento = signal<boolean>(false);
@@ -57,6 +61,70 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
       pestal.legal,
     ];
   });
+
+  readonly capitulos = computed<DocumentoCapituloMeta[]>(() => this.documento()?.estrutura_capitulos ?? []);
+
+  readonly subsecoesPorChave = computed<Record<string, DocumentoSubsecaoMeta>>(() => {
+    const mapa: Record<string, DocumentoSubsecaoMeta> = {};
+    for (const cap of this.capitulos()) {
+      for (const sub of cap.subsecoes) {
+        mapa[sub.chave] = sub;
+      }
+    }
+    return mapa;
+  });
+
+  readonly numeracaoQuadrosTabelas = computed<{ quadros: Record<string, number>; tabelasInicioObjetivos: number; tabelaPlanos: number; tabelaRiscos: number }>(() => {
+    const doc = this.documento();
+    const quadros: Record<string, number> = {};
+    let q = 0;
+    let t = 0;
+
+    if (doc?.opcoes.incluir_swot && doc.secoes.analises.possui_swot) {
+      q++;
+      quadros['swot'] = q;
+    }
+    if (doc?.opcoes.incluir_pestal && doc.secoes.analises.possui_pestal) {
+      q++;
+      quadros['pestal'] = q;
+    }
+
+    const tabelasInicioObjetivos = t + 1;
+    if (doc?.opcoes.incluir_objetivos_metas) {
+      t += doc.secoes.plano_objetivos_metas.length;
+    }
+
+    let tabelaPlanos = 0;
+    if (doc?.opcoes.incluir_planos_acao && doc.secoes.sintese_planos_acao.planos.length > 0) {
+      t++;
+      tabelaPlanos = t;
+    }
+
+    if (doc?.opcoes.incluir_projetos_estruturantes && doc.secoes.projetos_estruturantes.projetos.length > 0) {
+      q++;
+      quadros['projetos'] = q;
+    }
+
+    let tabelaRiscos = 0;
+    if (doc?.opcoes.incluir_riscos_estrategicos && doc.secoes.riscos_estrategicos) {
+      t++;
+      tabelaRiscos = t;
+      if (doc.secoes.riscos_estrategicos.riscos.length > 0) {
+        q++;
+        quadros['riscos'] = q;
+      }
+    }
+
+    return { quadros, tabelasInicioObjetivos, tabelaPlanos, tabelaRiscos };
+  });
+
+  fonteRodape(): string {
+    const plano = this.documento()?.plano;
+    if (!plano) return '';
+    const orgao = plano.entidade_sigla || plano.entidade_nome;
+    const ano = plano.ano_emissao || new Date().getFullYear().toString();
+    return `Fonte: ${orgao} / Sistema Petrvs (${ano}).`;
+  }
 
   ngOnInit(): void {
     void this.carregarPlanosIniciais();
@@ -165,6 +233,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
       incluir_planos_acao: this.incluirPlanosAcao(),
       incluir_projetos_estruturantes: this.incluirProjetosEstruturantes(),
       incluir_riscos_estrategicos: this.incluirRiscosEstrategicos(),
+      orientacao: this.orientacao(),
     };
   }
 

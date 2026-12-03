@@ -1,602 +1,1028 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+@php
+  $paisagem = (($doc['opcoes']['orientacao'] ?? 'paisagem') === 'paisagem');
+  $alturaUtilMm = $paisagem ? 154 : 242;
+  $alturaTopoPreMm = $paisagem ? 18 : 40;
+  $alturaRodapePreMm = $paisagem ? 14 : 28;
+  $padTopRostoMm = $paisagem ? 2 : 8;
+  $recuoNatureza = $paisagem ? '4mm 0 6mm 11cm' : '14mm 0 14mm 7cm';
+  $marginSumarioTituloMm = $paisagem ? 6 : 12;
+  $sumarioPaddingTd = $paisagem ? '2pt 0 1.5pt 0' : '3.5pt 0 2.5pt 0';
+  $sumarioCapPadTop = $paisagem ? '5pt' : '8pt';
+  $alturaTopoDivMm = $paisagem ? 28 : 44;
+  $alturaRodapeDivMm = $paisagem ? 14 : 26;
+  $tamanhoTituloDiv = $paisagem ? '24pt' : '26pt';
+@endphp
 <head>
   <meta charset="utf-8">
   <title>{{ $doc['titulo_documento'] }} - {{ $doc['plano']['nome'] }}</title>
   <style>
     @page {
-      margin: 22mm 16mm 18mm 16mm;
-      @top-left {
-        content: "{{ $doc['plano']['entidade_sigla'] ?: $doc['plano']['entidade_nome'] }}";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @top-right {
-        content: "{{ $doc['plano']['nome'] }}";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @bottom-left {
-        content: "Documento Final do Planejamento Estratégico";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @bottom-right {
-        content: "Página " counter(page) " de " counter(pages);
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-    }
-
-    @page :first {
-      @top-left { content: ""; }
-      @top-right { content: ""; }
+      size: A4 {{ $paisagem ? 'landscape' : 'portrait' }};
+      margin: 30mm 20mm 20mm 20mm;
     }
 
     body {
-      font-family: "DejaVu Sans", sans-serif;
-      font-size: 9.5pt;
+      font-family: "{{ $fontePdf ?? 'Arial' }}", sans-serif;
+      font-size: 12pt;
       line-height: 1.5;
-      color: #1f2937;
+      color: #111111;
       margin: 0;
     }
 
+    /* Elementos pré-textuais ABNT */
     .capa {
-      padding: 28mm 10mm 16mm 10mm;
-      border-top: 4px solid #1351b4;
       page-break-after: always;
     }
-    .capa-orgao {
+
+    .folha-rosto {
+      page-break-after: always;
+    }
+
+    table.pagina-pre {
+      width: 100%;
+      height: {{ $alturaUtilMm }}mm;
+      border-collapse: collapse;
+    }
+
+    table.pagina-pre td {
+      padding: 0;
+      border: none;
+    }
+
+    .pre-topo {
+      vertical-align: top;
+      text-align: center;
+      height: {{ $alturaTopoPreMm }}mm;
+    }
+
+    .pre-centro {
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    .pre-rosto-corpo {
+      vertical-align: top;
+      text-align: center;
+      padding-top: {{ $padTopRostoMm }}mm;
+    }
+
+    .pre-rodape {
+      vertical-align: bottom;
+      text-align: center;
+      height: {{ $alturaRodapePreMm }}mm;
+      font-size: 12pt;
+      line-height: 1.35;
+    }
+
+    .orgao-capa {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.35;
+    }
+
+    .unidade-capa {
+      font-size: 11pt;
+      font-weight: normal;
+      margin-top: 4pt;
+    }
+
+    .titulo-capa {
+      font-size: 16pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.35;
+      margin: 0 0 10pt 0;
+    }
+
+    .subtitulo-capa {
+      font-size: 13pt;
+      font-weight: bold;
+      line-height: 1.35;
+      margin: 0;
+    }
+
+    .natureza-abnt {
+      margin: {{ $recuoNatureza }};
+      text-align: justify;
+      font-size: 10pt;
+      line-height: 1.25;
+      color: #222222;
+    }
+
+    .ficha-titulo {
       font-size: 10pt;
       font-weight: bold;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #475569;
-      margin-bottom: 10px;
-    }
-    .capa-titulo {
-      font-size: 22pt;
-      font-weight: bold;
-      color: #0f172a;
-      line-height: 1.25;
-      margin: 0 0 12px 0;
-    }
-    .capa-plano {
-      font-size: 13pt;
-      color: #1351b4;
-      font-weight: bold;
-      margin: 0 0 28px 0;
+      text-align: left;
+      margin: 0 0 4pt 0;
     }
 
-    table.ficha {
+    /* Sumário ABNT (NBR 6027) */
+    .sumario {
+      padding-top: 2mm;
+    }
+
+    .sumario-titulo {
+      font-size: 12pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      text-align: center;
+      margin: 0 0 {{ $marginSumarioTituloMm }}mm 0;
+    }
+
+    table.sumario-tabela {
       width: 100%;
       border-collapse: collapse;
-      margin-top: 16px;
-    }
-    table.ficha th,
-    table.ficha td {
-      border: 1px solid #cbd5e1;
-      padding: 6px 9px;
-      font-size: 9pt;
-      text-align: left;
-      vertical-align: top;
-    }
-    table.ficha th {
-      width: 28%;
-      background-color: #f8fafc;
-      color: #334155;
-      font-weight: bold;
     }
 
-    h1.secao {
-      font-size: 13.5pt;
-      color: #0f172a;
-      border-bottom: 2px solid #1351b4;
-      padding-bottom: 4px;
-      margin: 20px 0 10px 0;
-      page-break-after: avoid;
+    table.sumario-tabela td {
+      padding: {{ $sumarioPaddingTd }};
+      vertical-align: bottom;
+      font-size: 12pt;
+      line-height: 1.3;
+      border-bottom: 0.75pt dotted #888888;
     }
-    h2.subsecao {
-      font-size: 10.5pt;
-      color: #1351b4;
-      margin: 12px 0 6px 0;
-      page-break-after: avoid;
+
+    table.sumario-tabela tr.sumario-cap td {
+      font-weight: bold;
+      padding-top: {{ $sumarioCapPadTop }};
+      color: #111111;
     }
-    p {
-      margin: 0 0 8px 0;
+
+    table.sumario-tabela tr.sumario-sub td.sumario-tit {
+      padding-left: 8mm;
+      font-weight: normal;
+      color: #222222;
+    }
+
+    table.sumario-tabela td.sumario-pag {
+      width: 14mm;
+      text-align: right;
+      white-space: nowrap;
+      padding-left: 4mm;
+    }
+
+    /* Folha divisória estilizada por capítulo (#0F2B4C full-bleed via Canvas) */
+    .divisoria {
+      page-break-before: always;
+      page-break-after: always;
+      width: 100%;
+      color: #ffffff;
+    }
+
+    table.divisoria-tabela {
+      width: 100%;
+      height: {{ $alturaUtilMm }}mm;
+      border-collapse: collapse;
+    }
+
+    table.divisoria-tabela td {
+      border: none;
+      color: #ffffff;
+    }
+
+    .divisoria-topo {
+      vertical-align: top;
+      padding: 4mm 4mm 0 4mm;
+      height: {{ $alturaTopoDivMm }}mm;
+    }
+
+    .divisoria-entidade {
+      font-size: 9.5pt;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #b8cce0;
+      margin-bottom: {{ $paisagem ? '4mm' : '8mm' }};
+    }
+
+    .divisoria-rotulo {
+      font-size: 14pt;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #ffffff;
+      margin-bottom: 4mm;
+    }
+
+    .divisoria-fio {
+      width: 42mm;
+      border-top: 1.5pt solid #6c90b8;
+    }
+
+    .divisoria-centro {
+      vertical-align: middle;
+      padding: 4mm;
+    }
+
+    .divisoria-titulo {
+      font-size: {{ $tamanhoTituloDiv }};
+      font-weight: bold;
+      text-transform: uppercase;
+      line-height: 1.2;
+      color: #ffffff;
+      margin: 0 0 {{ $paisagem ? '7mm' : '12mm' }} 0;
+    }
+
+    .divisoria-roteiro {
+      border-left: 2pt solid #6c90b8;
+      padding-left: 6mm;
+      margin-top: 4mm;
+    }
+
+    .divisoria-roteiro-label {
+      font-size: 9pt;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #b8cce0;
+      margin-bottom: 3mm;
+    }
+
+    .divisoria-roteiro-item {
+      font-size: 12pt;
+      line-height: 1.5;
+      color: #eef4fa;
+    }
+
+    .divisoria-rodape {
+      vertical-align: bottom;
+      padding: 0 4mm 2mm 4mm;
+      height: {{ $alturaRodapeDivMm }}mm;
+      font-size: 9.5pt;
+      color: #b8cce0;
+    }
+
+    /* Corpo textual ABNT (NBR 14724 / NBR 6024) */
+    .capitulo-corpo {
+    }
+
+    h2.abnt-sec2 {
+      font-size: 12pt;
+      font-weight: bold;
+      color: #111111;
+      margin: 16pt 0 8pt 0;
+      line-height: 1.35;
+      page-break-after: avoid;
+      text-align: left;
+    }
+
+    h2.abnt-sec2.primeira {
+      margin-top: 0;
+    }
+
+    h3.abnt-sec3 {
+      font-size: 12pt;
+      font-weight: bold;
+      color: #222222;
+      margin: 12pt 0 6pt 0;
+      line-height: 1.35;
+      page-break-after: avoid;
+      text-align: left;
+    }
+
+    p.abnt {
+      font-size: 12pt;
+      line-height: 1.5;
+      text-indent: 1.25cm;
+      text-align: justify;
+      margin: 0 0 6pt 0;
+    }
+
+    p.abnt-sem-recuo {
+      font-size: 12pt;
+      line-height: 1.5;
+      text-indent: 0;
+      text-align: justify;
+      margin: 0 0 6pt 0;
+    }
+
+    .nota-padrao {
+      font-size: 10pt;
+      line-height: 1.25;
+      color: #444444;
+      font-style: italic;
+      margin: 0 0 8pt 0;
+    }
+
+    ul.abnt-lista {
+      margin: 4pt 0 8pt 1.25cm;
+      padding: 0 0 0 6mm;
+      font-size: 12pt;
+      line-height: 1.5;
+    }
+
+    ul.abnt-lista li {
+      margin-bottom: 3pt;
       text-align: justify;
     }
-    .nota-padrao {
-      font-size: 8pt;
-      color: #64748b;
-      font-style: italic;
-      margin-bottom: 6px;
+
+    .eixo-bloco-abnt {
+      margin-bottom: 10pt;
+      page-break-inside: avoid;
     }
 
-    ul.lista {
-      margin: 4px 0 10px 18px;
-      padding: 0;
-    }
-    ul.lista li {
-      margin-bottom: 4px;
+    .bloco-quadro-coeso {
+      page-break-inside: avoid;
     }
 
-    table.dados {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 8px 0 14px 0;
-    }
-    table.dados thead {
-      display: table-header-group;
-    }
-    table.dados th,
-    table.dados td {
-      border: 1px solid #dbe2ea;
-      padding: 5px 7px;
-      font-size: 8.5pt;
-      vertical-align: top;
+    /* Legendas e fontes de Tabelas / Quadros (NBR 14724 / IBGE) */
+    .legenda-tabela {
+      font-size: 10pt;
+      font-weight: bold;
+      line-height: 1.2;
+      color: #111111;
+      margin: 10pt 0 4pt 0;
+      page-break-after: avoid;
       text-align: left;
     }
-    table.dados th {
-      background-color: #f1f5f9;
-      color: #334155;
+
+    .fonte-tabela {
+      font-size: 10pt;
+      line-height: 1.2;
+      color: #333333;
+      margin: 3pt 0 12pt 0;
+      page-break-before: avoid;
+      text-align: left;
+    }
+
+    /* Quadros formais (grade fechada) */
+    table.abnt-quadro {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+    }
+
+    table.abnt-quadro thead {
+      display: table-header-group;
+    }
+
+    table.abnt-quadro th,
+    table.abnt-quadro td {
+      border: 0.75pt solid #333333;
+      padding: 4.5pt 6pt;
+      font-size: 10pt;
+      line-height: 1.2;
+      text-align: left;
+      vertical-align: top;
+      color: #111111;
+    }
+
+    table.abnt-quadro th {
+      background-color: #efefef;
       font-weight: bold;
     }
-    table.dados .num {
+
+    /* Tabelas estatísticas/quantitativas ABNT/IBGE (laterais abertas) */
+    table.abnt-tabela {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0;
+      border-top: 1.25pt solid #111111;
+      border-bottom: 1.25pt solid #111111;
+    }
+
+    table.abnt-tabela thead {
+      display: table-header-group;
+    }
+
+    table.abnt-tabela th,
+    table.abnt-tabela td {
+      border-left: none;
+      border-right: none;
+      border-top: none;
+      border-bottom: 0.5pt solid #cccccc;
+      padding: 4.5pt 5pt;
+      font-size: 10pt;
+      line-height: 1.2;
+      vertical-align: top;
+      text-align: left;
+      color: #111111;
+    }
+
+    table.abnt-tabela th {
+      border-bottom: 1pt solid #111111;
+      font-weight: bold;
+      background-color: #ffffff;
+    }
+
+    table.abnt-tabela .num,
+    table.abnt-quadro .num {
       text-align: right;
       white-space: nowrap;
     }
 
-    .eixo-bloco {
-      margin-bottom: 12px;
-      page-break-inside: avoid;
+    .detalhe-tabela {
+      font-size: 9pt;
+      line-height: 1.2;
+      color: #333333;
+      margin-top: 2pt;
     }
-    .eixo-titulo {
-      background-color: #f8fafc;
-      padding: 6px 8px;
-      font-weight: bold;
+
+    .kr-linha {
+      padding-left: 5mm;
+      color: #222222;
+    }
+
+    ul.lista-celula {
+      margin: 0;
+      padding-left: 4.5mm;
       font-size: 9.5pt;
-      color: #0f172a;
-      border-bottom: 1px solid #cbd5e1;
-      margin-bottom: 6px;
+      line-height: 1.2;
     }
-    .kr-item {
-      margin-left: 12px;
-      color: #334155;
-      font-size: 8.5pt;
-    }
-    .fundamentacao {
-      font-size: 8pt;
-      color: #475569;
-      margin-top: 2px;
+
+    ul.lista-celula li {
+      margin-bottom: 2pt;
     }
   </style>
 </head>
 <body>
-  <div class="capa">
-    <div class="capa-orgao">
-      {{ $doc['plano']['entidade_nome'] }}@if($doc['plano']['entidade_sigla']) ({{ $doc['plano']['entidade_sigla'] }})@endif
-    </div>
-    <h1 class="capa-titulo">{{ $doc['titulo_documento'] }}</h1>
-    <div class="capa-plano">{{ $doc['plano']['nome'] }}</div>
+@php
+  $quadroNum = 0;
+  $tabelaNum = 0;
+  $orgaoUpper = mb_strtoupper((string) $doc['plano']['entidade_nome'], 'UTF-8');
+  $localUpper = mb_strtoupper((string) ($doc['plano']['local_emissao'] ?? 'BRASIL'), 'UTF-8');
+  $fonteRodape = 'Fonte: ' . ($doc['plano']['entidade_sigla'] ?: $doc['plano']['entidade_nome']) . ' / Sistema Petrvs (' . ($doc['plano']['ano_emissao'] ?? date('Y')) . ').';
+@endphp
 
-    <table class="ficha">
+  {{-- CAPA (não contada e não numerada) --}}
+  <div class="capa" data-no-num="1">
+    <table class="pagina-pre" data-no-num="1">
       <tr>
-        <th>Unidade Responsável</th>
-        <td>{{ $doc['plano']['unidade_nome'] ? ($doc['plano']['unidade_sigla'] ? $doc['plano']['unidade_sigla'] . ' – ' : '') . $doc['plano']['unidade_nome'] : $doc['plano']['entidade_nome'] }}</td>
+        <td class="pre-topo" data-no-num="1">
+          <div class="orgao-capa">
+            {{ $orgaoUpper }}@if($doc['plano']['entidade_sigla']) ({{ $doc['plano']['entidade_sigla'] }})@endif
+          </div>
+          @if(!empty($doc['plano']['unidade_nome']))
+            <div class="unidade-capa">
+              {{ $doc['plano']['unidade_sigla'] ? $doc['plano']['unidade_sigla'] . ' – ' : '' }}{{ $doc['plano']['unidade_nome'] }}
+            </div>
+          @endif
+        </td>
       </tr>
       <tr>
-        <th>Vigência do Ciclo</th>
-        <td>{{ $doc['plano']['periodo_formatado'] }} ({{ $doc['plano']['situacao_ciclo'] }})</td>
-      </tr>
-      @if($doc['plano']['planejamento_superior_nome'])
-      <tr>
-        <th>Planejamento Superior</th>
-        <td>{{ $doc['plano']['planejamento_superior_nome'] }}</td>
-      </tr>
-      @endif
-      <tr>
-        <th>Estrutura Estratégica</th>
-        <td>{{ $doc['totais']['eixos'] }} eixos temáticos, {{ $doc['totais']['objetivos'] }} objetivos estratégicos e {{ $doc['totais']['krs'] }} resultados-chave (KRs)</td>
+        <td class="pre-centro" data-no-num="1">
+          <div class="titulo-capa">{{ mb_strtoupper($doc['titulo_documento'], 'UTF-8') }}</div>
+          <div class="subtitulo-capa">{{ $doc['plano']['nome'] }}</div>
+        </td>
       </tr>
       <tr>
-        <th>Desdobramento Setorial</th>
-        <td>{{ $doc['totais']['planos_acao'] }} planos de ação em {{ $doc['totais']['unidades_executoras'] }} unidades ({{ $doc['totais']['entregas_planos'] }} entregas registradas)</td>
-      </tr>
-      @if($doc['opcoes']['incluir_projetos_estruturantes'])
-      <tr>
-        <th>Projetos Estruturantes</th>
-        <td>{{ $doc['totais']['projetos_estruturantes'] }} projetos estruturantes e grupos transversais vinculados</td>
-      </tr>
-      @endif
-      @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
-      <tr>
-        <th>Gestão de Riscos</th>
-        <td>{{ $doc['totais']['riscos_estrategicos'] ?? 0 }} riscos institucionais mapeados ({{ $doc['secoes']['riscos_estrategicos']['resumo']['criticos_altos'] ?? 0 }} críticos/altos)</td>
-      </tr>
-      @endif
-      <tr>
-        <th>Emissão</th>
-        <td>{{ $doc['plano']['gerado_em'] }}</td>
+        <td class="pre-rodape" data-no-num="1">
+          <div>{{ $localUpper }}</div>
+          <div>{{ $doc['plano']['ano_emissao'] ?? date('Y') }}</div>
+        </td>
       </tr>
     </table>
   </div>
 
-  <h1 class="secao">1. Introdução</h1>
-  @if($doc['secoes']['introducao']['origem'] === 'default')
-    <div class="nota-padrao">Texto institucional padrão aplicado (plano sem texto específico cadastrado).</div>
-  @endif
-  @foreach($doc['secoes']['introducao']['paragrafos'] as $p)
-    <p>{{ $p }}</p>
-  @endforeach
+  {{-- FOLHA DE ROSTO / FICHA TÉCNICA (conta como pág. 1 ABNT, sem número impresso) --}}
+  <div class="folha-rosto" data-no-num="1">
+    <table class="pagina-pre" data-no-num="1">
+      <tr>
+        <td class="pre-topo" data-no-num="1">
+          <div class="orgao-capa">
+            {{ $orgaoUpper }}@if($doc['plano']['entidade_sigla']) ({{ $doc['plano']['entidade_sigla'] }})@endif
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="pre-rosto-corpo" data-no-num="1">
+          <div class="titulo-capa" style="font-size: 14pt;">{{ mb_strtoupper($doc['titulo_documento'], 'UTF-8') }}</div>
+          <div class="subtitulo-capa" style="font-size: 12pt;">{{ $doc['plano']['nome'] }}</div>
 
-  <h1 class="secao">2. Histórico Institucional</h1>
-  @if($doc['secoes']['historico']['origem'] === 'default')
-    <div class="nota-padrao">Texto institucional padrão aplicado (plano sem histórico específico cadastrado).</div>
-  @endif
-  @foreach($doc['secoes']['historico']['paragrafos'] as $p)
-    <p>{{ $p }}</p>
-  @endforeach
+          <div class="natureza-abnt" data-no-num="1">
+            Documento oficial consolidador do Planejamento Estratégico Institucional da {{ $doc['plano']['entidade_nome'] }}@if($doc['plano']['entidade_sigla']) ({{ $doc['plano']['entidade_sigla'] }})@endif, reunindo contextualização histórica, referencial estratégico, diagnóstico situacional, arquitetura de objetivos e resultados-chave, desdobramento tático-operacional, projetos estruturantes e matriz de riscos para o ciclo {{ $doc['plano']['periodo_formatado'] }}.
+          </div>
 
-  <h1 class="secao">3. Referencial Estratégico</h1>
-  <table class="ficha">
-    <tr>
-      <th>Missão</th>
-      <td>{{ $doc['secoes']['referencial']['missao'] ?: 'Não informada.' }}</td>
-    </tr>
-    <tr>
-      <th>Visão</th>
-      <td>{{ $doc['secoes']['referencial']['visao'] ?: 'Não informada.' }}</td>
-    </tr>
-    <tr>
-      <th>Valores</th>
-      <td>
+          <div class="ficha-titulo" data-no-num="1">Ficha Técnica do Planejamento</div>
+          <table class="abnt-quadro" data-no-num="1">
+            <tbody>
+              <tr>
+                <th style="width: 32%;">Unidade Responsável</th>
+                <td>{{ $doc['plano']['unidade_nome'] ? ($doc['plano']['unidade_sigla'] ? $doc['plano']['unidade_sigla'] . ' – ' : '') . $doc['plano']['unidade_nome'] : $doc['plano']['entidade_nome'] }}</td>
+              </tr>
+              <tr>
+                <th>Vigência do Ciclo</th>
+                <td>{{ $doc['plano']['periodo_formatado'] }} ({{ $doc['plano']['situacao_ciclo'] }})</td>
+              </tr>
+              @if($doc['plano']['planejamento_superior_nome'])
+                <tr>
+                  <th>Planejamento Superior</th>
+                  <td>{{ $doc['plano']['planejamento_superior_nome'] }}</td>
+                </tr>
+              @endif
+              <tr>
+                <th>Estrutura Estratégica</th>
+                <td>{{ $doc['totais']['eixos'] }} eixos temáticos, {{ $doc['totais']['objetivos'] }} objetivos estratégicos e {{ $doc['totais']['krs'] }} resultados-chave (KRs)</td>
+              </tr>
+              <tr>
+                <th>Desdobramento Setorial</th>
+                <td>{{ $doc['totais']['planos_acao'] }} planos de ação em {{ $doc['totais']['unidades_executoras'] }} unidades ({{ $doc['totais']['entregas_planos'] }} entregas registradas)</td>
+              </tr>
+              @if($doc['opcoes']['incluir_projetos_estruturantes'])
+                <tr>
+                  <th>Projetos Estruturantes</th>
+                  <td>{{ $doc['totais']['projetos_estruturantes'] }} projetos estruturantes e grupos transversais vinculados</td>
+                </tr>
+              @endif
+              @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
+                <tr>
+                  <th>Gestão de Riscos</th>
+                  <td>{{ $doc['totais']['riscos_estrategicos'] ?? 0 }} riscos institucionais mapeados ({{ $doc['secoes']['riscos_estrategicos']['resumo']['criticos_altos'] ?? 0 }} críticos/altos)</td>
+                </tr>
+              @endif
+              <tr>
+                <th>Data e Hora de Emissão</th>
+                <td>{{ $doc['plano']['gerado_em'] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="pre-rodape" data-no-num="1">
+          <div>{{ $localUpper }}</div>
+          <div>{{ $doc['plano']['ano_emissao'] ?? date('Y') }}</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  {{-- SUMÁRIO PAGINADO (NBR 6027 — conta na sequência, sem número impresso; NÃO aplicar page-break-after pois divisória inicia nova @page) --}}
+  <div class="sumario" data-no-num="1">
+    <h1 class="sumario-titulo" data-no-num="1">SUMÁRIO</h1>
+    <table class="sumario-tabela" data-no-num="1">
+      <tbody>
+        @foreach($doc['estrutura_capitulos'] as $cap)
+          <tr class="sumario-cap" data-no-num="1">
+            <td class="sumario-tit" data-no-num="1">{{ $cap['codigo'] }} {{ mb_strtoupper($cap['titulo'], 'UTF-8') }}</td>
+            <td class="sumario-pag" data-no-num="1">{{ $sumarioPaginas[$cap['id']] ?? '00' }}</td>
+          </tr>
+          @foreach($cap['subsecoes'] as $sub)
+            <tr class="sumario-sub" data-no-num="1">
+              <td class="sumario-tit" data-no-num="1">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</td>
+              <td class="sumario-pag" data-no-num="1">{{ $sumarioPaginas[$sub['id']] ?? '00' }}</td>
+            </tr>
+          @endforeach
+        @endforeach
+      </tbody>
+    </table>
+  </div>
+
+  {{-- CAPÍTULOS ESTRUTURAIS --}}
+  @foreach($doc['estrutura_capitulos'] as $cap)
+    @php
+      $subsByChave = collect($cap['subsecoes'])->keyBy('chave');
+    @endphp
+
+    {{-- Folha Divisória Colorida (único elemento estilizado, página inteira #0F2B4C, numeração suprimida) --}}
+    <div class="divisoria" data-divisoria-bg="1" data-toc-id="{{ $cap['id'] }}" data-no-num="1">
+      <table class="divisoria-tabela" data-no-num="1">
+        <tr>
+          <td class="divisoria-topo" data-no-num="1">
+            <div class="divisoria-entidade" data-no-num="1">{{ $orgaoUpper }}@if($doc['plano']['entidade_sigla']) ({{ $doc['plano']['entidade_sigla'] }})@endif</div>
+            <div class="divisoria-rotulo" data-no-num="1">{{ $cap['rotulo'] }}</div>
+            <div class="divisoria-fio" data-no-num="1"></div>
+          </td>
+        </tr>
+        <tr>
+          <td class="divisoria-centro" data-no-num="1">
+            <h1 class="divisoria-titulo" data-no-num="1">{{ mb_strtoupper($cap['titulo'], 'UTF-8') }}</h1>
+            <div class="divisoria-roteiro" data-no-num="1">
+              <div class="divisoria-roteiro-label" data-no-num="1">Seções do capítulo</div>
+              @foreach($cap['subsecoes'] as $sub)
+                <div class="divisoria-roteiro-item" data-no-num="1">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</div>
+              @endforeach
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td class="divisoria-rodape" data-no-num="1">
+            {{ $doc['titulo_documento'] }} — {{ $doc['plano']['nome'] }}
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    {{-- Corpo Textual Formal ABNT do Capítulo --}}
+    <div class="capitulo-corpo">
+      @if($cap['chave'] === 'contextualizacao')
+        @php
+          $subIntro = $subsByChave['introducao'];
+          $subHist = $subsByChave['historico'];
+          $subRef = $subsByChave['referencial'];
+        @endphp
+
+        <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subIntro['id'] }}">{{ $subIntro['codigo'] }} {{ $subIntro['titulo'] }}</h2>
+        @if($doc['secoes']['introducao']['origem'] === 'default')
+          <div class="nota-padrao">Texto institucional padrão aplicado (plano sem texto específico cadastrado).</div>
+        @endif
+        @foreach($doc['secoes']['introducao']['paragrafos'] as $p)
+          <p class="abnt">{{ $p }}</p>
+        @endforeach
+
+        <h2 class="abnt-sec2" data-toc-id="{{ $subHist['id'] }}">{{ $subHist['codigo'] }} {{ $subHist['titulo'] }}</h2>
+        @if($doc['secoes']['historico']['origem'] === 'default')
+          <div class="nota-padrao">Texto institucional padrão aplicado (plano sem histórico específico cadastrado).</div>
+        @endif
+        @foreach($doc['secoes']['historico']['paragrafos'] as $p)
+          <p class="abnt">{{ $p }}</p>
+        @endforeach
+
+        <h2 class="abnt-sec2" data-toc-id="{{ $subRef['id'] }}">{{ $subRef['codigo'] }} {{ $subRef['titulo'] }}</h2>
+
+        <h3 class="abnt-sec3">{{ $subRef['codigo'] }}.1 Missão</h3>
+        <p class="abnt">{{ $doc['secoes']['referencial']['missao'] ?: 'Não informada.' }}</p>
+
+        <h3 class="abnt-sec3">{{ $subRef['codigo'] }}.2 Visão</h3>
+        <p class="abnt">{{ $doc['secoes']['referencial']['visao'] ?: 'Não informada.' }}</p>
+
+        <h3 class="abnt-sec3">{{ $subRef['codigo'] }}.3 Valores Institucionais</h3>
         @if(!empty($doc['secoes']['referencial']['valores']))
-          <ul class="lista">
+          <ul class="abnt-lista">
             @foreach($doc['secoes']['referencial']['valores'] as $v)
               <li>{{ $v }}</li>
             @endforeach
           </ul>
         @else
-          Não informados.
+          <p class="abnt">Não informados.</p>
         @endif
-      </td>
-    </tr>
-    <tr>
-      <th>Resultados Institucionais</th>
-      <td>
+
+        <h3 class="abnt-sec3">{{ $subRef['codigo'] }}.4 Resultados Institucionais</h3>
         @if(!empty($doc['secoes']['referencial']['resultados_institucionais']))
-          <ul class="lista">
+          <ul class="abnt-lista">
             @foreach($doc['secoes']['referencial']['resultados_institucionais'] as $r)
               <li>{{ $r }}</li>
             @endforeach
           </ul>
         @else
-          Não informados.
+          <p class="abnt">Não informados.</p>
         @endif
-      </td>
-    </tr>
-  </table>
 
-  @if($doc['opcoes']['incluir_swot'] || $doc['opcoes']['incluir_pestal'])
-    <h1 class="secao">4. Análises Internas e Externas</h1>
+      @elseif($cap['chave'] === 'diagnostico')
+        @php $primeiroBloco = true; @endphp
 
-    @if($doc['opcoes']['incluir_swot'])
-      <h2 class="subsecao">4.1 Matriz SWOT / FOFA</h2>
-      @if($doc['secoes']['analises']['possui_swot'])
-        <table class="dados">
-          <thead>
-            <tr>
-              <th style="width: 50%;">Ambiente Interno</th>
-              <th style="width: 50%;">Ambiente Externo</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <strong>{{ $doc['secoes']['analises']['swot']['forcas']['titulo'] }}</strong>
-                <ul class="lista">
-                  @forelse($doc['secoes']['analises']['swot']['forcas']['itens'] as $item)
-                    <li>{{ $item }}</li>
-                  @empty
-                    <li>Não informado.</li>
-                  @endforelse
-                </ul>
-              </td>
-              <td>
-                <strong>{{ $doc['secoes']['analises']['swot']['oportunidades']['titulo'] }}</strong>
-                <ul class="lista">
-                  @forelse($doc['secoes']['analises']['swot']['oportunidades']['itens'] as $item)
-                    <li>{{ $item }}</li>
-                  @empty
-                    <li>Não informado.</li>
-                  @endforelse
-                </ul>
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <strong>{{ $doc['secoes']['analises']['swot']['fraquezas']['titulo'] }}</strong>
-                <ul class="lista">
-                  @forelse($doc['secoes']['analises']['swot']['fraquezas']['itens'] as $item)
-                    <li>{{ $item }}</li>
-                  @empty
-                    <li>Não informado.</li>
-                  @endforelse
-                </ul>
-              </td>
-              <td>
-                <strong>{{ $doc['secoes']['analises']['swot']['ameacas']['titulo'] }}</strong>
-                <ul class="lista">
-                  @forelse($doc['secoes']['analises']['swot']['ameacas']['itens'] as $item)
-                    <li>{{ $item }}</li>
-                  @empty
-                    <li>Não informado.</li>
-                  @endforelse
-                </ul>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      @else
-        <p>Matriz SWOT / FOFA não registrada para este planejamento.</p>
-      @endif
-    @endif
-
-    @if($doc['opcoes']['incluir_pestal'])
-      <h2 class="subsecao">4.2 Diagnóstico Macroambiental (PESTAL)</h2>
-      @if($doc['secoes']['analises']['possui_pestal'])
-        <table class="dados">
-          <thead>
-            <tr>
-              <th style="width: 24%;">Dimensão</th>
-              <th>Análise Contextual</th>
-            </tr>
-          </thead>
-          <tbody>
-            @foreach($doc['secoes']['analises']['pestal'] as $dim)
-              <tr>
-                <td><strong>{{ $dim['titulo'] }}</strong></td>
-                <td>
-                  @if(!empty($dim['itens']))
-                    <ul class="lista">
-                      @foreach($dim['itens'] as $item)
+        @if(isset($subsByChave['swot']))
+          @php $subSwot = $subsByChave['swot']; $quadroNum++; @endphp
+          <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subSwot['id'] }}">{{ $subSwot['codigo'] }} {{ $subSwot['titulo'] }}</h2>
+          @php $primeiroBloco = false; @endphp
+          @if($doc['secoes']['analises']['possui_swot'])
+            <p class="abnt">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças) considerados na formulação estratégica deste ciclo.</p>
+            <div class="legenda-tabela">Quadro {{ $quadroNum }} – Matriz de Análise Ambiental (SWOT / FOFA)</div>
+            <table class="abnt-quadro">
+              <thead>
+                <tr>
+                  <th style="width: 50%;">Ambiente Interno</th>
+                  <th style="width: 50%;">Ambiente Externo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <strong>{{ $doc['secoes']['analises']['swot']['forcas']['titulo'] }}</strong>
+                    <ul class="lista-celula">
+                      @forelse($doc['secoes']['analises']['swot']['forcas']['itens'] as $item)
                         <li>{{ $item }}</li>
-                      @endforeach
+                      @empty
+                        <li>Não informado.</li>
+                      @endforelse
                     </ul>
-                  @else
-                    Não informado.
-                  @endif
-                </td>
-              </tr>
-            @endforeach
+                  </td>
+                  <td>
+                    <strong>{{ $doc['secoes']['analises']['swot']['oportunidades']['titulo'] }}</strong>
+                    <ul class="lista-celula">
+                      @forelse($doc['secoes']['analises']['swot']['oportunidades']['itens'] as $item)
+                        <li>{{ $item }}</li>
+                      @empty
+                        <li>Não informado.</li>
+                      @endforelse
+                    </ul>
+                  </td>
+                </tr>
+                <tr>
+                  <td>
+                    <strong>{{ $doc['secoes']['analises']['swot']['fraquezas']['titulo'] }}</strong>
+                    <ul class="lista-celula">
+                      @forelse($doc['secoes']['analises']['swot']['fraquezas']['itens'] as $item)
+                        <li>{{ $item }}</li>
+                      @empty
+                        <li>Não informado.</li>
+                      @endforelse
+                    </ul>
+                  </td>
+                  <td>
+                    <strong>{{ $doc['secoes']['analises']['swot']['ameacas']['titulo'] }}</strong>
+                    <ul class="lista-celula">
+                      @forelse($doc['secoes']['analises']['swot']['ameacas']['itens'] as $item)
+                        <li>{{ $item }}</li>
+                      @empty
+                        <li>Não informado.</li>
+                      @endforelse
+                    </ul>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="fonte-tabela">{{ $fonteRodape }}</div>
+          @else
+            <p class="abnt">Matriz SWOT / FOFA não registrada para este planejamento.</p>
+          @endif
+        @endif
+
+        @if(isset($subsByChave['pestal']))
+          @php $subPestal = $subsByChave['pestal']; $quadroNum++; @endphp
+          <div class="bloco-quadro-coeso">
+            <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subPestal['id'] }}">{{ $subPestal['codigo'] }} {{ $subPestal['titulo'] }}</h2>
+            @if($doc['secoes']['analises']['possui_pestal'])
+              <p class="abnt">O diagnóstico macroambiental (PESTAL) avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais.</p>
+              <div class="legenda-tabela">Quadro {{ $quadroNum }} – Diagnóstico Macroambiental (PESTAL)</div>
+              <table class="abnt-quadro">
+                <thead>
+                  <tr>
+                    <th style="width: 24%;">Dimensão</th>
+                    <th>Análise Contextual</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @foreach($doc['secoes']['analises']['pestal'] as $dim)
+                    <tr>
+                      <td><strong>{{ $dim['titulo'] }}</strong></td>
+                      <td>
+                        @if(!empty($dim['itens']))
+                          <ul class="lista-celula">
+                            @foreach($dim['itens'] as $item)
+                              <li>{{ $item }}</li>
+                            @endforeach
+                          </ul>
+                        @else
+                          Não informado.
+                        @endif
+                      </td>
+                    </tr>
+                  @endforeach
+                </tbody>
+              </table>
+              <div class="fonte-tabela">{{ $fonteRodape }}</div>
+            @else
+              <p class="abnt">Diagnóstico PESTAL não registrado para este planejamento.</p>
+            @endif
+          </div>
+        @endif
+
+      @elseif($cap['chave'] === 'arquitetura')
+        @php $subMapa = $subsByChave['mapa']; @endphp
+        <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subMapa['id'] }}">{{ $subMapa['codigo'] }} {{ $subMapa['titulo'] }}</h2>
+        <p class="abnt">A arquitetura estratégica organiza-se em {{ $doc['totais']['eixos'] }} eixos temáticos, compreendendo {{ $doc['totais']['objetivos'] }} objetivos estratégicos e {{ $doc['totais']['krs'] }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.</p>
+
+        @forelse($doc['secoes']['mapa_estrategico'] as $idxEixo => $eixo)
+          <div class="eixo-bloco-abnt">
+            <h3 class="abnt-sec3">{{ $subMapa['codigo'] }}.{{ $idxEixo + 1 }} {{ $eixo['nome'] }}</h3>
+            <p class="nota-padrao">Composição: {{ $eixo['qtd_objetivos'] }} objetivos estratégicos, {{ $eixo['qtd_krs'] }} resultados-chave (KRs) e {{ $eixo['qtd_entregas'] }} entregas vinculadas.</p>
+            <ul class="abnt-lista">
+              @foreach($eixo['objetivos'] as $obj)
+                <li>{{ $obj['nome'] }}</li>
+              @endforeach
+            </ul>
+          </div>
+        @empty
+          <p class="abnt">Nenhum eixo ou objetivo cadastrado neste planejamento.</p>
+        @endforelse
+
+        @if(isset($subsByChave['objetivos']))
+          @php $subObj = $subsByChave['objetivos']; @endphp
+          <h2 class="abnt-sec2" data-toc-id="{{ $subObj['id'] }}">{{ $subObj['codigo'] }} {{ $subObj['titulo'] }}</h2>
+          @forelse($doc['secoes']['plano_objetivos_metas'] as $eixo)
+            @php $tabelaNum++; @endphp
+            <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Objetivos Estratégicos e Metas (KRs): {{ $eixo['nome'] }}</div>
+            <table class="abnt-tabela">
+              <thead>
+                <tr>
+                  <th>Objetivo Estratégico / Meta (KR)</th>
+                  <th style="width: 14%;" class="num">Entregas</th>
+                  <th style="width: 14%;" class="num">Unidades</th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach($eixo['objetivos'] as $obj)
+                  <tr>
+                    <td>
+                      <strong>{{ $obj['nome'] }}</strong>
+                      @if(!empty($obj['fundamentacao']))
+                        <div class="detalhe-tabela">{{ $obj['fundamentacao'] }}</div>
+                      @endif
+                    </td>
+                    <td class="num"><strong>{{ $obj['qtd_entregas'] }}</strong></td>
+                    <td class="num">{{ $obj['qtd_unidades'] }}</td>
+                  </tr>
+                  @foreach($obj['krs'] as $kr)
+                    <tr>
+                      <td>
+                        <div class="kr-linha">Meta (KR): {{ $kr['nome'] }}</div>
+                        @if(!empty($kr['fundamentacao']))
+                          <div class="detalhe-tabela" style="padding-left: 5mm;">{{ $kr['fundamentacao'] }}</div>
+                        @endif
+                      </td>
+                      <td class="num">{{ $kr['qtd_entregas'] }}</td>
+                      <td class="num">{{ $kr['qtd_unidades'] }}</td>
+                    </tr>
+                  @endforeach
+                @endforeach
+              </tbody>
+            </table>
+            <div class="fonte-tabela">{{ $fonteRodape }}</div>
+          @empty
+            <p class="abnt">Sem objetivos e metas registrados.</p>
+          @endforelse
+        @endif
+
+      @elseif($cap['chave'] === 'desdobramento')
+        @php $primeiroBloco = true; @endphp
+
+        @if(isset($subsByChave['planos']))
+          @php
+            $subPlanos = $subsByChave['planos'];
+            $resPlanos = $doc['secoes']['sintese_planos_acao']['resumo'];
+            $primeiroBloco = false;
+            $tabelaNum++;
+          @endphp
+          <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subPlanos['id'] }}">{{ $subPlanos['codigo'] }} {{ $subPlanos['titulo'] }}</h2>
+          <p class="abnt">O desdobramento tático-operacional do ciclo contempla {{ $resPlanos['total_planos'] }} planos de ação setoriais distribuídos em {{ $resPlanos['total_unidades'] }} unidades administrativas e finalísticas, totalizando {{ $resPlanos['total_entregas'] }} entregas vinculadas às metas estratégicas institucionais.</p>
+
+          @if(!empty($doc['secoes']['sintese_planos_acao']['planos']))
+            <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Síntese dos Planos de Ação Setoriais por Unidade</div>
+            <table class="abnt-tabela">
+              <thead>
+                <tr>
+                  <th style="width: 12%;">Unidade</th>
+                  <th>Plano de Ação Setorial</th>
+                  <th style="width: 24%;">Gestor Responsável</th>
+                  <th style="width: 18%;">Vigência</th>
+                  <th style="width: 10%;" class="num">Entregas</th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach($doc['secoes']['sintese_planos_acao']['planos'] as $pl)
+                  <tr>
+                    <td><strong>{{ $pl['unidade_sigla'] }}</strong></td>
+                    <td>{{ $pl['nome'] }}</td>
+                    <td>{{ $pl['gestor'] }}</td>
+                    <td style="white-space: nowrap;">{{ $pl['data_inicio'] }} a {{ $pl['data_fim'] }}</td>
+                    <td class="num">{{ $pl['qtd_entregas'] }}</td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+            <div class="fonte-tabela">{{ $fonteRodape }}</div>
+          @else
+            <p class="abnt">Nenhum plano de ação setorial vinculado a este planejamento até o momento.</p>
+          @endif
+        @endif
+
+        @if(isset($subsByChave['projetos']))
+          @php
+            $subProj = $subsByChave['projetos'];
+            $resProj = $doc['secoes']['projetos_estruturantes']['resumo'];
+            $quadroNum++;
+          @endphp
+          <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subProj['id'] }}">{{ $subProj['codigo'] }} {{ $subProj['titulo'] }}</h2>
+          <p class="abnt">Estão vinculados ao planejamento {{ $resProj['total_projetos'] }} projetos estruturantes e grupos transversais estratégicos, reunindo {{ $resProj['total_marcos'] }} marcos e entregáveis programados para execução coordenada entre unidades.</p>
+
+          @if(!empty($doc['secoes']['projetos_estruturantes']['projetos']))
+            <div class="legenda-tabela">Quadro {{ $quadroNum }} – Portfólio de Projetos Estruturantes e Grupos Transversais</div>
+            <table class="abnt-quadro">
+              <thead>
+                <tr>
+                  <th style="width: 11%;">Código</th>
+                  <th>Projeto / Objetivo</th>
+                  <th style="width: 24%;">Líder e Unidades Envolvidas</th>
+                  <th style="width: 22%;">KRs Vinculados / Horizonte</th>
+                </tr>
+              </thead>
+              <tbody>
+                @foreach($doc['secoes']['projetos_estruturantes']['projetos'] as $pr)
+                  <tr>
+                    <td><strong>{{ $pr['codigo'] }}</strong></td>
+                    <td>
+                      <strong>{{ $pr['titulo'] }}</strong>
+                      <div class="detalhe-tabela">{{ $pr['tipo'] }}</div>
+                      @if(!empty($pr['objetivo']))
+                        <div class="detalhe-tabela">{{ $pr['objetivo'] }}</div>
+                      @endif
+                    </td>
+                    <td>
+                      <strong>Líder:</strong> {{ $pr['lider'] }}
+                      <div class="detalhe-tabela"><strong>Participantes:</strong> {{ $pr['unidades_participantes'] }}</div>
+                    </td>
+                    <td>
+                      <div>{{ $pr['krs_vinculados'] }}</div>
+                      <div class="detalhe-tabela">{{ $pr['prazo'] }}</div>
+                    </td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+            <div class="fonte-tabela">{{ $fonteRodape }}</div>
+          @else
+            <p class="abnt">Nenhum projeto estruturante vinculado a este planejamento.</p>
+          @endif
+        @endif
+
+      @elseif($cap['chave'] === 'riscos')
+        @php
+          $subPan = $subsByChave['riscos_panorama'];
+          $subMat = $subsByChave['riscos_matriz'];
+          $riscosSec = $doc['secoes']['riscos_estrategicos'];
+          $resRisco = $riscosSec['resumo'];
+          $mitStr = $resRisco['mitigacao_media_pct'] !== null
+            ? number_format((float) $resRisco['mitigacao_media_pct'], 1, ',', '.') . '%'
+            : 'Sem ações vinculadas';
+          $tabelaNum++;
+        @endphp
+
+        <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subPan['id'] }}">{{ $subPan['codigo'] }} {{ $subPan['titulo'] }}</h2>
+        <p class="abnt">A matriz institucional de riscos acompanha {{ $resRisco['total_riscos'] }} riscos estratégicos ativos vinculados ao ciclo, dos quais {{ $resRisco['criticos_altos'] }} apresentam severidade crítica ou alta e {{ $resRisco['atuacao_maxima'] }} demandam atuação máxima de governança.</p>
+
+        <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Indicadores Consolidados da Gestão de Riscos Estratégicos</div>
+        <table class="abnt-tabela">
+          <thead>
+            <tr>
+              <th>Indicador</th>
+              <th style="width: 30%;" class="num">Valor Apurado</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Riscos estratégicos ativos monitorados</td>
+              <td class="num">{{ $resRisco['total_riscos'] }}</td>
+            </tr>
+            <tr>
+              <td>Riscos classificados em nível crítico ou alto</td>
+              <td class="num">{{ $resRisco['criticos_altos'] }}</td>
+            </tr>
+            <tr>
+              <td>Riscos em atuação máxima de governança</td>
+              <td class="num">{{ $resRisco['atuacao_maxima'] }}</td>
+            </tr>
+            <tr>
+              <td>Mitigação média real apurada</td>
+              <td class="num">{{ $mitStr }}</td>
+            </tr>
+            <tr>
+              <td>Contingências em alerta ou acionadas</td>
+              <td class="num">{{ $resRisco['contingencias_alerta'] }}</td>
+            </tr>
           </tbody>
         </table>
-      @else
-        <p>Diagnóstico PESTAL não registrado para este planejamento.</p>
-      @endif
-    @endif
-  @endif
+        <div class="fonte-tabela">{{ $fonteRodape }}</div>
 
-  <h1 class="secao">5. Mapa Estratégico</h1>
-  @forelse($doc['secoes']['mapa_estrategico'] as $eixo)
-    <div class="eixo-bloco">
-      <div class="eixo-titulo" style="border-left: 4px solid {{ $eixo['cor'] }};">
-        {{ $eixo['nome'] }}
-        <span style="font-weight: normal; color: #64748b; font-size: 8.5pt;">
-          ({{ $eixo['qtd_objetivos'] }} objetivos · {{ $eixo['qtd_krs'] }} KRs · {{ $eixo['qtd_entregas'] }} entregas vinculadas)
-        </span>
-      </div>
-      <ul class="lista">
-        @foreach($eixo['objetivos'] as $obj)
-          <li>{{ $obj['nome'] }}</li>
-        @endforeach
-      </ul>
-    </div>
-  @empty
-    <p>Nenhum eixo ou objetivo cadastrado neste planejamento.</p>
-  @endforelse
-
-  @if($doc['opcoes']['incluir_objetivos_metas'])
-    <h1 class="secao">6. Plano de Objetivos e Metas</h1>
-    @forelse($doc['secoes']['plano_objetivos_metas'] as $eixo)
-      <h2 class="subsecao" style="border-left: 3px solid {{ $eixo['cor'] }}; padding-left: 6px; color: #0f172a;">
-        {{ $eixo['nome'] }}
-      </h2>
-      <table class="dados">
-        <thead>
-          <tr>
-            <th>Objetivo Estratégico / Meta (KR)</th>
-            <th style="width: 14%;" class="num">Entregas</th>
-            <th style="width: 14%;" class="num">Unidades</th>
-          </tr>
-        </thead>
-        <tbody>
-          @foreach($eixo['objetivos'] as $obj)
-            <tr>
-              <td>
-                <strong>{{ $obj['nome'] }}</strong>
-                @if(!empty($obj['fundamentacao']))
-                  <div class="fundamentacao">{{ $obj['fundamentacao'] }}</div>
-                @endif
-              </td>
-              <td class="num"><strong>{{ $obj['qtd_entregas'] }}</strong></td>
-              <td class="num">{{ $obj['qtd_unidades'] }}</td>
-            </tr>
-            @foreach($obj['krs'] as $kr)
+        <h2 class="abnt-sec2" data-toc-id="{{ $subMat['id'] }}">{{ $subMat['codigo'] }} {{ $subMat['titulo'] }}</h2>
+        @if(!empty($riscosSec['riscos']))
+          @php $quadroNum++; @endphp
+          <div class="legenda-tabela">Quadro {{ $quadroNum }} – Matriz de Riscos Estratégicos, Classificação e Mitigação</div>
+          <table class="abnt-quadro">
+            <thead>
               <tr>
-                <td>
-                  <div class="kr-item">{{ $kr['nome'] }}</div>
-                  @if(!empty($kr['fundamentacao']))
-                    <div class="fundamentacao" style="margin-left: 12px;">{{ $kr['fundamentacao'] }}</div>
-                  @endif
-                </td>
-                <td class="num">{{ $kr['qtd_entregas'] }}</td>
-                <td class="num">{{ $kr['qtd_unidades'] }}</td>
+                <th style="width: 10%;">Código</th>
+                <th>Risco / Evento e KRs Expostos</th>
+                <th style="width: 19%;">Classificação</th>
+                <th style="width: 15%;">Responsáveis / Status</th>
+                <th style="width: 13%;" class="num">Mitigação</th>
               </tr>
-            @endforeach
-          @endforeach
-        </tbody>
-      </table>
-    @empty
-      <p>Sem objetivos e metas registrados.</p>
-    @endforelse
-  @endif
-
-  @if($doc['opcoes']['incluir_planos_acao'])
-    <h1 class="secao">7. Síntese dos Planos de Ação Setoriais</h1>
-    <table class="ficha" style="margin-bottom: 10px;">
-      <tr>
-        <th>Total de Planos Setoriais</th>
-        <td>{{ $doc['secoes']['sintese_planos_acao']['resumo']['total_planos'] }} planos em {{ $doc['secoes']['sintese_planos_acao']['resumo']['total_unidades'] }} unidades</td>
-      </tr>
-      <tr>
-        <th>Total de Entregas</th>
-        <td>{{ $doc['secoes']['sintese_planos_acao']['resumo']['total_entregas'] }} entregas registradas nos planos setoriais</td>
-      </tr>
-    </table>
-
-    @if(!empty($doc['secoes']['sintese_planos_acao']['planos']))
-      <table class="dados">
-        <thead>
-          <tr>
-            <th style="width: 12%;">Unidade</th>
-            <th>Plano de Ação Setorial</th>
-            <th style="width: 22%;">Gestor</th>
-            <th style="width: 18%;">Vigência</th>
-            <th style="width: 10%;" class="num">Entregas</th>
-          </tr>
-        </thead>
-        <tbody>
-          @foreach($doc['secoes']['sintese_planos_acao']['planos'] as $pl)
-            <tr>
-              <td><strong>{{ $pl['unidade_sigla'] }}</strong></td>
-              <td>{{ $pl['nome'] }}</td>
-              <td>{{ $pl['gestor'] }}</td>
-              <td>{{ $pl['data_inicio'] }} a {{ $pl['data_fim'] }}</td>
-              <td class="num">{{ $pl['qtd_entregas'] }}</td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    @else
-      <p>Nenhum plano de ação setorial vinculado a este planejamento até o momento.</p>
-    @endif
-  @endif
-
-  @if($doc['opcoes']['incluir_projetos_estruturantes'])
-    <h1 class="secao">8. Projetos Estruturantes e Grupos Transversais</h1>
-    <table class="ficha" style="margin-bottom: 10px;">
-      <tr>
-        <th>Projetos e Grupos</th>
-        <td>{{ $doc['secoes']['projetos_estruturantes']['resumo']['total_projetos'] }} iniciativas vinculadas ao ciclo</td>
-      </tr>
-      <tr>
-        <th>Marcos / Entregáveis Mapeados</th>
-        <td>{{ $doc['secoes']['projetos_estruturantes']['resumo']['total_marcos'] }} entregas programadas</td>
-      </tr>
-    </table>
-
-    @if(!empty($doc['secoes']['projetos_estruturantes']['projetos']))
-      <table class="dados">
-        <thead>
-          <tr>
-            <th style="width: 10%;">Código</th>
-            <th>Projeto / Objetivo</th>
-            <th style="width: 24%;">Líder e Unidades Envolvidas</th>
-            <th style="width: 22%;">KRs Vinculados / Horizonte</th>
-          </tr>
-        </thead>
-        <tbody>
-          @foreach($doc['secoes']['projetos_estruturantes']['projetos'] as $pr)
-            <tr>
-              <td><strong>{{ $pr['codigo'] }}</strong></td>
-              <td>
-                <strong>{{ $pr['titulo'] }}</strong>
-                <div class="fundamentacao">{{ $pr['tipo'] }}</div>
-                @if(!empty($pr['objetivo']))
-                  <div class="fundamentacao">{{ $pr['objetivo'] }}</div>
-                @endif
-              </td>
-              <td>
-                <strong>Líder:</strong> {{ $pr['lider'] }}
-                <div class="fundamentacao"><strong>Participantes:</strong> {{ $pr['unidades_participantes'] }}</div>
-              </td>
-              <td>
-                <div>{{ $pr['krs_vinculados'] }}</div>
-                <div class="fundamentacao">{{ $pr['prazo'] }}</div>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    @else
-      <p>Nenhum projeto estruturante vinculado a este planejamento.</p>
-    @endif
-  @endif
-
-  @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
-    <h1 class="secao">9. Matriz e Gestão de Riscos Estratégicos</h1>
-    @php($riscosSec = $doc['secoes']['riscos_estrategicos'])
-    <table class="ficha" style="margin-bottom: 10px;">
-      <tr>
-        <th>Riscos Mapeados</th>
-        <td>{{ $riscosSec['resumo']['total_riscos'] }} risco(s) ativo(s) ({{ $riscosSec['resumo']['criticos_altos'] }} críticos ou altos · {{ $riscosSec['resumo']['atuacao_maxima'] }} em atuação máxima)</td>
-      </tr>
-      <tr>
-        <th>Mitigação / Contingências</th>
-        <td>
-          Mitigação média real: {{ $riscosSec['resumo']['mitigacao_media_pct'] !== null ? number_format((float) $riscosSec['resumo']['mitigacao_media_pct'], 1, ',', '.') . '%' : 'Sem ações vinculadas' }}
-          · Contingências em alerta/acionadas: {{ $riscosSec['resumo']['contingencias_alerta'] }}
-        </td>
-      </tr>
-    </table>
-
-    @if(!empty($riscosSec['riscos']))
-      <table class="dados">
-        <thead>
-          <tr>
-            <th style="width: 9%;">Código</th>
-            <th>Risco / Evento e KRs Expostos</th>
-            <th style="width: 18%;">Classificação</th>
-            <th style="width: 14%;">Responsáveis</th>
-            <th style="width: 14%;" class="num">Mitigação</th>
-          </tr>
-        </thead>
-        <tbody>
-          @foreach($riscosSec['riscos'] as $rk)
-            <tr>
-              <td><strong>{{ $rk['codigo'] }}</strong></td>
-              <td>
-                <strong>{{ $rk['titulo'] }}</strong>
-                <div class="fundamentacao">{{ $rk['descricao_evento'] }}</div>
-                @if($rk['krs_vinculados'] !== '—')
-                  <div class="fundamentacao"><strong>KRs/Objetivos:</strong> {{ $rk['krs_vinculados'] }}</div>
-                @endif
-              </td>
-              <td>
-                <div><strong>{{ $rk['nivel_inerente'] }}</strong> (Res.: {{ $rk['nivel_residual'] }})</div>
-                <div class="fundamentacao">Rel.: {{ $rk['relevancia'] }} · At.: {{ $rk['atuacao'] }}</div>
-              </td>
-              <td>
-                <div>{{ $rk['responsaveis'] }}</div>
-                <div class="fundamentacao">{{ $rk['status'] }}</div>
-              </td>
-              <td class="num">
-                {{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%' : '—' }}
-                <div class="fundamentacao">{{ $rk['qtd_acoes'] }} ação(ões)</div>
-              </td>
-            </tr>
-          @endforeach
-        </tbody>
-      </table>
-    @else
-      <p>Nenhum risco estratégico mapeado para este ciclo.</p>
-    @endif
-  @endif
+            </thead>
+            <tbody>
+              @foreach($riscosSec['riscos'] as $rk)
+                <tr>
+                  <td><strong>{{ $rk['codigo'] }}</strong></td>
+                  <td>
+                    <strong>{{ $rk['titulo'] }}</strong>
+                    <div class="detalhe-tabela">{{ $rk['descricao_evento'] }}</div>
+                    @if($rk['krs_vinculados'] !== '—')
+                      <div class="detalhe-tabela"><strong>KRs/Objetivos:</strong> {{ $rk['krs_vinculados'] }}</div>
+                    @endif
+                  </td>
+                  <td>
+                    <div><strong>{{ $rk['nivel_inerente'] }}</strong> (Res.: {{ $rk['nivel_residual'] }})</div>
+                    <div class="detalhe-tabela">Rel.: {{ $rk['relevancia'] }} · At.: {{ $rk['atuacao'] }}</div>
+                  </td>
+                  <td>
+                    <div>{{ $rk['responsaveis'] }}</div>
+                    <div class="detalhe-tabela">{{ $rk['status'] }}</div>
+                  </td>
+                  <td class="num">
+                    {{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%' : '—' }}
+                    <div class="detalhe-tabela">{{ $rk['qtd_acoes'] }} ação(ões)</div>
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+          <div class="fonte-tabela">{{ $fonteRodape }}</div>
+        @else
+          <p class="abnt">Nenhum risco estratégico mapeado para este ciclo.</p>
+        @endif
+      @endif
+    </div>
+  @endforeach
 </body>
 </html>
