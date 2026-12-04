@@ -92,7 +92,7 @@ export class BlacklistServidorListComponent extends PageListBase<SiapeBlacklistS
   }
 
   protected statusTitleHint = () : string => {
-    return "O respectivo CPF não retornado pelo SIAPE deve passar por um processamento diário no PGD Petrvs e ser marcado como inativo";
+    return "O respectivo CPF não retornado pelo SIAPE deve passar por um processamento diário no SIGMA e ser marcado como inativo";
   }
 
   protected topAlertMessages = () : string[] => {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Petrvs</title>
+    <title>SIGMA</title>
     <script type="text/javascript">
         function loginFinished() {
             const winRef = window.opener;

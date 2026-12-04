@@ -65,7 +65,7 @@ class DocumentoPlanejamentoDocxExporter
         $orgaoComSigla = $orgaoUpper . (!empty($plano['entidade_sigla']) ? " ({$plano['entidade_sigla']})" : '');
         $localUpper = mb_strtoupper((string) ($plano['local_emissao'] ?? 'BRASIL'), 'UTF-8');
         $anoEmissao = (string) ($plano['ano_emissao'] ?? date('Y'));
-        $fonteRodape = 'Fonte: ' . ($plano['entidade_sigla'] ?: $plano['entidade_nome']) . " / Sistema Petrvs ({$anoEmissao}).";
+        $fonteRodape = 'Fonte: ' . ($plano['entidade_sigla'] ?: $plano['entidade_nome']) . " / SIGMA ({$anoEmissao}).";
 
         $body = '';
 
@@ -435,26 +435,34 @@ class DocumentoPlanejamentoDocxExporter
 
     private function buildCapituloContextualizacao(array $subs, array $secoes): string
     {
-        $subIntro = $subs['introducao'];
-        $subHist = $subs['historico'];
+        $xml = '';
+        $editorialDefs = [
+            [
+                'chave' => 'introducao',
+                'primeira' => true,
+                'nota' => 'Texto institucional padrão aplicado (plano sem texto específico cadastrado).',
+            ],
+            [
+                'chave' => 'historico',
+                'primeira' => false,
+                'nota' => 'Texto institucional padrão aplicado (plano sem histórico específico cadastrado).',
+            ],
+            [
+                'chave' => 'infraestrutura',
+                'primeira' => false,
+                'nota' => 'Texto institucional padrão aplicado (plano sem infraestrutura física específica cadastrada).',
+            ],
+        ];
+
+        foreach ($editorialDefs as $def) {
+            $sub = $subs[$def['chave']] ?? null;
+            $sec = $secoes[$def['chave']] ?? null;
+            if ($sub && is_array($sec)) {
+                $xml .= $this->renderEditorialSection($sub, $sec, $def['nota'], $def['primeira']);
+            }
+        }
+
         $subRef = $subs['referencial'];
-
-        $xml = $this->heading2("{$subIntro['codigo']} {$subIntro['titulo']}", true);
-        if ($secoes['introducao']['origem'] === 'default') {
-            $xml .= $this->noteParagraph('Texto institucional padrão aplicado (plano sem texto específico cadastrado).');
-        }
-        foreach ($secoes['introducao']['paragrafos'] as $p) {
-            $xml .= $this->bodyParagraph($p);
-        }
-
-        $xml .= $this->heading2("{$subHist['codigo']} {$subHist['titulo']}");
-        if ($secoes['historico']['origem'] === 'default') {
-            $xml .= $this->noteParagraph('Texto institucional padrão aplicado (plano sem histórico específico cadastrado).');
-        }
-        foreach ($secoes['historico']['paragrafos'] as $p) {
-            $xml .= $this->bodyParagraph($p);
-        }
-
         $xml .= $this->heading2("{$subRef['codigo']} {$subRef['titulo']}");
         $xml .= $this->heading3("{$subRef['codigo']}.1 Missão");
         $xml .= $this->bodyParagraph($secoes['referencial']['missao'] ?: 'Não informada.');
@@ -467,6 +475,34 @@ class DocumentoPlanejamentoDocxExporter
 
         $xml .= $this->heading3("{$subRef['codigo']}.4 Resultados Institucionais");
         $xml .= $this->renderBulletList($secoes['referencial']['resultados_institucionais'], 'Não informados.');
+
+        return $xml;
+    }
+
+    private function renderEditorialSection(array $sub, array $secao, string $defaultNote, bool $primeira = false): string
+    {
+        $xml = $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeira);
+        if (($secao['origem'] ?? '') === 'default') {
+            $xml .= $this->noteParagraph($defaultNote);
+        }
+
+        $blocos = $secao['blocos'] ?? null;
+        if (is_array($blocos) && !empty($blocos)) {
+            foreach ($blocos as $bloco) {
+                if (($bloco['tipo'] ?? '') === 'lista') {
+                    $xml .= $this->renderBulletList($bloco['itens'] ?? [], '');
+                } else {
+                    $texto = trim((string) ($bloco['texto'] ?? ''));
+                    if ($texto !== '') {
+                        $xml .= $this->bodyParagraph($texto);
+                    }
+                }
+            }
+        } else {
+            foreach ($secao['paragrafos'] ?? [] as $p) {
+                $xml .= $this->bodyParagraph($p);
+            }
+        }
 
         return $xml;
     }

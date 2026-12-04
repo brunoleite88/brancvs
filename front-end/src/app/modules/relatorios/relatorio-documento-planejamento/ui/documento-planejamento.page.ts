@@ -9,6 +9,7 @@ import { MessageService } from 'src/app/v2/services/message.service';
 import {
   AnaliseBlocoItem,
   DocumentoCapituloMeta,
+  DocumentoEditorialTexto,
   DocumentoOrientacao,
   DocumentoPlanejamentoParams,
   DocumentoPlanejamentoPayload,
@@ -74,6 +75,42 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
     return mapa;
   });
 
+  readonly secoesContextoEditorial = computed<
+    Array<{ sub: DocumentoSubsecaoMeta; texto: DocumentoEditorialTexto; notaPadrao: string; primeira: boolean }>
+  >(() => {
+    const doc = this.documento();
+    const subs = this.subsecoesPorChave();
+    if (!doc) return [];
+
+    const defs: Array<{ chave: 'introducao' | 'historico' | 'infraestrutura'; notaPadrao: string; primeira: boolean }> = [
+      {
+        chave: 'introducao',
+        notaPadrao: 'Texto institucional padrão aplicado (este plano ainda não possui texto específico cadastrado na aba Documento Institucional).',
+        primeira: true,
+      },
+      {
+        chave: 'historico',
+        notaPadrao: 'Texto institucional padrão aplicado (este plano ainda não possui histórico específico cadastrado na aba Documento Institucional).',
+        primeira: false,
+      },
+      {
+        chave: 'infraestrutura',
+        notaPadrao: 'Texto institucional padrão aplicado (este plano ainda não possui infraestrutura física cadastrada na aba Documento Institucional).',
+        primeira: false,
+      },
+    ];
+
+    const lista: Array<{ sub: DocumentoSubsecaoMeta; texto: DocumentoEditorialTexto; notaPadrao: string; primeira: boolean }> = [];
+    for (const def of defs) {
+      const sub = subs[def.chave];
+      const texto = doc.secoes[def.chave];
+      if (sub && texto) {
+        lista.push({ sub, texto, notaPadrao: def.notaPadrao, primeira: def.primeira });
+      }
+    }
+    return lista;
+  });
+
   readonly numeracaoQuadrosTabelas = computed<{ quadros: Record<string, number>; tabelasInicioObjetivos: number; tabelaPlanos: number; tabelaRiscos: number }>(() => {
     const doc = this.documento();
     const quadros: Record<string, number> = {};
@@ -123,7 +160,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
     if (!plano) return '';
     const orgao = plano.entidade_sigla || plano.entidade_nome;
     const ano = plano.ano_emissao || new Date().getFullYear().toString();
-    return `Fonte: ${orgao} / Sistema Petrvs (${ano}).`;
+    return `Fonte: ${orgao} / SIGMA (${ano}).`;
   }
 
   ngOnInit(): void {

@@ -119,7 +119,7 @@ class RelatorioPlanoTrabalhoExport implements FromCollection, WithMapping, WithH
         return [
             'creator'        => 'MGI',
             'title'          => 'Relatório de Planos de Trabalho',
-            'description'    => 'Relatório de Planos de Trabalho do PGD Petrvs',
+            'description'    => 'Relatório de Planos de Trabalho do SIGMA',
             'subject'        => 'Planos de Trabalho',
             'keywords'       => 'pgd,plano de trabalho',
             'company'        => 'Governo Federal',

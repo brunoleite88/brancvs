@@ -84,7 +84,7 @@ class RelatorioLacunaPlanoTrabalhoExport implements FromCollection, WithMapping,
         return [
             'creator' => 'MGI',
             'title' => 'Relatório de Lacunas de Planos de Trabalho',
-            'description' => 'Relatório de Lacunas de Planos de Trabalho do PGD Petrvs',
+            'description' => 'Relatório de Lacunas de Planos de Trabalho do SIGMA',
             'subject' => 'Lacunas de Planos de Trabalho',
             'keywords' => 'pgd,lacunas,plano-trabalho',
             'company' => 'MGI',

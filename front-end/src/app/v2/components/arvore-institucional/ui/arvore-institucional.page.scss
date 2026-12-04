@@ -125,7 +125,7 @@
     margin: 2px 0 0;
     font-size: 8px;
     font-weight: 700;
-    color: #1351b4;
+    color: var(--sigma-accent-blue, #1D4ED8);
     line-height: 1.2;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -140,9 +140,9 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.02em;
-    color: #1351b4;
-    background: #edf5ff;
-    border: 1px solid #c5d4eb;
+    color: var(--sigma-accent-blue, #1D4ED8);
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
     border-radius: 4px;
     padding: 1px 5px;
   }

@@ -112,7 +112,7 @@ class RelatorioPlanoEntregaExport implements FromCollection, WithMapping, WithHe
         return [
             'creator'        => 'MGI',
             'title'          => 'Relatório de Planos de Entrega',
-            'description'    => 'Relatório de Planos de Entrega do PGD Petrvs',
+            'description'    => 'Relatório de Planos de Entrega do SIGMA',
             'subject'        => 'Planos de Entrega',
             'keywords'       => 'pgd,plano de entrega',
             'company'        => 'MGI',

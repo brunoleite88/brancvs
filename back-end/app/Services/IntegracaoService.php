@@ -602,14 +602,14 @@ class IntegracaoService extends ServiceBase
           ? self::RESULTADO_ETAPA_SUCESSO
           : ($unidadesAtualizadas > 0 ? self::RESULTADO_UNIDADES_PARCIAL : self::RESULTADO_UNIDADES_ERRO_PREFIXO . $falhasUnidades[0]);
         $this->result['unidades']['Falhas'] = $falhasUnidades;
-        array_push($this->result['unidades']['Observações'], 'Na tabela Unidades do Petrvs constam agora ' . DB::table('unidades')->count() . ' unidades!');
+        array_push($this->result['unidades']['Observações'], 'Na tabela Unidades do SIGMA constam agora ' . DB::table('unidades')->count() . ' unidades!');
         $this->result['unidades']['Observações'] = [...$this->result['unidades']['Observações'], ...array_filter([
-          count($this->unidadesInseridas) . (count($this->unidadesInseridas) == 1 ? ' unidade nova informada pelo SIAPE foi inserida no Petrvs!' : ' unidades novas informadas pelo SIAPE foram inseridas no Petrvs!'),
+          count($this->unidadesInseridas) . (count($this->unidadesInseridas) == 1 ? ' unidade nova informada pelo SIAPE foi inserida no SIGMA!' : ' unidades novas informadas pelo SIAPE foram inseridas no SIGMA!'),
           count($this->paisAlterados) . (count($this->paisAlterados) == 1 ? ' unidade sofreu alteração na hierarquia e possivelmente em outros dados e foi atualizada!' : ' unidades sofreram alteração na hierarquia e possivelmente em outros dados e foram atualizadas!'),
           $this->filhasAlteradas . ($this->filhasAlteradas == 1 ? ' unidade filha teve seu path alterado porque sua Unidade-pai mudou sua posição hierárquica!' : ' unidades filhas tiveram seus paths alterados porque sua Unidade-pai mudou sua posição hierárquica!'),
           count($this->unidadesAlteradas) . (count($this->unidadesAlteradas) == 1 ? ' unidade manteve sua hierarquia mas sofreu alteração em outros dados e foi atualizada!' : ' unidades mantiveram sua hierarquia mas sofreram alteração em outros dados e foram atualizadas!'),
-          $this->inativadas . ($this->inativadas == 1 ? ' unidade do Petrvs foi INATIVADA porque não existe ou já está inativa no SIAPE!' : ' unidades do Petrvs foram INATIVADAS porque não existem ou já estão inativas no SIAPE!'),
-          $this->ativadas . ($this->ativadas == 1 ? ' unidade foi ATIVADA no Petrvs porque constava como inativa mas ainda está ativa no SIAPE!' : ' unidades foram ATIVADAS no Petrvs porque constavam como inativas mas ainda estão ativas no SIAPE!')
+          $this->inativadas . ($this->inativadas == 1 ? ' unidade do SIGMA foi INATIVADA porque não existe ou já está inativa no SIAPE!' : ' unidades do SIGMA foram INATIVADAS porque não existem ou já estão inativas no SIAPE!'),
+          $this->ativadas . ($this->ativadas == 1 ? ' unidade foi ATIVADA no SIGMA porque constava como inativa mas ainda está ativa no SIAPE!' : ' unidades foram ATIVADAS no SIGMA porque constavam como inativas mas ainda estão ativas no SIAPE!')
         ], fn($o) => intval(substr($o, 0, strpos($o, 'unidade') - 1)) > 0)];
         // Unidades que foram removidas em integracao_unidades vão permanecer no sistema por questões de integridade.
       } catch (Throwable $e) {

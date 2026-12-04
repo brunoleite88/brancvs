@@ -151,7 +151,7 @@ class RelatorioEntregaExport implements FromCollection, WithMapping, WithHeading
         return [
             'creator' => 'MGI',
             'title' => 'Relatório de Entregas',
-            'description' => 'Relatório de Entregas do PGD Petrvs',
+            'description' => 'Relatório de Entregas do SIGMA',
             'subject' => 'Entregas',
             'keywords' => 'pgd,entregas',
             'company' => 'MGI',

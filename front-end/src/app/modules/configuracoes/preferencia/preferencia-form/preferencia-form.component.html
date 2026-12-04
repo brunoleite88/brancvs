@@ -3,7 +3,7 @@
         <tab key="USUARIO" [label]="lex.translate('Usuário')">
             <preferencia-form-usuario #usuario panel [usuarioId]="auth.usuario!.id"></preferencia-form-usuario>
         </tab>
-        <tab key="PETRVS" label="Petrvs">
+        <tab key="PETRVS" label="SIGMA">
             <preferencia-form-petrvs #petrvs panel></preferencia-form-petrvs>
         </tab>
         <tab *ngIf="auth.entidade" key="ENTIDADE" [label]="lex.translate('Entidade')">

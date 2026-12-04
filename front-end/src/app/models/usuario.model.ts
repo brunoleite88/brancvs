@@ -92,7 +92,7 @@ export class UsuarioConfig {
     menu_contexto: string = "EXECUCAO";
     ocultar_menu_sei: boolean = true;
     ocultar_container_petrvs: boolean = false;
-    theme: string = 'light';
+    theme: string = 'blue';
     unidade_id: string | undefined;
 }
 

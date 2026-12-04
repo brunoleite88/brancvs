@@ -53,7 +53,7 @@ export class AppComponent implements IAppComponent {
 
   public static instance: AppComponent;
 
-  public title: string = 'petrvs';
+  public title: string = 'SIGMA';
   public error: string = '';
   public unidadeHora: string = "";
 

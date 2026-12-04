@@ -78,7 +78,7 @@ class TenantListenerBase
             /* Notifications */
             'notification_petrvs' => $tenant->notification_petrvs ?? true,
             'notification_mail' => $tenant->notification_mail ?? false,
-            'notification_mail_signature' => $tenant->notification_mail_signature ?? "<b>Petrvs</b>",
+            'notification_mail_signature' => $tenant->notification_mail_signature ?? "<b>SIGMA</b>",
             'notification_mail_host' => $tenant->notification_mail_host ?? "",
             'notification_mail_port' => $tenant->notification_mail_port ?? 465,
             'notification_mail_username' => $tenant->notification_mail_username ?? "",

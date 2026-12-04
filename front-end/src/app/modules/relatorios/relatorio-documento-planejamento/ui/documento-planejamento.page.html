@@ -23,7 +23,7 @@
           class="btn btn-sm btn-outline-secondary"
           (click)="editarTextosPlanejamento()"
           [disabled]="carregandoDocumento()"
-          title="Editar Introdução, Histórico e demais dados no Planejamento"
+          title="Editar Introdução, Histórico, Infraestrutura Física e demais dados no Planejamento"
         >
           <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar Planejamento
         </button>
@@ -295,27 +295,29 @@
         <!-- Corpo Textual ABNT do Capítulo -->
         <section class="abnt-folha abnt-capitulo-corpo">
           @if (cap.chave === 'contextualizacao') {
-            @let subIntro = subsMap['introducao'];
-            @let subHist = subsMap['historico'];
             @let subRef = subsMap['referencial'];
 
-            @if (subIntro) {
-              <h3 [id]="subIntro.id" class="abnt-sec2 mt-0">{{ subIntro.codigo }} {{ subIntro.titulo }}</h3>
-              @if (doc.secoes.introducao.origem === 'default') {
-                <p class="abnt-nota">Texto institucional padrão aplicado (este plano ainda não possui texto específico cadastrado na aba Documento Institucional).</p>
+            @for (ed of secoesContextoEditorial(); track ed.sub.id) {
+              <h3 [id]="ed.sub.id" class="abnt-sec2" [class.mt-0]="ed.primeira">{{ ed.sub.codigo }} {{ ed.sub.titulo }}</h3>
+              @if (ed.texto.origem === 'default') {
+                <p class="abnt-nota">{{ ed.notaPadrao }}</p>
               }
-              @for (p of doc.secoes.introducao.paragrafos; track $index) {
-                <p class="abnt-texto">{{ p }}</p>
-              }
-            }
-
-            @if (subHist) {
-              <h3 [id]="subHist.id" class="abnt-sec2">{{ subHist.codigo }} {{ subHist.titulo }}</h3>
-              @if (doc.secoes.historico.origem === 'default') {
-                <p class="abnt-nota">Texto institucional padrão aplicado (este plano ainda não possui histórico específico cadastrado na aba Documento Institucional).</p>
-              }
-              @for (p of doc.secoes.historico.paragrafos; track $index) {
-                <p class="abnt-texto">{{ p }}</p>
+              @if (ed.texto.blocos && ed.texto.blocos.length > 0) {
+                @for (bloco of ed.texto.blocos; track $index) {
+                  @if (bloco.tipo === 'lista') {
+                    <ul class="abnt-lista">
+                      @for (item of bloco.itens ?? []; track $index) {
+                        <li>{{ item }}</li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="abnt-texto">{{ bloco.texto }}</p>
+                  }
+                }
+              } @else {
+                @for (p of ed.texto.paragrafos; track $index) {
+                  <p class="abnt-texto">{{ p }}</p>
+                }
               }
             }
 

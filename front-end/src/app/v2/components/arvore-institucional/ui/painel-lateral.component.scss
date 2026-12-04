@@ -22,7 +22,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.03em;
-    color: #1351b4;
+    color: var(--sigma-accent-blue, #1D4ED8);
     margin-bottom: 0.5rem;
   }
 
@@ -57,7 +57,7 @@
   }
 
   &__info {
-    color: #1351b4;
+    color: var(--sigma-accent-blue, #1D4ED8);
     cursor: help;
     font-size: 0.875rem;
     margin-left: 0.125rem;

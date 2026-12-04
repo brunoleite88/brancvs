@@ -7,15 +7,16 @@
 .riscos-toolbar-card,
 .riscos-card,
 .riscos-kpi-card {
-  background: var(--background, #ffffff);
+  background: var(--sigma-surface, #FFFFFF);
   box-shadow: var(--surface-shadow-sm, 0 2px 6px rgba(0, 0, 0, 0.08));
-  border-radius: 4px;
+  border-radius: 8px;
+  border: 1px solid var(--sigma-border-subtle, #E2E8F0);
   padding: 0.9rem 1.05rem;
 }
 
 .riscos-kpi-card {
   padding: 0.75rem 0.95rem;
-  border-top: 3px solid var(--interactive, #1351b4);
+  border-top: 4px solid #D4AF37;
 }
 
 .riscos-param-list li {
@@ -84,7 +85,7 @@
 }
 
 .matriz-ativa {
-  outline: 2px solid #1351b4;
+  outline: 2px solid #D4AF37;
   outline-offset: -2px;
 }
 
@@ -97,8 +98,8 @@
 }
 
 .eixo-ativo {
-  background-color: #eff6ff;
-  box-shadow: inset 3px 0 0 #1351b4;
+  background-color: #F8FAFC;
+  box-shadow: inset 3px 0 0 #D4AF37;
 }
 
 .riscos-tabela th {

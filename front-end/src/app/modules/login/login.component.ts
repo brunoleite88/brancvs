@@ -99,7 +99,7 @@ export class LoginComponent implements OnInit, ModalPage, OnDestroy {
         build_number: buildInfo['build_number'] ?? buildInfo['buildNumber'] ?? buildInfo['version'] ?? '-',
       };
     });
-    this.titleSubscriber.next("Login Petrvs");
+    this.titleSubscriber.next("Login SIGMA");
     this.route.queryParams.subscribe(params => {
       this.error = params['error'] ? params['error'] : "";
       this.redirectTo = parseLoginRedirect(params['redirectTo']);
@@ -148,7 +148,7 @@ export class LoginComponent implements OnInit, ModalPage, OnDestroy {
   };
 
   public openModal(item: any) {
-    if(item.route) this.go.navigate({route: item.route, params: item.params}, {title: "Suporte Petrvs"});
+    if(item.route) this.go.navigate({route: item.route, params: item.params}, {title: "Suporte SIGMA"});
   }
 
   
