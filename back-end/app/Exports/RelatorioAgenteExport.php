@@ -80,7 +80,7 @@ class RelatorioAgenteExport implements FromCollection, WithMapping, WithHeadings
             'Status do Plano de Trabalho do Dia',
             'Modalidade Siape',
             'Modalidade do Plano de Trabalho do Dia',
-            'Comparação Siape x Petrvs',
+            'Comparação Siape x SIGMA',
             'Indisponibilidade de teletrabalho',
             'Início Indisponibilidade de teletrabalho',
             'Fim Indisponibilidade de teletrabalho',
@@ -133,7 +133,7 @@ class RelatorioAgenteExport implements FromCollection, WithMapping, WithHeadings
         return [
             'creator' => 'MGI',
             'title' => 'Relatório de Agentes Públicos',
-            'description' => 'Relatório de Agentes do PGD Petrvs',
+            'description' => 'Relatório de Agentes do SIGMA',
             'subject' => 'Agentes Públicos',
             'keywords' => 'pgd,agentes',
             'company' => 'MGI',

@@ -27,9 +27,9 @@ export class RelatoLotacaoFormComponent extends PageBase implements OnInit {
   public mensagemSalvando = "Salvando dados do formulário...";
 
   public OPTIONS: LookupItem[] = [
-    { key: "1", value: "O agente público mudou de unidade dentro do próprio órgão/entidade e o Petrvs não atualizou sua lotação." },
-    { key: "2", value: "O agente público está cedido para outro órgão/entidade e o Petrvs o mantém na base de dados deste órgão/entidade."  },
-    { key: "3", value: "O agente público está cedido para este órgão/entidade, mas no Petrvs ainda não consta na base de dados."  },
+    { key: "1", value: "O agente público mudou de unidade dentro do próprio órgão/entidade e o SIGMA não atualizou sua lotação." },
+    { key: "2", value: "O agente público está cedido para outro órgão/entidade e o SIGMA o mantém na base de dados deste órgão/entidade."  },
+    { key: "3", value: "O agente público está cedido para este órgão/entidade, mas no SIGMA ainda não consta na base de dados."  },
     { key: "4", value: "Outros"  }
   ];
 

@@ -179,7 +179,7 @@ export class GlobalsService {
 
   public get theme(): string {
     const theme = this.auth.usuarioConfig.theme
-    return theme ? theme : 'light'
+    return theme ? theme : 'blue'
   }
 
   public get edicao(): string {

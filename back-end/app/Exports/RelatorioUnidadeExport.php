@@ -97,7 +97,7 @@ class RelatorioUnidadeExport implements FromCollection, WithMapping, WithHeading
         return [
             'creator'        => 'MGI',
             'title'          => 'Relatório de Unidades',
-            'description'    => 'Relatório de Unidades do PGD Petrvs',
+            'description'    => 'Relatório de Unidades do SIGMA',
             'subject'        => 'Unidades',
             'keywords'       => 'pgd,unidades',
             'company'        => 'MGI',

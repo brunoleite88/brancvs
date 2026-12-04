@@ -145,7 +145,7 @@ export class DossieAgenteService {
     <div class="instituicao">ESTADO DO MARANHÃO</div>
     <div class="orgao">PROCURADORIA GERAL DO ESTADO DO MARANHÃO — PGE-MA</div>
     <div class="titulo">Dossiê Funcional do Agente Público</div>
-    <div class="subtitulo">Documento gerado em ${dataEmissao} via Sistema PETRVS PGE-MA</div>
+    <div class="subtitulo">Documento gerado em ${dataEmissao} via SIGMA · PGE-MA</div>
   </div>
 
   <div class="section">
@@ -234,7 +234,7 @@ export class DossieAgenteService {
   </div>
 
   <div class="footer">
-    Procuradoria Geral do Estado do Maranhão — Sistema de Gestão Estratégica PETRVS PGE-MA<br>
+    Procuradoria Geral do Estado do Maranhão — SIGMA (Sistema Integrado de Gestão de Metas e Ações)<br>
     Este dossiê reflete a situação cadastral do agente público na data de emissão.
   </div>
 </body>

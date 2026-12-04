@@ -2,7 +2,7 @@
 <html>
     <body>
         <p><i>Prezado(a) colaborador(a),<br/>
-        Foi registrado, no PGD Petrvs, um possível erro de lotação de agente público no SIAPE. 
+        Foi registrado, no SIGMA, um possível erro de lotação de agente público no SIAPE. 
         Favor verificar de acordo com as seguinte informações:
         </i></p>
 

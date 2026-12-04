@@ -145,7 +145,7 @@ class RelatorioExcelPaginadoWriter
         $options->setProperties(new Properties(
             title: (string) ($properties['title'] ?? 'Relatório'),
             subject: $properties['subject'] ?? null,
-            application: 'Petrvs PGD',
+            application: 'SIGMA',
             creator: (string) ($properties['creator'] ?? 'MGI'),
             lastModifiedBy: (string) ($properties['creator'] ?? 'MGI'),
             keywords: $properties['keywords'] ?? null,

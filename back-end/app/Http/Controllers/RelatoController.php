@@ -72,9 +72,9 @@ class RelatoController extends ControllerBase
         ]);
         
         $opcoes = [
-            "1" => "O agente público mudou de unidade dentro do próprio órgão/entidade e o Petrvs não atualizou sua lotação.",
-            "2" => "O agente público está cedido para outro órgão/entidade e o Petrvs o mantém na base de dados deste órgão/entidade.",
-            "3" => "O agente público está cedido para este órgão/entidade, mas no Petrvs ainda não consta na base de dados.",
+            "1" => "O agente público mudou de unidade dentro do próprio órgão/entidade e o SIGMA não atualizou sua lotação.",
+            "2" => "O agente público está cedido para outro órgão/entidade e o SIGMA o mantém na base de dados deste órgão/entidade.",
+            "3" => "O agente público está cedido para este órgão/entidade, mas no SIGMA ainda não consta na base de dados.",
             "4" => "Outros"
         ];
         

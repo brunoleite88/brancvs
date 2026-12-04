@@ -28,8 +28,9 @@ header.br-header {
   position: sticky;
   top: 0;
   z-index: 1030;
-  background-color: #1351B4;
-  color: #fff;
+  background-color: var(--petrvs-navbar-top-bg-color, #0A0A0A);
+  color: var(--petrvs-nav-link-color, #fff);
+  border-bottom: 2px solid #D4AF37;
 
   .header-row {
     display: flex;
@@ -63,7 +64,7 @@ header.br-header {
   display: flex;
   flex-direction: column;
   overflow: auto;
-  background-color: #fff;
+  background-color: var(--sigma-bg-primary, #F8FAFC);
 }
 
 /* ── br-menu: drawer fixo lateral ────────────────────────── */

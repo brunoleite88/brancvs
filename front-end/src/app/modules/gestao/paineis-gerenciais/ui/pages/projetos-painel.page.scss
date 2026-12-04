@@ -11,9 +11,10 @@
 }
 
 .project-card {
-  background-color: #ffffff;
+  background-color: var(--sigma-surface, #ffffff);
   border-radius: 8px;
   border: 1px solid #e2e8f0;
+  border-top: 4px solid #D4AF37;
   transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 
   &:hover {
@@ -54,8 +55,8 @@
 }
 
 .gantt-bar-bg {
-  background-color: #eff6ff;
-  border-radius: 4px;
+  background-color: #F1F5F9;
+  border-radius: 8px;
 }
 
 @keyframes spin-anim {

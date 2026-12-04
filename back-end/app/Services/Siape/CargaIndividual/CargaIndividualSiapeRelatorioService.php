@@ -169,7 +169,7 @@ class CargaIndividualSiapeRelatorioService
 
         return [
             'Se o valor recebido do SIAPE estiver incorreto, procure o RH do seu órgão.',
-            'Se o SIAPE estiver correto e o Petrvs estiver divergente, verifique se o sistema está atualizado. Persistindo, abra chamado no portal de atendimento.',
+            'Se o SIAPE estiver correto e o SIGMA estiver divergente, verifique se o sistema está atualizado. Persistindo, abra chamado no portal de atendimento.',
         ];
     }
 

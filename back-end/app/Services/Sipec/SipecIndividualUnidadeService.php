@@ -291,7 +291,7 @@ class SipecIndividualUnidadeService extends ServiceBase
     ): array {
         if ($status === self::STATUS_SUCESSO && $unidadeDepois === null) {
             $status   = self::STATUS_PARCIAL;
-            $mensagem .= ' (Unidade não localizada no Petrvs após sincronização)';
+            $mensagem .= ' (Unidade não localizada no SIGMA após sincronização)';
         }
 
         return [

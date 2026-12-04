@@ -22,7 +22,7 @@ export class PanelListLogsComponent extends PageListBase<TenantLogs, TenantLogsD
     this.tenantLogsDaoService = injector.get<TenantLogsDaoService>(TenantLogsDaoService);
     this.tenantDao = injector.get<TenantDaoService>(TenantDaoService);
     /* Inicializações */
-    this.title = "Painel de Logs Petrvs";
+    this.title = "Painel de Logs SIGMA";
     this.code = "PANEL_LOGS";
     this.filter = this.fh.FormBuilder({
       tenant_id: {default: ""},
