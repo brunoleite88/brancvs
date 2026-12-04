@@ -13,9 +13,16 @@ export interface PlanoDisponivelOption {
   unidade_sigla: string | null;
 }
 
+export interface DocumentoEditorialBloco {
+  tipo: 'paragrafo' | 'lista';
+  texto?: string;
+  itens?: string[];
+}
+
 export interface DocumentoEditorialTexto {
   texto: string;
   paragrafos: string[];
+  blocos?: DocumentoEditorialBloco[];
   origem: 'cadastrado' | 'default';
 }
 
@@ -150,6 +157,7 @@ export interface DocumentoPlanejamentoPayload {
   secoes: {
     introducao: DocumentoEditorialTexto;
     historico: DocumentoEditorialTexto;
+    infraestrutura?: DocumentoEditorialTexto;
     referencial: {
       missao: string;
       visao: string;

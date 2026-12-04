@@ -21,6 +21,7 @@ export class Planejamento extends Base {
     public visao: string = ""; /* Visão da Instituição/Unidade */
     public introducao: string = ""; /* Introdução institucional do documento final */
     public historico: string = ""; /* Histórico institucional do documento final */
+    public infraestrutura: string = ""; /* Infraestrutura física institucional do documento final */
     public valores: LookupItem[] = []; /* Valores da Instituição/Unidade */
     public resultados_institucionais: LookupItem[] = []; /* Resultados da Instituição/Unidade */
     public swot: any = null; /* Análise SWOT / FOFA */

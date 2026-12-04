@@ -443,7 +443,7 @@
   $tabelaNum = 0;
   $orgaoUpper = mb_strtoupper((string) $doc['plano']['entidade_nome'], 'UTF-8');
   $localUpper = mb_strtoupper((string) ($doc['plano']['local_emissao'] ?? 'BRASIL'), 'UTF-8');
-  $fonteRodape = 'Fonte: ' . ($doc['plano']['entidade_sigla'] ?: $doc['plano']['entidade_nome']) . ' / Sistema Petrvs (' . ($doc['plano']['ano_emissao'] ?? date('Y')) . ').';
+  $fonteRodape = 'Fonte: ' . ($doc['plano']['entidade_sigla'] ?: $doc['plano']['entidade_nome']) . ' / SIGMA (' . ($doc['plano']['ano_emissao'] ?? date('Y')) . ').';
 @endphp
 
   {{-- CAPA (não contada e não numerada) --}}
@@ -609,25 +609,53 @@
     <div class="capitulo-corpo">
       @if($cap['chave'] === 'contextualizacao')
         @php
-          $subIntro = $subsByChave['introducao'];
-          $subHist = $subsByChave['historico'];
           $subRef = $subsByChave['referencial'];
+          $editoriais = [
+            [
+              'sub' => $subsByChave['introducao'] ?? null,
+              'sec' => $doc['secoes']['introducao'] ?? null,
+              'primeira' => true,
+              'nota' => 'Texto institucional padrão aplicado (plano sem texto específico cadastrado).',
+            ],
+            [
+              'sub' => $subsByChave['historico'] ?? null,
+              'sec' => $doc['secoes']['historico'] ?? null,
+              'primeira' => false,
+              'nota' => 'Texto institucional padrão aplicado (plano sem histórico específico cadastrado).',
+            ],
+            [
+              'sub' => $subsByChave['infraestrutura'] ?? null,
+              'sec' => $doc['secoes']['infraestrutura'] ?? null,
+              'primeira' => false,
+              'nota' => 'Texto institucional padrão aplicado (plano sem infraestrutura física específica cadastrada).',
+            ],
+          ];
         @endphp
 
-        <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subIntro['id'] }}">{{ $subIntro['codigo'] }} {{ $subIntro['titulo'] }}</h2>
-        @if($doc['secoes']['introducao']['origem'] === 'default')
-          <div class="nota-padrao">Texto institucional padrão aplicado (plano sem texto específico cadastrado).</div>
-        @endif
-        @foreach($doc['secoes']['introducao']['paragrafos'] as $p)
-          <p class="abnt">{{ $p }}</p>
-        @endforeach
-
-        <h2 class="abnt-sec2" data-toc-id="{{ $subHist['id'] }}">{{ $subHist['codigo'] }} {{ $subHist['titulo'] }}</h2>
-        @if($doc['secoes']['historico']['origem'] === 'default')
-          <div class="nota-padrao">Texto institucional padrão aplicado (plano sem histórico específico cadastrado).</div>
-        @endif
-        @foreach($doc['secoes']['historico']['paragrafos'] as $p)
-          <p class="abnt">{{ $p }}</p>
+        @foreach($editoriais as $ed)
+          @if($ed['sub'] && $ed['sec'])
+            <h2 class="abnt-sec2 {{ $ed['primeira'] ? 'primeira' : '' }}" data-toc-id="{{ $ed['sub']['id'] }}">{{ $ed['sub']['codigo'] }} {{ $ed['sub']['titulo'] }}</h2>
+            @if(($ed['sec']['origem'] ?? '') === 'default')
+              <div class="nota-padrao">{{ $ed['nota'] }}</div>
+            @endif
+            @if(!empty($ed['sec']['blocos']))
+              @foreach($ed['sec']['blocos'] as $b)
+                @if(($b['tipo'] ?? '') === 'lista')
+                  <ul class="abnt-lista">
+                    @foreach($b['itens'] ?? [] as $item)
+                      <li>{{ $item }}</li>
+                    @endforeach
+                  </ul>
+                @else
+                  <p class="abnt">{{ $b['texto'] ?? '' }}</p>
+                @endif
+              @endforeach
+            @else
+              @foreach($ed['sec']['paragrafos'] ?? [] as $p)
+                <p class="abnt">{{ $p }}</p>
+              @endforeach
+            @endif
+          @endif
         @endforeach
 
         <h2 class="abnt-sec2" data-toc-id="{{ $subRef['id'] }}">{{ $subRef['codigo'] }} {{ $subRef['titulo'] }}</h2>

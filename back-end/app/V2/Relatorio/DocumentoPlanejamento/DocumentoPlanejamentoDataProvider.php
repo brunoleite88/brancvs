@@ -113,6 +113,10 @@ class DocumentoPlanejamentoDataProvider
             $plano->historico ?? null,
             $this->gerarHistoricoPadrao($plano)
         );
+        $infraestrutura = $this->resolverTextoEditorial(
+            $plano->infraestrutura ?? null,
+            $this->gerarInfraestruturaPadrao($plano)
+        );
 
         $estruturaEstrategica = $this->carregarEstruturaEstrategica($plano->id);
         $sintesePlanos = $this->carregarSintesePlanosAcao($plano->id);
@@ -165,6 +169,7 @@ class DocumentoPlanejamentoDataProvider
             'secoes' => [
                 'introducao' => $introducao,
                 'historico' => $historico,
+                'infraestrutura' => $infraestrutura,
                 'referencial' => [
                     'missao' => trim((string) ($plano->missao ?? '')),
                     'visao' => trim((string) ($plano->visao ?? '')),
@@ -214,10 +219,23 @@ class DocumentoPlanejamentoDataProvider
         $textoLimpo = trim((string) ($valorBanco ?? ''));
         $cadastrado = $textoLimpo !== '';
         $final = $cadastrado ? $textoLimpo : $textoPadrao;
+        $blocos = $this->quebrarBlocosEditorial($final);
+
+        $paragrafos = [];
+        foreach ($blocos as $bloco) {
+            if ($bloco['tipo'] === 'lista') {
+                foreach ($bloco['itens'] as $item) {
+                    $paragrafos[] = "• {$item}";
+                }
+            } else {
+                $paragrafos[] = $bloco['texto'];
+            }
+        }
 
         return [
             'texto' => $final,
-            'paragrafos' => $this->quebrarParagrafos($final),
+            'paragrafos' => $paragrafos,
+            'blocos' => $blocos,
             'origem' => $cadastrado ? 'cadastrado' : 'default',
         ];
     }
@@ -249,10 +267,67 @@ class DocumentoPlanejamentoDataProvider
         ]);
     }
 
-    private function quebrarParagrafos(string $texto): array
+    private function gerarInfraestruturaPadrao(object $plano): string
+    {
+        $orgao = $plano->entidade_nome ?: 'Instituição';
+        $sigla = $plano->entidade_sigla ? " ({$plano->entidade_sigla})" : '';
+
+        return "A estrutura física e de atendimento da {$orgao}{$sigla} organiza-se entre a sede administrativa e suas unidades setoriais e regionais, assegurando suporte técnico, jurídico e operacional contínuo às demandas institucionais do ciclo estratégico.";
+    }
+
+    private function quebrarBlocosEditorial(string $texto): array
     {
         $partes = preg_split("/\r\n\r\n|\n\n|\r\r/", trim($texto)) ?: [];
-        return array_values(array_filter(array_map(fn(string $p) => trim($p), $partes), fn(string $p) => $p !== ''));
+        $blocos = [];
+
+        foreach ($partes as $parte) {
+            $parteLimpa = trim($parte);
+            if ($parteLimpa === '') {
+                continue;
+            }
+            $linhas = preg_split("/\r\n|\n|\r/", $parteLimpa) ?: [];
+            $bufferTexto = [];
+            $bufferItens = [];
+
+            $descarregarTexto = function () use (&$bufferTexto, &$blocos): void {
+                if (!empty($bufferTexto)) {
+                    $blocos[] = [
+                        'tipo' => 'paragrafo',
+                        'texto' => implode(' ', $bufferTexto),
+                    ];
+                    $bufferTexto = [];
+                }
+            };
+
+            $descarregarItens = function () use (&$bufferItens, &$blocos): void {
+                if (!empty($bufferItens)) {
+                    $blocos[] = [
+                        'tipo' => 'lista',
+                        'itens' => $bufferItens,
+                    ];
+                    $bufferItens = [];
+                }
+            };
+
+            foreach ($linhas as $linha) {
+                $l = trim($linha);
+                if ($l === '') {
+                    continue;
+                }
+                if (preg_match('/^(?:•|-|\*)\s+(.+)$/u', $l, $m)) {
+                    $descarregarTexto();
+                    $bufferItens[] = trim($m[1]);
+                } else {
+                    $descarregarItens();
+                    $bufferTexto[] = $l;
+                }
+            }
+
+            $descarregarTexto();
+            $descarregarItens();
+        }
+
+        return $blocos;
     }
 
     private function normalizarListaJson(mixed $valor): array
@@ -1032,7 +1107,8 @@ class DocumentoPlanejamentoDataProvider
             'subsecoes' => [
                 ['codigo' => "{$numCap}.1", 'chave' => 'introducao', 'id' => 'sec-introducao', 'titulo' => 'Introdução'],
                 ['codigo' => "{$numCap}.2", 'chave' => 'historico', 'id' => 'sec-historico', 'titulo' => 'Histórico Institucional'],
-                ['codigo' => "{$numCap}.3", 'chave' => 'referencial', 'id' => 'sec-referencial', 'titulo' => 'Referencial Estratégico'],
+                ['codigo' => "{$numCap}.3", 'chave' => 'infraestrutura', 'id' => 'sec-infraestrutura', 'titulo' => 'Infraestrutura Física'],
+                ['codigo' => "{$numCap}.4", 'chave' => 'referencial', 'id' => 'sec-referencial', 'titulo' => 'Referencial Estratégico'],
             ],
         ];
         $numCap++;
