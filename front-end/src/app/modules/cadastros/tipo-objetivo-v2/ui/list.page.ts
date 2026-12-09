@@ -6,6 +6,7 @@ import { BreadcrumbComponent } from 'src/app/v2/components/breadcrumb/breadcrumb
 import { TipoObjetivoFacade } from '../application/tipo-objetivo.facade';
 import { TipoObjetivo, Estrutura } from '../domain/types';
 import { MessageService } from 'src/app/v2/services/message.service';
+import { AuthService } from 'src/app/services/auth.service';
 
 interface SelectOption { value: string; label: string; }
 
@@ -20,6 +21,9 @@ export class TipoObjetivoV2ListPage implements OnInit {
   readonly facade = inject(TipoObjetivoFacade);
   private readonly fb = inject(FormBuilder);
   private readonly message = inject(MessageService);
+  private readonly auth = inject(AuthService);
+
+  readonly podeEditar = computed(() => this.auth.canEditPlanejamento());
 
   readonly filtroNome = signal('');
   readonly itemEmEdicao = signal<TipoObjetivo | null>(null);
@@ -60,12 +64,14 @@ export class TipoObjetivoV2ListPage implements OnInit {
   }
 
   abrirNovo() {
+    if (!this.podeEditar()) return;
     this.itemEmEdicao.set(null);
     this.form.reset({ estrutura: '', nome: '', descricao: '' });
     this.modalFormularioAberto.set(true);
   }
 
   abrirEdicao(item: TipoObjetivo) {
+    if (!this.podeEditar()) return;
     this.itemEmEdicao.set(item);
     this.form.reset({
       estrutura: item.estrutura,
@@ -82,6 +88,7 @@ export class TipoObjetivoV2ListPage implements OnInit {
   }
 
   salvar() {
+    if (!this.podeEditar()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -114,6 +121,7 @@ export class TipoObjetivoV2ListPage implements OnInit {
   }
 
   abrirExclusao(item: TipoObjetivo) {
+    if (!this.podeEditar()) return;
     this.itemParaExcluir.set(item);
   }
 

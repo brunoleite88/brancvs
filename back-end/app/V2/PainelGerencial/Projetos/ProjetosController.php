@@ -6,10 +6,13 @@ namespace App\V2\PainelGerencial\Projetos;
 
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
+use App\Models\Usuario;
+use App\Support\UnidadeVinculoChecker;
 use App\V2\PainelGerencial\PainelGerencialService;
 use App\V2\PainelGerencial\Validators\PainelRequestValidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -25,12 +28,9 @@ class ProjetosController extends Controller
     public function index(): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = \Illuminate\Support\Facades\Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_PROJ') && !$usuario->hasPermissionTo('MOD_PROJ_CONS') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para consultar Projetos (MOD_PROJ_CONS).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarConsultaProjetos();
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $result = $this->projetosDataProvider->getResumo();
@@ -48,7 +48,11 @@ class ProjetosController extends Controller
     public function indicadorPorUnidade(Request $request): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
+            $erroPermissao = $this->autorizarConsultaProjetos();
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
+            }
+
             $filtros = $this->validator->validar($request);
             $result = $this->projetosDataProvider->getIndicadorPorUnidade($filtros);
 
@@ -62,5 +66,25 @@ class ProjetosController extends Controller
 
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private function autorizarConsultaProjetos(): ?JsonResponse
+    {
+        $this->painelService->validarAcesso();
+
+        /** @var Usuario|null $usuario */
+        $usuario = Auth::user();
+        if (
+            $usuario !== null
+            && !UnidadeVinculoChecker::pertencePgaae($usuario)
+            && !UnidadeVinculoChecker::pertenceComissaoPlanejamento($usuario)
+            && !UnidadeVinculoChecker::possuiAlgumaCapacidade($usuario, ['MOD_PROJ', 'MOD_PROJ_CONS'])
+        ) {
+            return response()->json([
+                'error' => 'Permissão insuficiente para consultar Projetos (MOD_PROJ_CONS).',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        return null;
     }
 }

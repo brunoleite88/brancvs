@@ -6,6 +6,7 @@ namespace App\V2\Planejamento\Objetivo;
 
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
+use App\V2\Planejamento\PlanejamentoAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,16 +17,18 @@ class PlanejamentoObjetivoController extends Controller
     public function __construct(
         private readonly PlanejamentoObjetivoArvoreService $arvoreService,
         private readonly PlanejamentoObjetivoPainelService $painelService,
+        private readonly PlanejamentoAuthorization $authorization,
     ) {}
 
     public function esforcoTotal(string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->arvoreService->getEsforcoTotal($id);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -35,11 +38,12 @@ class PlanejamentoObjetivoController extends Controller
     public function arvoreVisualizacao(string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->arvoreService->getArvoreVisualizacao($id);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -49,11 +53,12 @@ class PlanejamentoObjetivoController extends Controller
     public function entregas(string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->painelService->getEntregasPorNo($id);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -63,11 +68,12 @@ class PlanejamentoObjetivoController extends Controller
     public function equipes(string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->painelService->getEquipesPorNo($id);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -77,6 +83,7 @@ class PlanejamentoObjetivoController extends Controller
     public function painelResumo(string $id, Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $unidadeId = $request->query('unidade_id');
             $unidadeId = is_string($unidadeId) && $unidadeId !== '' ? $unidadeId : null;
 
@@ -84,7 +91,7 @@ class PlanejamentoObjetivoController extends Controller
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -94,6 +101,7 @@ class PlanejamentoObjetivoController extends Controller
     public function entregasDetalhamento(string $id, Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->painelService->getEntregasDetalhamento(
                 $id,
                 $request->query('plano_entrega_entrega_id'),
@@ -105,7 +113,7 @@ class PlanejamentoObjetivoController extends Controller
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);

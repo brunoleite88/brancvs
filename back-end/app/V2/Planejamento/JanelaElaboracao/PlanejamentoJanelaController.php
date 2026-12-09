@@ -79,7 +79,7 @@ class PlanejamentoJanelaController extends Controller
                 'data' => $this->service->salvar($dados, $usuario),
             ], Response::HTTP_CREATED);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusFromException($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao criar janela de elaboração.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -108,7 +108,7 @@ class PlanejamentoJanelaController extends Controller
                 'data' => $this->service->salvar($dados, $usuario, $id),
             ]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusFromException($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao atualizar janela de elaboração.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -123,10 +123,19 @@ class PlanejamentoJanelaController extends Controller
 
             return response()->json(['success' => true]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusFromException($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao excluir janela de elaboração.'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private function statusFromException(IBaseException $e): int
+    {
+        if (str_starts_with($e->getMessage(), 'Usuário não tem permissão')) {
+            return Response::HTTP_FORBIDDEN;
+        }
+
+        return $e->getCode() ?: Response::HTTP_UNPROCESSABLE_ENTITY;
     }
 }

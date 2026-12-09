@@ -157,14 +157,14 @@ export class GestaoRiscosPage implements OnInit {
   readonly permissoes = computed(() => {
     const p = this.painel()?.permissoes;
     if (p) return p;
-    const isAdmin = this.auth.isAdmin();
+    const canEdit = this.auth.canEditPlanejamento();
     return {
-      consultar: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_CONS'),
-      incluir: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_INCL'),
-      editar: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_EDT'),
-      revisar: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_REVISAO'),
-      contingencia: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_CONTINGENCIA'),
-      excluir: isAdmin || this.auth.hasPermissionTo('MOD_RISCOS_EXCL'),
+      consultar: this.auth.canViewPlanejamentoModulo(),
+      incluir: canEdit,
+      editar: canEdit,
+      revisar: canEdit,
+      contingencia: canEdit,
+      excluir: canEdit,
     };
   });
 

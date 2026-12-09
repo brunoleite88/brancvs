@@ -6,6 +6,7 @@ namespace App\V2\Planejamento\TipoObjetivo;
 
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
+use App\V2\Planejamento\PlanejamentoAuthorization;
 use App\V2\Planejamento\TipoObjetivo\DTOs\TipoPlanejamentoObjetivoStoreDTO;
 use App\V2\Planejamento\TipoObjetivo\DTOs\TipoPlanejamentoObjetivoUpdateDTO;
 use App\V2\Planejamento\TipoObjetivo\Validators\TipoPlanejamentoObjetivoRequestValidator;
@@ -19,16 +20,20 @@ class TipoPlanejamentoObjetivoController extends Controller
 {
     public function __construct(
         private readonly TipoPlanejamentoObjetivoService $service,
+        private readonly PlanejamentoAuthorization $authorization,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirConsulta();
             $data = TipoPlanejamentoObjetivoRequestValidator::index($request);
 
             return response()->json(['success' => true, 'data' => $this->service->index($data['estrutura'] ?? null)]);
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->getMessage()], $e->status);
+        } catch (IBaseException $e) {
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -38,6 +43,7 @@ class TipoPlanejamentoObjetivoController extends Controller
     public function store(Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirEdicaoComissao();
             $data = TipoPlanejamentoObjetivoRequestValidator::store($request);
             $dto = TipoPlanejamentoObjetivoStoreDTO::fromArray($data);
             $tipoObjetivo = $this->service->store($dto);
@@ -46,7 +52,7 @@ class TipoPlanejamentoObjetivoController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->getMessage()], $e->status);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -56,6 +62,7 @@ class TipoPlanejamentoObjetivoController extends Controller
     public function update(Request $request, string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirEdicaoComissao();
             $data = TipoPlanejamentoObjetivoRequestValidator::update($request);
             $dto = TipoPlanejamentoObjetivoUpdateDTO::fromArray($data, $id);
             $tipoObjetivo = $this->service->update($dto);
@@ -64,7 +71,7 @@ class TipoPlanejamentoObjetivoController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => $e->getMessage()], $e->status);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -74,11 +81,12 @@ class TipoPlanejamentoObjetivoController extends Controller
     public function destroy(string $id): JsonResponse
     {
         try {
+            $this->authorization->exigirEdicaoComissao(code: 'CapacidadeDestroy');
             $this->service->destroy($id);
 
             return response()->json(['success' => true], Response::HTTP_NO_CONTENT);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);

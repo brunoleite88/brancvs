@@ -243,7 +243,7 @@ export class PlanejamentoFormComponent extends PageFormBase<Planejamento, Planej
   }
 
   public podeDerivarRisco(): boolean {
-    return !this.formDisabled && !!this.entity?.id && (this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_RISCOS_INCL'));
+    return !this.formDisabled && !!this.entity?.id && this.auth.canEditPlanejamento();
   }
 
   public derivarRisco(origem: 'SWOT' | 'PESTAL', controlName: string, rotulo: string): void {

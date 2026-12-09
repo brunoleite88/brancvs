@@ -102,7 +102,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao cadastrar risco institucional.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -123,7 +123,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao atualizar risco institucional.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -165,7 +165,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao registrar revisão do risco.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -186,7 +186,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao atualizar status da contingência.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -210,7 +210,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao registrar incidente do risco.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -233,7 +233,7 @@ class GestaoRiscosController extends Controller
         } catch (ValidationException $e) {
             return response()->json(['error' => collect($e->errors())->flatten()->first() ?? $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
+            return response()->json(['error' => $e->getMessage()], $this->statusAutorizacaoOuUnprocessable($e));
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Falha ao converter providência em ação setorial.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -256,6 +256,15 @@ class GestaoRiscosController extends Controller
             report($e);
             return response()->json(['error' => 'Falha ao sincronizar alertas dinâmicos de desvios.'], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private function statusAutorizacaoOuUnprocessable(IBaseException $e): int
+    {
+        if (str_starts_with($e->getMessage(), 'Usuário não tem permissão')) {
+            return Response::HTTP_FORBIDDEN;
+        }
+
+        return $e->getCode() ?: Response::HTTP_UNPROCESSABLE_ENTITY;
     }
 
     public function exportPdf(Request $request): HttpResponse|JsonResponse

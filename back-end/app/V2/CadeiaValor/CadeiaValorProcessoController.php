@@ -6,6 +6,7 @@ namespace App\V2\CadeiaValor;
 
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
+use App\V2\Planejamento\PlanejamentoAuthorization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,6 +17,7 @@ class CadeiaValorProcessoController extends Controller
     public function __construct(
         private readonly CadeiaValorArvoreService $arvoreService,
         private readonly CadeiaValorPainelService $painelService,
+        private readonly PlanejamentoAuthorization $authorization,
     ) {}
 
     /**
@@ -24,11 +26,12 @@ class CadeiaValorProcessoController extends Controller
     public function arvore(string $cadeiaValorId, string $processoId): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->arvoreService->getArvore($cadeiaValorId, $processoId);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -41,12 +44,13 @@ class CadeiaValorProcessoController extends Controller
     public function resumo(string $cadeiaValorId, string $processoId, Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $unidadeId = $request->query('unidade_id');
             $data = $this->painelService->getResumo($cadeiaValorId, $processoId, $unidadeId);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -59,6 +63,7 @@ class CadeiaValorProcessoController extends Controller
     public function entregas(string $cadeiaValorId, string $processoId, Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $filtros = [
                 'unidade_id' => $request->query('unidade_id'),
                 'plano_entrega_entrega_id' => $request->query('plano_entrega_entrega_id'),
@@ -71,7 +76,7 @@ class CadeiaValorProcessoController extends Controller
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -84,11 +89,12 @@ class CadeiaValorProcessoController extends Controller
     public function entregasPorNo(string $cadeiaValorId, string $processoId): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->painelService->getEntregasPorNo($cadeiaValorId, $processoId);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -101,11 +107,12 @@ class CadeiaValorProcessoController extends Controller
     public function equipes(string $cadeiaValorId, string $processoId): JsonResponse
     {
         try {
+            $this->authorization->exigirUsuarioAutenticado();
             $data = $this->painelService->getEquipesPorNo($cadeiaValorId, $processoId);
 
             return response()->json(['success' => true, 'data' => $data]);
         } catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()], $e->getCode());
+            return response()->json(['error' => $e->getMessage()], $e->getCode() ?: Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => 'Ocorreu um erro inesperado.'], Response::HTTP_INTERNAL_SERVER_ERROR);

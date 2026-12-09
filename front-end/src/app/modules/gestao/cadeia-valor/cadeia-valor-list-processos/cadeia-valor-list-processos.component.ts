@@ -24,6 +24,10 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   public dropPosition: 'before' | 'after' | 'child' | null = null;
   public editingId: string | null = null;
 
+  public get canEdit(): boolean {
+    return this.auth.canEditPlanejamento();
+  }
+
   public get items(): CadeiaValorProcesso[] {
     if (!this.gridControl.value) this.gridControl.setValue(new CadeiaValor());
     if (!this.gridControl.value.processos) this.gridControl.value.processos = [];
@@ -70,6 +74,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public async addProcesso() {
+    if (!this.canEdit) return;
     const processo = new CadeiaValorProcesso({
       _status: "ADD",
       id: this.dao!.generateUuid(),
@@ -94,6 +99,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public async addChildProcesso(pai: CadeiaValorProcesso) {
+    if (!this.canEdit) return;
     if (!pai.nome?.trim()) {
       await this.dialog.alert("Atenção", "Preencha o nome do processo pai antes de adicionar um filho.");
       return;
@@ -124,6 +130,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public abrirEdicaoModal(processo: CadeiaValorProcesso) {
+    if (!this.canEdit) return;
     this.go.navigate({ route: ['gestao', 'cadeia-valor', 'processo'] }, {
       metadata: { processo },
       modalClose: async (modalResult: any) => {
@@ -151,6 +158,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public async saveProcesso(processo: CadeiaValorProcesso) {
+    if (!this.canEdit) return;
     if (!processo.nome?.trim()) {
       await this.dialog.alert("Atenção", "Nome é obrigatório");
       return;
@@ -177,6 +185,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public async removeProcesso(processo: CadeiaValorProcesso) {
+    if (!this.canEdit) return;
     const confirm = await this.dialog.confirm("Excluir?", "Deseja realmente excluir o processo e seus filhos?");
     if (!confirm) return;
 
@@ -234,6 +243,7 @@ export class CadeiaValorListProcessosComponent extends PageFrameBase {
   }
 
   public async onDrop(event: DragEvent, processoAlvo: CadeiaValorProcesso) {
+    if (!this.canEdit) return;
     event.preventDefault();
     if (!this.draggedProcesso || !this.dropPosition) return;
     if (this.draggedProcesso.id === processoAlvo.id) return;

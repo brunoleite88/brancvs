@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import {AuthGuard} from "../../../guards/auth.guard";
+import { planejamentoConsultaGuard, planejamentoEdicaoGuard } from "../../../guards/modulo-acesso.guards";
 import {ConfigResolver} from "../../../resolvies/config.resolver";
 import {CadeiaValorListComponent} from "./cadeia-valor-list/cadeia-valor-list.component";
 import {CadeiaValorFormComponent} from "./cadeia-valor-form/cadeia-valor-form.component";
@@ -11,13 +12,13 @@ import { CadeiaValorFormProcessoComponent } from './cadeia-valor-form-processo/c
 import { cadeiaValorArvoreRoutes } from './cadeia-valor-arvore/routes';
 
 const routes: Routes = [
-  { path: '', component: CadeiaValorListComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Cadeia de Valor" } },
-  { path: 'grid', component: CadeiaValorListGridComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, data: { title: "Cadeia de Valor" } },
-  { path: 'new', component: CadeiaValorFormComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Inclusão de Cadeia de Valor", modal: true } },
-  { path: ':id/edit', component: CadeiaValorFormComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Edição de Cadeia de Valor", modal: true } },
-  { path: ':id/consult', component: CadeiaValorFormComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Consulta a Cadeia de Valor", modal: true } },
-  { path: 'processo', component: CadeiaValorFormProcessoComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Elemento da Cadeia de Valor", modal: true } },
-  { path: 'processoList', component: CadeiaValorListProcessosEntregasComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Lista de Processos da Cadeia de Valor", modal: true } },
+  { path: '', component: CadeiaValorListComponent, canActivate: [AuthGuard, planejamentoConsultaGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Cadeia de Valor" } },
+  { path: 'grid', component: CadeiaValorListGridComponent, canActivate: [AuthGuard, planejamentoConsultaGuard], resolve: { config: ConfigResolver }, data: { title: "Cadeia de Valor" } },
+  { path: 'new', component: CadeiaValorFormComponent, canActivate: [AuthGuard, planejamentoEdicaoGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Inclusão de Cadeia de Valor", modal: true } },
+  { path: ':id/edit', component: CadeiaValorFormComponent, canActivate: [AuthGuard, planejamentoEdicaoGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Edição de Cadeia de Valor", modal: true } },
+  { path: ':id/consult', component: CadeiaValorFormComponent, canActivate: [AuthGuard, planejamentoConsultaGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Consulta a Cadeia de Valor", modal: true } },
+  { path: 'processo', component: CadeiaValorFormProcessoComponent, canActivate: [AuthGuard, planejamentoEdicaoGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Elemento da Cadeia de Valor", modal: true } },
+  { path: 'processoList', component: CadeiaValorListProcessosEntregasComponent, canActivate: [AuthGuard, planejamentoConsultaGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Lista de Processos da Cadeia de Valor", modal: true } },
   ...cadeiaValorArvoreRoutes,
 ];
 

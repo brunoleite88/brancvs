@@ -9,6 +9,7 @@ use App\Models\PlanoEntrega;
 use App\Models\Usuario;
 use App\Services\UsuarioService;
 use App\Support\AuthenticatedUsuario;
+use App\Support\UnidadeVinculoChecker;
 
 class ComissaoAuthorization
 {
@@ -27,7 +28,12 @@ class ComissaoAuthorization
 
     public function exigirGerirJanelas(): Usuario
     {
-        return $this->exigirAlguma(['MOD_PLAN_JANELA_EDT']);
+        $usuario = AuthenticatedUsuario::withAreasDeTrabalho();
+        if ($usuario === null || !UnidadeVinculoChecker::pertenceComissaoPlanejamento($usuario)) {
+            throw new ServerException('CapacidadeStore', 'Gestão de janelas restrita a integrantes da unidade Comissão de Planejamento (CP).');
+        }
+
+        return $usuario;
     }
 
     public function exigirComissaoConsultar(): Usuario
@@ -68,7 +74,7 @@ class ComissaoAuthorization
         $admin = $this->ehAdmin($usuario);
 
         return [
-            'gerir_janelas' => $admin || $this->possuiAlguma($usuario, ['MOD_PLAN_JANELA_EDT']),
+            'gerir_janelas' => UnidadeVinculoChecker::pertenceComissaoPlanejamento($usuario),
             'comissao_consultar' => $admin || $this->possuiAlguma($usuario, ['MOD_PENT_COMISSAO_CONS', 'MOD_PENT_COMISSAO_VALIDAR']),
             'comissao_validar' => $admin || $this->possuiAlguma($usuario, ['MOD_PENT_COMISSAO_VALIDAR']),
         ];

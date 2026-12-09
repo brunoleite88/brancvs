@@ -34,7 +34,7 @@
                 <span class="badge bg-light text-secondary border px-2 py-1">
                     <i class="bi bi-card-checklist me-1"></i>{{eixo.objetivos?.length || 0}} objetivo(s)
                 </span>
-                <action-button icon="bi bi-plus-circle" label="Novo Objetivo" color="btn-outline-primary btn-sm" [data]="eixo"
+                <action-button *ngIf="canEdit" icon="bi bi-plus-circle" label="Novo Objetivo" color="btn-outline-primary btn-sm" [data]="eixo"
                     [onClick]="onObjetivoAddClick.bind(this)"></action-button>
             </div>
         </div>
@@ -57,7 +57,7 @@
                     <div class="empty-dropzone p-4 text-center rounded">
                         <i class="bi bi-inbox fs-3 text-muted d-block mb-1"></i>
                         <span class="text-secondary fw-semibold">Nenhum objetivo cadastrado para este eixo.</span>
-                        <p class="text-muted small mb-0 mt-1">Arraste um objetivo de outro eixo ou clique no botão "+ Novo Objetivo" acima.</p>
+                        <p *ngIf="canEdit" class="text-muted small mb-0 mt-1">Arraste um objetivo de outro eixo ou clique no botão "+ Novo Objetivo" acima.</p>
                     </div>
                 </div>
 
@@ -70,7 +70,7 @@
                         <!-- Topo do Card: Nome e Arraste -->
                         <div>
                             <div class="objetivo-header p-3 pb-2 d-flex align-items-start">
-                                <span dndHandle class="drag-handle me-2 text-muted" title="Arraste para mover">
+                                <span *ngIf="canEdit" dndHandle class="drag-handle me-2 text-muted" title="Arraste para mover">
                                     <i class="bi bi-grip-vertical fs-5"></i>
                                 </span>
                                 <div class="objetivo-nome fw-semibold text-dark flex-grow-1 text-break">
@@ -98,7 +98,7 @@
                                 (dndStart)="onObjetivoDragStart($event)" dndType="objetivo" dndEffectAllowed="move">
                                 <div class="d-flex justify-content-between align-items-start">
                                     <div class="d-flex align-items-start me-2 flex-grow-1">
-                                        <span dndHandle class="drag-handle-sub text-muted me-1" title="Arraste para mover">
+                                        <span *ngIf="canEdit" dndHandle class="drag-handle-sub text-muted me-1" title="Arraste para mover">
                                             <i class="bi bi-grip-vertical"></i>
                                         </span>
                                         <span class="subobjetivo-title text-break small fw-medium text-dark">
@@ -124,9 +124,9 @@
                             <div class="action-buttons d-flex gap-1">
                                 <action-button icon="bi bi-file-earmark-bar-graph" hint="Entregas do Objetivo" [data]="objetivo"
                                     [onClick]="this.onObjetivoClick.bind(this)" color="btn-light text-primary btn-sm px-2"></action-button>
-                                <action-button icon="bi bi-pencil-square" hint="Editar Objetivo" [data]="objetivo"
+                                <action-button *ngIf="canEdit" icon="bi bi-pencil-square" hint="Editar Objetivo" [data]="objetivo"
                                     [onClick]="this.onObjetivoEditClick.bind(this)" color="btn-light text-secondary btn-sm px-2"></action-button>
-                                <action-button icon="bi bi-trash" hint="Excluir Objetivo" [data]="objetivo"
+                                <action-button *ngIf="canEdit" icon="bi bi-trash" hint="Excluir Objetivo" [data]="objetivo"
                                     [onClick]="this.onObjetivoDeleteClick.bind(this)" color="btn-light text-danger btn-sm px-2"></action-button>
                             </div>
                         </div>

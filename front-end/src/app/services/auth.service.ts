@@ -194,7 +194,7 @@ export class AuthService {
       if (token?.length) localStorage.setItem("petrvs_api_token", token);
       if (this.hasPermissionTo("CTXT_GEST")) usuarioContextos.push("GESTAO");
       if (this.hasPermissionTo("CTXT_EXEC")) usuarioContextos.push("EXECUCAO");
-      if (this.hasPermissionTo("CTXT_DEV")) usuarioContextos.push("DEV");
+      if (this.canAccessDevModule()) usuarioContextos.push("DEV");
       if (this.hasPermissionTo("CTXT_ADM")) usuarioContextos.push("ADMINISTRADOR");
       if (this.hasPermissionTo("CTXT_RX")) usuarioContextos.push("RAIOX");
       if (!usuarioContextos.includes(this.usuario?.config.menu_contexto)) this.gb.contexto = this.app?.menuContexto.find(c => c.key === this.usuario?.config.menu_contexto);
@@ -436,6 +436,136 @@ export class AuthService {
 
   public isUsuarioDeveloper(): boolean {
     return (this.usuario?.perfil?.nivel ?? Perfil.NIVEL.DESENVOLVEDOR) === Perfil.NIVEL.DESENVOLVEDOR;
+  }
+
+  private normalizarTexto(texto?: string | null): string {
+    return (texto || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toUpperCase();
+  }
+
+  private pertenceUnidadeMatch(
+    matcher: (unidade?: { sigla?: string | null; nome?: string | null } | null) => boolean,
+  ): boolean {
+    if (this.unidadesVinculadas?.some(u => matcher(u))) return true;
+    if (this.usuario?.areas_trabalho?.some(a => matcher(a.unidade))) return true;
+    return matcher(this.unidade);
+  }
+
+  private isUnidadeCorregedoria(unidade?: { sigla?: string | null; nome?: string | null } | null): boolean {
+    const sigla = (unidade?.sigla || '').trim().toUpperCase();
+    const nome = this.normalizarTexto(unidade?.nome);
+    return sigla === 'CG' || sigla.startsWith('CG-') || nome.includes('CORREGEDORIA');
+  }
+
+  private isUnidadeComissaoPlanejamento(unidade?: { sigla?: string | null; nome?: string | null } | null): boolean {
+    const sigla = (unidade?.sigla || '').trim().toUpperCase();
+    const nome = this.normalizarTexto(unidade?.nome);
+    return sigla === 'CP' || nome.includes('COMISSAO DE PLANEJAMENTO');
+  }
+
+  private isUnidadePgaae(unidade?: { sigla?: string | null; nome?: string | null } | null): boolean {
+    const sigla = (unidade?.sigla || '').trim().toUpperCase();
+    const nome = this.normalizarTexto(unidade?.nome);
+    return sigla === 'PGAAE' || sigla.startsWith('PGAAE-') || nome.includes('ASSUNTOS ESTRATEGICOS');
+  }
+
+  public isIntegranteCorregedoria(): boolean {
+    return this.pertenceUnidadeMatch(u => this.isUnidadeCorregedoria(u));
+  }
+
+  public canViewCorregedoriaPainel(): boolean {
+    return this.isIntegranteCorregedoria() || this.isAdmin() || this.isUsuarioDeveloper();
+  }
+
+  public canEditCorregedoriaPainel(): boolean {
+    return this.isIntegranteCorregedoria();
+  }
+
+  public isIntegranteComissaoPlanejamento(): boolean {
+    return this.pertenceUnidadeMatch(u => this.isUnidadeComissaoPlanejamento(u));
+  }
+
+  public canViewPlanejamentoModulo(): boolean {
+    return this.isIntegranteComissaoPlanejamento()
+      || this.isAdmin()
+      || this.isUsuarioDeveloper()
+      || this.hasPermissionTo(['MENU_GESTAO_ACESSO', 'MOD_PLAN_INST', 'MOD_RISCOS_CONS', 'MOD_RISCOS', 'MOD_CADV', 'MOD_PRGT']);
+  }
+
+  public canEditPlanejamento(): boolean {
+    return this.isIntegranteComissaoPlanejamento();
+  }
+
+  public canAccessCadastrosPlanejamento(): boolean {
+    return this.isIntegranteComissaoPlanejamento();
+  }
+
+  public isIntegrantePgaae(): boolean {
+    return this.pertenceUnidadeMatch(u => this.isUnidadePgaae(u));
+  }
+
+  public canAccessDevModule(): boolean {
+    return this.isIntegrantePgaae();
+  }
+
+  public canExecuteIntegracao(): boolean {
+    const nivel = this.usuario?.perfil?.nivel;
+    const ehTecnico = this.isUsuarioDeveloper()
+      || nivel === Perfil.NIVEL.ADM_MASTER
+      || this.hasPermissionTo('MOD_DEV_TUDO');
+    return this.isIntegrantePgaae() && ehTecnico;
+  }
+
+  public canImpersonateUser(): boolean {
+    return this.isIntegrantePgaae() && this.isAdmin();
+  }
+
+  public hasPapelGestor(): boolean {
+    if (
+      this.usuario?.gerencia_titular
+      || (this.usuario?.gerencias_substitutas?.length ?? 0) > 0
+      || (this.usuario?.gerencias_delegadas?.length ?? 0) > 0
+    ) {
+      return true;
+    }
+
+    const gestorPorArea = this.usuario?.areas_trabalho?.some(area =>
+      area.atribuicoes?.some(a =>
+        ['GESTOR', 'GESTOR_SUBSTITUTO', 'GESTOR_DELEGADO'].includes(String(a.atribuicao || '').toUpperCase()),
+      ),
+    );
+    if (gestorPorArea) {
+      return true;
+    }
+
+    return this.isGestorAlgumaAreaTrabalho(true, true);
+  }
+
+  public canViewPainelGerencial(): boolean {
+    return this.hasPapelGestor()
+      || this.isIntegrantePgaae()
+      || this.isIntegranteComissaoPlanejamento();
+  }
+
+  public canViewCockpitGabinete(): boolean {
+    const nivel = this.usuario?.perfil?.nivel;
+    return this.isIntegrantePgaae() && (
+      this.hasPermissionTo('MOD_PAINEL_COCKPIT')
+      || this.isAdmin()
+      || this.isUsuarioDeveloper()
+      || nivel === Perfil.NIVEL.ADM_MASTER
+    );
+  }
+
+  public canViewProjetosPainel(): boolean {
+    return this.canViewPainelGerencial() && (
+      this.isIntegrantePgaae()
+      || this.isIntegranteComissaoPlanejamento()
+      || this.hasPermissionTo(['MOD_PROJ', 'MOD_PROJ_CONS'])
+    );
   }
 
   public isUsuarioConsulta(): boolean {

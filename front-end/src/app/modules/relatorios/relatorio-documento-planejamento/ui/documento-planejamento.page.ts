@@ -48,7 +48,7 @@ export class RelatorioDocumentoPlanejamentoPage implements OnInit {
   readonly erroMensagem = signal<string | null>(null);
   readonly documento = signal<DocumentoPlanejamentoPayload | null>(null);
 
-  readonly podeEditarPlanejamento = computed(() => this.auth.hasPermissionTo('MOD_PLAN_INST_EDT'));
+  readonly podeEditarPlanejamento = computed(() => this.auth.canEditPlanejamento());
 
   readonly dimensoesPestal = computed<AnaliseBlocoItem[]>(() => {
     const pestal = this.documento()?.secoes.analises.pestal;

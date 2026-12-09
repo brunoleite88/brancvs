@@ -35,8 +35,8 @@ export class ProgramaListComponent extends PageListBase<Programa, ProgramaDaoSer
     });
 
     this.addOption(this.OPTION_INFORMACOES);
-    this.addOption(this.OPTION_EXCLUIR, "MOD_PRGT_EXCL");
-    this.addOption(this.OPTION_LOGS, "MOD_AUDIT_LOG");
+    if (this.auth.canEditPlanejamento()) this.addOption(this.OPTION_EXCLUIR);
+    if (this.auth.canAccessDevModule()) this.addOption(this.OPTION_LOGS);
 
     this.BOTAO_CONCLUIR = { label: "Concluir", icon: "bi bi-journal-check", onClick:this.concluir.bind(this) };
 
@@ -44,7 +44,7 @@ export class ProgramaListComponent extends PageListBase<Programa, ProgramaDaoSer
 
   public dynamicButtons(row: Programa): ToolbarButton[] {
     let result: ToolbarButton[] = [];
-    if (this.auth.hasPermissionTo("MOD_PRGT_CONCL") && this.programaService.programaVigente(row)) {
+    if (this.auth.canEditPlanejamento() && this.programaService.programaVigente(row)) {
       //result.push(this.BOTAO_CONCLUIR);
     }
     return result;

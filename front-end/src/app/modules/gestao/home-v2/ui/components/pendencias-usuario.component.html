@@ -212,10 +212,10 @@
         <div class="home-card-footer pt-2 border-top mt-2">
           @if (acessoCorregedoria()) {
             <button type="button" class="home-card-action-btn" (click)="irParaPainelCorregedoria()">
-              Painel da Corregedoria
+              Corregedoria
             </button>
             <a class="home-card-action-link" role="button" (click)="irParaPainelCorregedoria()">
-              Homologar &rarr;
+              {{ podeEditarCorregedoria ? 'Homologar' : 'Visualizar' }} &rarr;
             </a>
           } @else {
             <span class="small text-muted">Validações em dia</span>

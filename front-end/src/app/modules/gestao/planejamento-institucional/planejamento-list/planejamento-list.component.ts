@@ -48,7 +48,7 @@ export class PlanejamentoListComponent extends PageListBase<Planejamento, Planej
       'planejamento_superior.objetivos'
     ];
     // Testa se o usuário possui permissão para exibir planejamentos institucionais
-    if (this.auth.hasPermissionTo("MOD_PLAN_INST")) {
+    if (this.auth.canViewPlanejamentoModulo()) {
       this.options.push({
         icon: "bi bi-info-circle",
         label: "Informações",
@@ -56,14 +56,16 @@ export class PlanejamentoListComponent extends PageListBase<Planejamento, Planej
       });
     }
     // Testa se o usuário possui permissão para excluir planejamentos institucionais
-    if (this.auth.hasPermissionTo("MOD_PLAN_INST_EXCL")) {
+    if (this.auth.canEditPlanejamento()) {
       this.options.push({
         icon: "bi bi-trash",
         label: "Excluir",
         onClick: this.delete.bind(this)
       });
     }
-    this.addOption(this.OPTION_LOGS, "MOD_AUDIT_LOG");
+    if (this.auth.canAccessDevModule()) {
+      this.addOption(this.OPTION_LOGS);
+    }
   }  
 
   ngAfterViewInit(): void {

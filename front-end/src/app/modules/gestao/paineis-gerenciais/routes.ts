@@ -5,6 +5,11 @@ import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.s
 import { UnidadeService } from 'src/app/v2/services/unidade.service';
 import { PainelApiClient } from './infra/painel-api.client';
 import { GestaoRiscosApiClient } from '../gestao-riscos/infra/gestao-riscos-api.client';
+import {
+  cockpitGabineteGuard,
+  planejamentoConsultaGuard,
+  projetosPainelGuard,
+} from 'src/app/guards/modulo-acesso.guards';
 
 export const routes: Routes = [
   {
@@ -25,6 +30,7 @@ export const routes: Routes = [
       },
       {
         path: 'cockpit-gabinete',
+        canActivate: [cockpitGabineteGuard],
         data: { breadcrumb: 'Cockpit do Gabinete' },
         loadComponent: () =>
           import('./ui/pages/cockpit-gabinete.page').then(m => m.CockpitGabinetePage),
@@ -48,6 +54,7 @@ export const routes: Routes = [
       },
       {
         path: 'projetos',
+        canActivate: [projetosPainelGuard],
         data: { breadcrumb: 'Projetos' },
         loadComponent: () =>
           import('./ui/pages/projetos-painel.page').then(m => m.ProjetosPainelPage),
@@ -60,6 +67,7 @@ export const routes: Routes = [
       },
       {
         path: 'riscos',
+        canActivate: [planejamentoConsultaGuard],
         data: { breadcrumb: 'Gestão de Riscos Institucionais' },
         loadComponent: () =>
           import('../gestao-riscos/ui/gestao-riscos.page').then(m => m.GestaoRiscosPage),

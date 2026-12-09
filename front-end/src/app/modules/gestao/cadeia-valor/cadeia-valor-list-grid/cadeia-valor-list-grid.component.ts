@@ -41,8 +41,12 @@ export class CadeiaValorListGridComponent  extends PageListBase<CadeiaValor, Cad
       entidade_id: {default: null}
      });
      this.addOption(this.OPTION_INFORMACOES);
-     this.addOption(this.OPTION_EXCLUIR, "MOD_CADV_EXCL");
-     this.addOption(this.OPTION_LOGS, "MOD_AUDIT_LOG");
+     if (this.auth.canEditPlanejamento()) {
+       this.addOption(this.OPTION_EXCLUIR);
+     }
+     if (this.auth.canAccessDevModule()) {
+       this.addOption(this.OPTION_LOGS);
+     }
   }
 
   public filterWhere = (filter: FormGroup) => {

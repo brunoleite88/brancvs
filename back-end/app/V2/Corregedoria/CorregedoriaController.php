@@ -9,12 +9,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Throwable;
 
 class CorregedoriaController extends Controller
 {
     public function __construct(
         private readonly CorregedoriaService $service,
+        private readonly CorregedoriaAuthorization $authorization,
     ) {}
 
     public function meuRelatorio(Request $request, int $mes, int $ano): JsonResponse
@@ -60,9 +62,12 @@ class CorregedoriaController extends Controller
     public function unidades(): JsonResponse
     {
         try {
+            $this->authorization->exigirVisualizacaoPainel();
             $result = $this->service->listarUnidades();
 
             return response()->json(['success' => true, 'data' => $result]);
+        } catch (AccessDeniedHttpException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -102,9 +107,12 @@ class CorregedoriaController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
+            $this->authorization->exigirVisualizacaoPainel();
             $result = $this->service->listarRelatorios($request->all());
 
             return response()->json(['success' => true, 'data' => $result]);
+        } catch (AccessDeniedHttpException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
@@ -114,12 +122,14 @@ class CorregedoriaController extends Controller
     public function analiseCorregedoria(Request $request, string $id): JsonResponse
     {
         try {
-            $corregedorId = Auth::id();
+            $corregedor = $this->authorization->exigirEdicaoPainel();
             $status = $request->input('status', 'HOMOLOGADO');
             $observacoes = $request->input('observacoes');
-            $relatorio = $this->service->analiseCorregedoria($corregedorId, $id, $status, $observacoes);
+            $relatorio = $this->service->analiseCorregedoria((string) $corregedor->id, $id, $status, $observacoes);
 
             return response()->json(['success' => true, 'data' => $relatorio]);
+        } catch (AccessDeniedHttpException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             report($e);
             return response()->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);

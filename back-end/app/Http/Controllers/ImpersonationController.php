@@ -7,6 +7,7 @@ use App\Services\CalendarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Usuario;
+use App\V2\Dev\DevModuleAuthorization;
 use Illuminate\Http\JsonResponse;
 use Lab404\Impersonate\Services\ImpersonateManager;
 
@@ -27,8 +28,8 @@ class ImpersonationController extends Controller
         $manager = app(ImpersonateManager::class);
         $operator = $this->resolveImpersonationOperator($authenticated, $manager);
 
-        if (!$operator || !$operator->canImpersonate()) {
-            return response()->json(['error' => 'Você não tem permissão para impersonar usuários.'], 403);
+        if (!$operator || !app(DevModuleAuthorization::class)->podePersonificar($operator)) {
+            return response()->json(['error' => DevModuleAuthorization::MSG_IMPERSONATE_NEGADA], 403);
         }
 
         $usuario = Usuario::findOrFail($request->user_id);

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { AtalhoCardComponent } from './atalho-card.component';
 import { HomeApiClient, MeusPlanosVigentesResponse } from '../../infra/home-api.client';
 import { MessageService } from 'src/app/v2/services/message.service';
+import { AuthService } from 'src/app/services/auth.service';
 
 @Component({
   selector: 'home-acoes-gerenciais',
@@ -16,6 +17,11 @@ export class AcoesGerenciaisComponent {
   private readonly router = inject(Router);
   private readonly homeApi = inject(HomeApiClient);
   private readonly message = inject(MessageService);
+  private readonly auth = inject(AuthService);
+
+  get podeVerCorregedoria(): boolean {
+    return this.auth.canViewCorregedoriaPainel();
+  }
 
   readonly unidadeId = input.required<string>();
 

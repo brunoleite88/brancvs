@@ -5,9 +5,13 @@ namespace Tests\IntegrationTenant\Controllers\V2;
 use App\Enums\PerfilEnum;
 use App\Models\Perfil;
 use App\Models\TipoPlanejamentoObjetivo;
+use App\Models\Unidade;
+use App\Models\UnidadeIntegrante;
+use App\Models\UnidadeIntegranteAtribuicao;
 use App\Models\Usuario;
 use App\V2\Planejamento\TipoObjetivo\TipoPlanejamentoObjetivoController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     if (!Route::has('__tests.v2.tipo-objetivo.index')) {
@@ -27,7 +31,23 @@ beforeEach(function () {
     $perfilParticipante = Perfil::factory()->create(['nivel' => PerfilEnum::PARTICIPANTE->value]);
 
     $this->admMaster = Usuario::factory()->create(['perfil_id' => $perfilAdmMaster->id]);
+    $this->admMasterSemCp = Usuario::factory()->create(['perfil_id' => $perfilAdmMaster->id]);
     $this->participante = Usuario::factory()->create(['perfil_id' => $perfilParticipante->id]);
+
+    $unidadeCp = Unidade::factory()->create([
+        'sigla' => 'CP',
+        'nome' => 'Comissão de Planejamento',
+    ]);
+    $integrante = UnidadeIntegrante::create([
+        'id' => Str::uuid()->toString(),
+        'usuario_id' => $this->admMaster->id,
+        'unidade_id' => $unidadeCp->id,
+    ]);
+    UnidadeIntegranteAtribuicao::create([
+        'id' => Str::uuid()->toString(),
+        'unidade_integrante_id' => $integrante->id,
+        'atribuicao' => 'COLABORADOR',
+    ]);
 });
 
 // ── GET index ──────────────────────────────────────────────────────
@@ -128,6 +148,13 @@ describe('POST /api/v2/planejamento/tipo-objetivo', function () {
 
     test('participante recebe 403', function () {
         $this->actingAs($this->participante, 'web');
+
+        $this->postJson('/api/__tests/v2/planejamento/tipo-objetivo', ['nome' => 'X', 'estrutura' => 'planejamento_institucional'])
+            ->assertStatus(403);
+    });
+
+    test('ADM_MASTER fora da CP recebe 403', function () {
+        $this->actingAs($this->admMasterSemCp, 'web');
 
         $this->postJson('/api/__tests/v2/planejamento/tipo-objetivo', ['nome' => 'X', 'estrutura' => 'planejamento_institucional'])
             ->assertStatus(403);

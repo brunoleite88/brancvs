@@ -9,6 +9,7 @@ use App\Repository\PlanoEntregaRepository;
 use App\Repository\PlanoTrabalhoConsolidacaoRepository;
 use App\Repository\PlanoTrabalhoRepository;
 use App\Repository\UnidadeRepository;
+use App\V2\Corregedoria\CorregedoriaAuthorization;
 use App\V2\PlanoEntrega\DataProviders\AvaliacaoPendentePEDataProvider;
 use App\V2\PlanoEntrega\DataProviders\HomologacaoPendentePEDataProvider;
 use App\V2\PlanoEntrega\DataProviders\RegistroExecucaoAtrasoPEDataProvider;
@@ -94,38 +95,11 @@ class PendenciasUsuario
     }
 
     /**
-     * Verifica se o usuário possui perfil de administração ou vínculo com a Corregedoria-Geral (CG).
+     * Verifica se o usuário possui acesso de visualização à Corregedoria (CG ou Admin/Desenvolvedor).
      */
     private function possuiAcessoCorregedoria(string $usuarioId): bool
     {
-        $nivelPerfil = DB::table('usuarios as u')
-            ->join('perfis as p', 'p.id', '=', 'u.perfil_id')
-            ->where('u.id', $usuarioId)
-            ->value('p.nivel');
-
-        if ($nivelPerfil !== null && in_array((int) $nivelPerfil, [0, 1, 2], true)) {
-            return true;
-        }
-
-        if (Schema::hasTable('usuarios_integrantes') && Schema::hasTable('unidades')) {
-            $vinculadoCorregedoria = DB::table('usuarios_integrantes as ui')
-                ->join('unidades as un', 'un.id', '=', 'ui.unidade_id')
-                ->where('ui.usuario_id', $usuarioId)
-                ->whereNull('ui.deleted_at')
-                ->whereNull('un.deleted_at')
-                ->where(function ($q) {
-                    $q->where('un.sigla', 'CG')
-                      ->orWhere('un.sigla', 'LIKE', 'CG-%')
-                      ->orWhere('un.nome', 'LIKE', '%Corregedoria%');
-                })
-                ->exists();
-
-            if ($vinculadoCorregedoria) {
-                return true;
-            }
-        }
-
-        return false;
+        return app(CorregedoriaAuthorization::class)->podeVisualizarPainelPorId($usuarioId);
     }
 
     /**

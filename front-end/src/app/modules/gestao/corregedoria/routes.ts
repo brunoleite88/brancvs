@@ -1,7 +1,10 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { authTenantVersionInterceptor, errorInterceptor } from 'src/app/v2/infra/http/interceptors';
 import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.service';
+import { AuthService } from 'src/app/services/auth.service';
+import { DialogService } from 'src/app/services/dialog.service';
 import { CorregedoriaApiClient } from './infra/corregedoria-api.client';
 
 export const routes: Routes = [
@@ -21,7 +24,13 @@ export const routes: Routes = [
       },
       {
         path: 'painel',
-        data: { breadcrumb: 'Painel de Corregedoria' },
+        data: { breadcrumb: 'Corregedoria' },
+        canActivate: [() => {
+          const auth = inject(AuthService);
+          if (auth.canViewCorregedoriaPainel()) return true;
+          inject(DialogService).alert('Permissão negada', 'Acesso restrito a integrantes da unidade Corregedoria-Geral (CG).');
+          return inject(Router).parseUrl('/home-v2');
+        }],
         loadComponent: () =>
           import('./ui/corregedoria-painel.component').then(m => m.CorregedoriaPainelComponent),
       },
