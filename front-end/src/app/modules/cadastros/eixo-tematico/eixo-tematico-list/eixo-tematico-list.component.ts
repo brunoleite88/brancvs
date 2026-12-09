@@ -27,7 +27,7 @@ export class EixoTematicoListComponent extends PageListBase<EixoTematico, EixoTe
       planejamento_id: {default: null}
      });
     // Testa se o usuário possui permissão para consultar eixos temáticos
-    if (this.auth.hasPermissionTo("MOD_EXTM")) {
+    if (this.auth.canAccessCadastrosPlanejamento()) {
       this.options.push({
         icon: "bi bi-info-circle",
         label: "Informações",
@@ -35,14 +35,16 @@ export class EixoTematicoListComponent extends PageListBase<EixoTematico, EixoTe
       });
     }
     // Testa se o usuário possui permissão para excluir eixos temáticos
-    if (this.auth.hasPermissionTo("MOD_EXTM_EXCL")) {
+    if (this.auth.canEditPlanejamento()) {
       this.options.push({
         icon: "bi bi-trash",
         label: "Excluir",
         onClick: this.delete.bind(this)
       });
     }
-    this.addOption(this.OPTION_LOGS, "MOD_AUDIT_LOG");
+    if (this.auth.canAccessDevModule()) {
+      this.addOption(this.OPTION_LOGS);
+    }
   }
   
 

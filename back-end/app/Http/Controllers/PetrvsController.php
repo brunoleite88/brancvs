@@ -9,6 +9,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\View;
 use App\Services\PetrvsService;
 use App\Http\Controllers\ControllerBase;
+use App\V2\Dev\DevModuleAuthorization;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
 use Stancl\Tenancy\Database\Models\Domain;
@@ -26,6 +27,7 @@ class PetrvsController extends ControllerBase
    */
   public function checkPermissions($action, $request, $service, $unidade, $usuario)
   {
+    app(DevModuleAuthorization::class)->exigirIntegrantePgaae($usuario);
   }
 
   /**
@@ -122,12 +124,13 @@ class PetrvsController extends ControllerBase
   public function showTables(Request $request)
   {
     try {
+      app(DevModuleAuthorization::class)->exigirIntegrantePgaae($request->user());
       return response()->json([
         'success' => true,
         'tabelas' => $this->service->showTables()
       ]);
-    }  catch (IBaseException $e) {
-      return response()->json(['error' => $e->getMessage()]);
+    } catch (IBaseException $e) {
+      return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
   }
   catch (Throwable $e) {
       $dataError = throwableToArrayLog($e);

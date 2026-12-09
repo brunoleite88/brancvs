@@ -13,18 +13,14 @@ class ProgramaController extends ControllerBase {
     public $updatable = ["participantes"];
 
     public function checkPermissions($action, $request, $service, $unidade, $usuario) {
+        $auth = app(\App\V2\Planejamento\PlanejamentoAuthorization::class);
+
         switch ($action) {
-            case 'STORE':
-                if (!$usuario->hasPermissionTo('MOD_PRGT_INCL')) throw new ServerException("ProgramaStore", "Inserção não realizada");
-                break;
-            case 'EDIT':
-                if (!$usuario->hasPermissionTo('MOD_PRGT_EDT')) throw new ServerException("ProgramaStore", "Edição não realizada");
-                break;
             case 'CONCLUIR':
-                if (!$usuario->hasPermissionTo('MOD_PRGT_CONCL')) throw new ServerException("ProgramaConcluir", "Conclusão não realizada");
+                $auth->exigirEdicaoComissao($usuario, "ProgramaConcluir", "Conclusão não realizada");
                 break;
             case 'DESTROY':
-                if (!$usuario->hasPermissionTo('MOD_PRGT_EXCL')) throw new ServerException("ProgramaDestroy", "Exclusão não realizada");
+                $auth->exigirEdicaoComissao($usuario, "ProgramaDestroy", "Exclusão não realizada");
 
                 $data = $request->validate([
                     'id' => ['required'],
@@ -36,10 +32,15 @@ class ProgramaController extends ControllerBase {
                     throw new ServerException("ValidateProgramaDestroy");
                 }
 
-                if (count($programa->planosEntrega) > 0) {
-                    throw new ServerException("ValidateProgramaDestroy");
-                }
-
+                break;
+            default:
+                $auth->checarControllerBase(
+                    (string) $action,
+                    $usuario,
+                    "ProgramaStore",
+                    "ProgramaUpdate",
+                    "ProgramaDestroy",
+                );
                 break;
         }
     }

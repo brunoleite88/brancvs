@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { Routes } from '@angular/router';
 import { AuthGuard } from 'src/app/guards/auth.guard';
+import { planejamentoConsultaGuard } from 'src/app/guards/modulo-acesso.guards';
 import { ConfigResolver } from 'src/app/resolvies/config.resolver';
 import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.service';
 import { ARVORE_CONFIG, ARVORE_DATA_PROVIDER } from 'src/app/v2/components/arvore-institucional/tokens';
@@ -19,7 +20,7 @@ export const cadeiaValorArvoreRoutes: Routes = [
       import('src/app/v2/components/arvore-institucional/ui/arvore-institucional.page').then(
         m => m.ArvoreInstitucionalPage
       ),
-    canActivate: [AuthGuard],
+    canActivate: [AuthGuard, planejamentoConsultaGuard],
     resolve: { config: ConfigResolver },
     runGuardsAndResolvers: 'always',
     data: {

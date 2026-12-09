@@ -1,6 +1,13 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { AuthGuard } from './guards/auth.guard';
+import {
+  devImpersonateGuard,
+  devModuloGuard,
+  painelGerencialGuard,
+  planejamentoCadastrosGuard,
+  planejamentoConsultaGuard,
+} from './guards/modulo-acesso.guards';
 import { ConfigComponent } from './modules/config/config.component';
 import { LoginRetornoComponent } from './modules/login/login-retorno/login-retorno.component';
 import { LoginComponent } from './modules/login/login.component';
@@ -12,7 +19,7 @@ import {TesteImpersonateComponent} from "./modules/teste/teste-impersonate/teste
 const routes: Routes = [
   { path: 'panel-login', component: PanelLoginComponent },
   { path: 'panel', loadChildren: () => import('./modules/panel/panel.module').then(m => m.PanelModule), canActivate: [PanelGuard] },
-  { path: 'impersonate', component: TesteImpersonateComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Personificar", permission: 'MENU_DEV_ACESSO', requireAdmin: true } },
+  { path: 'impersonate', component: TesteImpersonateComponent, canActivate: [AuthGuard, devImpersonateGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Personificar" } },
   { path: 'home', loadChildren: () => import('./modules/home/home.module').then(m => m.HomeModule), canActivate: [AuthGuard] },
   { path: 'login', component: LoginComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Login SIGMA", login: true } },
   { path: 'login-retorno', component: LoginRetornoComponent, data: { title: "Retorno de login", login: true } },
@@ -23,7 +30,7 @@ const routes: Routes = [
   { path: 'cadastros/cidade', loadChildren: () => import('./modules/cadastros/cidade/cidade.module').then(m => m.CidadeModule), canActivate: [AuthGuard] },
   { path: 'cadastros/cliente', loadChildren: () => import('./modules/cadastros/cliente/cliente.module').then(m => m.ClienteModule), canActivate: [AuthGuard] },
   { path: 'cadastros/entrega', loadChildren: () => import('./modules/cadastros/entrega/entrega.module').then(m => m.EntregaModule), canActivate: [AuthGuard] },
-  { path: 'cadastros/eixo-tematico', loadChildren: () => import('./modules/cadastros/eixo-tematico/eixo-tematico.module').then(m => m.EixoTematicoModule), canActivate: [AuthGuard] },
+  { path: 'cadastros/eixo-tematico', loadChildren: () => import('./modules/cadastros/eixo-tematico/eixo-tematico.module').then(m => m.EixoTematicoModule), canActivate: [AuthGuard, planejamentoCadastrosGuard] },
   { path: 'cadastros/feriado', loadChildren: () => import('./modules/cadastros/feriado/feriado.module').then(m => m.FeriadoModule), canActivate: [AuthGuard] },
   { path: 'cadastros/templates', loadChildren: () => import('./modules/uteis/templates/template.module').then(m => m.TemplateModule), canActivate: [AuthGuard] },
   { path: 'cadastros/tipo-tarefa', loadChildren: () => import('./modules/cadastros/tipo-tarefa/tipo-tarefa.module').then(m => m.TipoTarefaModule), canActivate: [AuthGuard] },
@@ -33,7 +40,7 @@ const routes: Routes = [
   { path: 'cadastros/tipo-documento', loadChildren: () => import('./modules/cadastros/tipo-documento/tipo-documento.module').then(m => m.TipoDocumentoModule), canActivate: [AuthGuard] },
   { path: 'cadastros/tipo-justificativa', loadChildren: () => import('./modules/cadastros/tipo-justificativa/tipo-justificativa.module').then(m => m.TipoJustificativaModule), canActivate: [AuthGuard] },
   { path: 'cadastros/tipo-motivo-afastamento', loadChildren: () => import('./modules/cadastros/tipo-motivo-afastamento/tipo-motivo-afastamento.module').then(m => m.TipoMotivoAfastamentoModule), canActivate: [AuthGuard] },
-  { path: 'cadastros/tipo-objetivo', loadChildren: () => import('./modules/cadastros/tipo-objetivo-v2/routes').then(m => m.routes), canActivate: [AuthGuard] },
+  { path: 'cadastros/tipo-objetivo', loadChildren: () => import('./modules/cadastros/tipo-objetivo-v2/routes').then(m => m.routes), canActivate: [AuthGuard, planejamentoCadastrosGuard] },
   { path: 'cadastros/tipo-processo', loadChildren: () => import('./modules/cadastros/tipo-processo/tipo-processo.module').then(m => m.TipoProcessoModule), canActivate: [AuthGuard] },
   { path: 'gestao/ocorrencia', loadChildren: () => import('./modules/gestao/afastamento/afastamento.module').then(m => m.AfastamentoModule), canActivate: [AuthGuard] },
   { path: 'gestao/programa', loadChildren: () => import('./modules/gestao/programa/programa.module').then(m => m.ProgramaModule), canActivate: [AuthGuard] },
@@ -49,11 +56,11 @@ const routes: Routes = [
 
   { path: 'home-v2', loadChildren: () => import('./modules/gestao/home-v2/routes').then(m => m.routes), canActivate: [AuthGuard] },
   { path: 'gestao/ocorrencia-v2', loadChildren: () => import('./modules/gestao/ocorrencia-v2/routes').then(m => m.routes), canActivate: [AuthGuard] },
-  { path: 'gestao/paineis-gerenciais', loadChildren: () => import('./modules/gestao/paineis-gerenciais/routes').then(m => m.routes), canActivate: [AuthGuard], data: { permission: 'MOD_PAINEL_GER' } },
+  { path: 'gestao/paineis-gerenciais', loadChildren: () => import('./modules/gestao/paineis-gerenciais/routes').then(m => m.routes), canActivate: [AuthGuard, painelGerencialGuard] },
   { path: 'gestao/plano-entrega', loadChildren: () => import('./modules/gestao/plano-entrega/plano-entrega.module').then(m => m.PlanoEntregaModule), canActivate: [AuthGuard] },
   { path: 'gestao/projeto', loadChildren: () => import('./modules/gestao/projeto/projeto.module').then(m => m.ProjetoModule), canActivate: [AuthGuard] },
   { path: 'gestao/corregedoria', loadChildren: () => import('./modules/gestao/corregedoria/routes').then(m => m.routes), canActivate: [AuthGuard] },
-  { path: 'gestao/riscos', loadChildren: () => import('./modules/gestao/gestao-riscos/routes').then(m => m.routes), canActivate: [AuthGuard] },
+  { path: 'gestao/riscos', loadChildren: () => import('./modules/gestao/gestao-riscos/routes').then(m => m.routes), canActivate: [AuthGuard, planejamentoConsultaGuard] },
   { path: 'gestao/desdobramento', loadChildren: () => import('./modules/gestao/desdobramento/desdobramento.module').then(m => m.DesdobramentoModule), canActivate: [AuthGuard] },
   { path: 'gestao/produto', loadChildren: () => import('./modules/gestao/produto/produto.module').then(m => m.ProdutoModule), canActivate: [AuthGuard] },
   { path: 'gestao/solucao', loadChildren: () => import('./modules/gestao/solucoes/solucao.module').then(m => m.SolucaoModule), canActivate: [AuthGuard] },
@@ -72,8 +79,8 @@ const routes: Routes = [
     canActivate: [AuthGuard],
     data: { breadcrumb: 'Consulta de Envio' }
   },
-  { path: 'logs', loadChildren: () => import('./modules/logs/log.module').then(m => m.LogModule), canActivate: [AuthGuard] },
-  { path: 'rotinas', loadChildren: () => import('./modules/rotinas/rotina.module').then(m => m.RotinaModule), canActivate: [AuthGuard] },
+  { path: 'logs', loadChildren: () => import('./modules/logs/log.module').then(m => m.LogModule), canActivate: [AuthGuard, devModuloGuard] },
+  { path: 'rotinas', loadChildren: () => import('./modules/rotinas/rotina.module').then(m => m.RotinaModule), canActivate: [AuthGuard, devModuloGuard] },
   { path: 'relatorios', loadChildren: () => import('./modules/relatorios/relatorio.module').then(m => m.RelatorioModule), canActivate: [AuthGuard] },
   { path: 'siape', loadChildren: () => import('./modules/siape/siape.module').then(m => m.SiapeModule), canActivate: [AuthGuard] },
   { path: '', redirectTo: 'login', pathMatch: 'full' }

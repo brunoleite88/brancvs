@@ -3,20 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\ControllerBase;
-use App\Exceptions\ServerException;
+use App\V2\Dev\DevModuleAuthorization;
 
 class IntegracaoServidorController extends ControllerBase {
     public function checkPermissions($action, $request, $service, $unidade, $usuario) {
+        $auth = app(DevModuleAuthorization::class);
+
         switch ($action) {
-            case 'STORE':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore");
+            case 'QUERY':
+            case 'GETBYID':
+            case 'SEARCHTEXT':
+            case 'SEARCHKEY':
+            case 'GETALLIDS':
+                $auth->exigirIntegrantePgaae($usuario);
                 break;
-            case 'EDIT':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeEdit");
-                break;
-            case 'DESTROY':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeDestroy");
+            default:
+                $auth->exigirTecnicoPgaae($usuario);
                 break;
         }
-     }
+    }
 }

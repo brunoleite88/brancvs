@@ -19,7 +19,7 @@ Route::get('/teste', function (Request $request) { return ["CENTRAL"]; }); */
 /*Route::middleware([OnlyLocal::class])
     ->get('/rotinas-diarias/run', [RotinasDiariasController::class, 'run']);*/
 
-Route::get('/_test-error-500', function (Request $request) {
+Route::middleware(['panel'])->get('/_test-error-500', function (Request $request) {
     throw new \RuntimeException('Teste Microsoft Teams - erro 500 forçado');
 });
 

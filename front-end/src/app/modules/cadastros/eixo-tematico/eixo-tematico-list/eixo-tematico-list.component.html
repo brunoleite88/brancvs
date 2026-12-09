@@ -1,4 +1,4 @@
-<grid [dao]="dao" [add]="add" [title]="isModal ? '' : title" [hasAdd]="auth.hasPermissionTo('MOD_EXTM_INCL')" [hasEdit]="auth.hasPermissionTo('MOD_EXTM_EDT')"
+<grid [dao]="dao" [add]="add" [title]="isModal ? '' : title" [hasAdd]="auth.canEditPlanejamento()" [hasEdit]="auth.canEditPlanejamento()"
       [selectable]="selectable" (select)="onSelect($event)" [orderBy]="orderBy" [className]="'eixo-tematico'">
     <toolbar *ngIf="!selectable"></toolbar>
     <filter [deleted]="this.auth.hasPermissionTo('MOD_AUDIT_DEL')" [form]="filter" [where]="filterWhere" [submit]="filterSubmit.bind(this)" [clear]="filterClear.bind(this)" [collapseChange]="filterCollapseChange.bind(this)" [collapsed]="!selectable && filterCollapsed">

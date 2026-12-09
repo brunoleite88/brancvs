@@ -6,6 +6,8 @@ namespace App\V2\PainelGerencial\Repactuacao;
 
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
+use App\Models\Usuario;
+use App\Support\UnidadeVinculoChecker;
 use App\V2\PainelGerencial\PainelGerencialService;
 use App\V2\PainelGerencial\Sei\SeiDocumentoService;
 use Illuminate\Http\JsonResponse;
@@ -79,12 +81,12 @@ class RepactuacaoController extends Controller
     public function store(Request $request): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_REPACT_SOLICITAR') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para solicitar repactuação (MOD_REPACT_SOLICITAR).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarAcao(
+                'MOD_REPACT_SOLICITAR',
+                'Permissão insuficiente para solicitar repactuação (MOD_REPACT_SOLICITAR).'
+            );
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $validated = $request->validate([
@@ -116,12 +118,12 @@ class RepactuacaoController extends Controller
     public function homologar(Request $request, string $id): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_REPACT_DELIBERAR') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para deliberar repactuação (MOD_REPACT_DELIBERAR).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarAcao(
+                'MOD_REPACT_DELIBERAR',
+                'Permissão insuficiente para deliberar repactuação (MOD_REPACT_DELIBERAR).'
+            );
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $parecer = $request->input('parecer');
@@ -139,12 +141,12 @@ class RepactuacaoController extends Controller
     public function rejeitar(Request $request, string $id): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_REPACT_DELIBERAR') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para deliberar repactuação (MOD_REPACT_DELIBERAR).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarAcao(
+                'MOD_REPACT_DELIBERAR',
+                'Permissão insuficiente para deliberar repactuação (MOD_REPACT_DELIBERAR).'
+            );
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $request->validate(['parecer' => 'required|string']);
@@ -163,12 +165,12 @@ class RepactuacaoController extends Controller
     public function termoSei(Request $request, string $id)
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_SEI_EMITIR_DESPACHO') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para emitir termos do SEI-MA (MOD_SEI_EMITIR_DESPACHO).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarAcao(
+                'MOD_SEI_EMITIR_DESPACHO',
+                'Permissão insuficiente para emitir termos do SEI-MA (MOD_SEI_EMITIR_DESPACHO).'
+            );
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $doc = $this->seiService->gerarPdfRepactuacao($id);
@@ -185,12 +187,12 @@ class RepactuacaoController extends Controller
     public function vincularSei(Request $request, string $id): JsonResponse
     {
         try {
-            $this->painelService->validarAcesso();
-
-            /** @var \App\Models\Usuario|null $usuario */
-            $usuario = Auth::user();
-            if ($usuario && !$usuario->hasPermissionTo('MOD_SEI_VINCULAR') && !$usuario->is_admin) {
-                return response()->json(['error' => 'Permissão insuficiente para vincular processo administrativo SEI-MA (MOD_SEI_VINCULAR).'], Response::HTTP_FORBIDDEN);
+            $erroPermissao = $this->autorizarAcao(
+                'MOD_SEI_VINCULAR',
+                'Permissão insuficiente para vincular processo administrativo SEI-MA (MOD_SEI_VINCULAR).'
+            );
+            if ($erroPermissao !== null) {
+                return $erroPermissao;
             }
 
             $request->validate(['numero_processo_sei' => 'required|string']);
@@ -203,5 +205,22 @@ class RepactuacaoController extends Controller
             report($e);
             return response()->json(['error' => $e->getMessage()], Response::HTTP_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private function autorizarAcao(string $capacidade, string $mensagem): ?JsonResponse
+    {
+        $this->painelService->validarAcesso();
+
+        /** @var Usuario|null $usuario */
+        $usuario = Auth::user();
+        $adminPgaae = $usuario !== null
+            && (int) $usuario->is_admin === 1
+            && UnidadeVinculoChecker::pertencePgaae($usuario);
+
+        if ($usuario !== null && !$usuario->hasPermissionTo($capacidade) && !$adminPgaae) {
+            return response()->json(['error' => $mensagem], Response::HTTP_FORBIDDEN);
+        }
+
+        return null;
     }
 }

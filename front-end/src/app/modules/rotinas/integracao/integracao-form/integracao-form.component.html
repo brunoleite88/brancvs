@@ -61,7 +61,7 @@
                 <separator title="Deve ser atualizado pela Rotina de Integração:">
                     <input-switch labelPosition="right" [size]="4" label="Unidades" controlName="atualizar_unidades" [control]="form!.controls.atualizar_unidades" ></input-switch>
                     <input-switch labelPosition="right" [size]="4" label="Agentes Públicos" controlName="atualizar_servidores" [control]="form!.controls.atualizar_servidores" ></input-switch>
-                    <input-switch [disabled]="!this.util.isDeveloper() ? 'disabled' : undefined" labelPosition="right" [size]="4" label="Gestores" controlName="atualizar_gestores" [control]="form!.controls.atualizar_gestores" ></input-switch>
+                    <input-switch [disabled]="!auth.canExecuteIntegracao() ? 'disabled' : undefined" labelPosition="right" [size]="4" label="Gestores" controlName="atualizar_gestores" [control]="form!.controls.atualizar_gestores" ></input-switch>
                 </separator>
             </div>
             

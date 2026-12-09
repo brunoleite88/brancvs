@@ -153,13 +153,13 @@ export class AppComponent implements IAppComponent {
       }, // TODO : retornar esse menu ao subir produtos
       EIXOS_TEMATICOS: {
         name: this.lex.translate("Eixos Temáticos"),
-        permition: 'MOD_EXTM',
+        permition: 'MOD_PLANEJAMENTO_CADASTROS',
         route: ['cadastros', 'eixo-tematico'],
         icon: this.entity.getIcon('EixoTematico'),
       },
       ELEMENTOS_PLANEJAMENTO: {
         name: this.lex.translate("Elementos Estratégicos"),
-        permition: 'MOD_TIPO_OBJETIVO',
+        permition: 'MOD_PLANEJAMENTO_CADASTROS',
         route: ['cadastros', 'tipo-objetivo'],
         icon: this.entity.getIcon('TipoObjetivo'),
       },
@@ -246,14 +246,14 @@ export class AppComponent implements IAppComponent {
         icon: 'bi bi-file-earmark-person',
       },
       CORREGEDORIA_PAINEL: {
-        name: "Painel de Corregedoria",
+        name: "Corregedoria",
         permition: 'MOD_CORREGEDORIA_PAINEL',
         route: ['gestao', 'corregedoria', 'painel'],
         icon: 'bi bi-shield-check',
       },
       CADEIAS_VALORES: {
         name: this.lex.translate("Cadeias de Valores"),
-        permition: 'MOD_CADV',
+        permition: 'MOD_PLANEJAMENTO_CONSULTA',
         route: ['gestao', 'cadeia-valor'],
         icon: this.entity.getIcon('CadeiaValor'),
       },
@@ -265,13 +265,13 @@ export class AppComponent implements IAppComponent {
       },
       PLANEJAMENTOS_INSTITUCIONAIS: {
         name: this.lex.translate("Planejamentos Institucionais"),
-        permition: 'MOD_PLAN_INST',
+        permition: 'MOD_PLANEJAMENTO_CONSULTA',
         route: ['gestao', 'planejamento'],
         icon: this.entity.getIcon('Planejamento'),
       },
       GESTAO_RISCOS: {
         name: this.lex.translate("Gestão de Riscos"),
-        permition: ['MOD_RISCOS_CONS', 'MOD_RISCOS', 'MOD_PLAN_INST'],
+        permition: 'MOD_PLANEJAMENTO_CONSULTA',
         route: ['gestao', 'riscos'],
         icon: 'bi bi-shield-exclamation',
       },
@@ -304,7 +304,7 @@ export class AppComponent implements IAppComponent {
       },
       PROGRAMAS_GESTAO: {
         name: this.lex.translate("Programas Institucionais"),
-        permition: 'MOD_PRGT',
+        permition: 'MOD_PLANEJAMENTO_CONSULTA',
         route: ['gestao', 'programa'],
         icon: this.entity.getIcon('Programa'),
       },
@@ -415,19 +415,19 @@ export class AppComponent implements IAppComponent {
       /* Logs */
       ROTINAS_INTEGRACAO: {
         name: "Rotina de Integração",
-        permition: '',
+        permition: 'MOD_DEV_PGAAE',
         route: ['rotinas', 'integracao'],
         icon: this.entity.getIcon('Integracao'),
       },
       LOGS_ALTERACOES: {
         name: "Log das Alterações",
-        permition: '',
+        permition: 'MOD_DEV_PGAAE',
         route: ['logs', 'change'],
         icon: this.entity.getIcon('Change'),
       },
       LOGS_ERROS: {
         name: "Log dos Erros",
-        permition: '',
+        permition: 'MOD_DEV_PGAAE',
         route: ['logs', 'error'],
         icon: this.entity.getIcon('Error'),
       },
@@ -439,13 +439,13 @@ export class AppComponent implements IAppComponent {
       },
       LOGS_SYSTEM: {
         name: "Logs do Sistema",
-        permition: '',
+        permition: 'MOD_DEV_PGAAE',
         route: ['logs', 'system-logs'],
         icon: 'bi bi-file-earmark-text',
       },
       IMPERSONATE: {
         name: "Personificar",
-        permition: 'MENU_DEV_ACESSO',
+        permition: 'MOD_DEV_IMPERSONATE',
         route: ['impersonate'],
         icon: 'bi bi-list',
       },
@@ -640,7 +640,7 @@ export class AppComponent implements IAppComponent {
       Object.assign({}, this.menuSchema.CORREGEDORIA_PAINEL),
       {
         name: this.lex.translate("Planejamento"),
-        permition: "MENU_GESTAO_ACESSO",
+        permition: "MOD_PLANEJAMENTO_CONSULTA",
         id: "navbarDropdownGestaoPlanejamento",
         menu: [
           this.menuSchema.PLANEJAMENTOS_INSTITUCIONAIS,
@@ -656,7 +656,7 @@ export class AppComponent implements IAppComponent {
         name: this.lex.translate("Painéis Gerenciais"),
         icon: 'bi bi-bar-chart-line',
         route: ['gestao', 'paineis-gerenciais'],
-        permition: 'MOD_PAINEL_GER',
+        permition: 'MOD_PAINEL_GER_ACESSO',
       },
       criarMenuConfiguracoes(),
     ];
@@ -688,7 +688,7 @@ export class AppComponent implements IAppComponent {
         name: this.lex.translate("Painéis Gerenciais"),
         icon: 'bi bi-bar-chart-line',
         route: ['gestao', 'paineis-gerenciais'],
-        permition: 'MOD_PAINEL_GER',
+        permition: 'MOD_PAINEL_GER_ACESSO',
       },
       criarMenuConfiguracoes(),
     ];
@@ -699,7 +699,7 @@ export class AppComponent implements IAppComponent {
         name: this.lex.translate("Painéis Gerenciais"),
         icon: 'bi bi-bar-chart-line',
         route: ['gestao', 'paineis-gerenciais'],
-        permition: 'MOD_PAINEL_GER',
+        permition: 'MOD_PAINEL_GER_ACESSO',
       },
       criarMenuConfiguracoes(),
     ];
@@ -707,7 +707,7 @@ export class AppComponent implements IAppComponent {
     this.moduloDev = [
       {
         name: this.lex.translate("Logs e Auditorias"),
-        permition: "MENU_DEV_ACESSO",
+        permition: "MOD_DEV_PGAAE",
         id: "navbarDropdownDevLogs",
         menu: [
           this.menuSchema.LOGS_ALTERACOES,
@@ -718,7 +718,7 @@ export class AppComponent implements IAppComponent {
       Object.assign({}, this.menuSchema.IMPERSONATE),
       {
         name: this.lex.translate("Integrações"),
-        permition: "MENU_DEV_ACESSO",
+        permition: "MOD_DEV_PGAAE",
         id: "navbarDropdownDevConsultas",
         menu: [
           this.menuSchema.ROTINAS_INTEGRACAO,

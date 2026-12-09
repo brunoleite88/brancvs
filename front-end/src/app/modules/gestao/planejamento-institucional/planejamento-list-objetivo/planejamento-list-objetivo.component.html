@@ -1,5 +1,5 @@
 <!-- Add Button (Standard Toolbar) -->
-<toolbar [buttons]="toolbarButtons" *ngIf="!disabled"></toolbar>
+<toolbar [buttons]="toolbarButtons" *ngIf="canEdit"></toolbar>
 
 
 <div class="d-flex mb-2 fw-bold border-bottom pb-2 align-items-center">
@@ -27,7 +27,7 @@
        (cdkDropListDropped)="drop($event)"
        class="list-group list-group-flush">
        
-    <div *ngFor="let item of list; let i = index" cdkDrag [cdkDragData]="item" class="list-group-item p-0 border-0 bg-transparent">
+    <div *ngFor="let item of list; let i = index" cdkDrag [cdkDragData]="item" [cdkDragDisabled]="!canEdit" class="list-group-item p-0 border-0 bg-transparent">
       
       <!-- Row Content -->
       <div class="d-flex align-items-center py-2 border-bottom">
@@ -36,7 +36,7 @@
             <div [style.width.px]="(level || 0) * 30" class="flex-shrink-0"></div>
 
             <!-- Drag Handle -->
-            <i class="bi bi-grip-vertical me-2 text-muted" cdkDragHandle style="cursor: move;"></i>
+            <i class="bi bi-grip-vertical me-2 text-muted" cdkDragHandle *ngIf="canEdit" style="cursor: move;"></i>
             
             <!-- Toggler -->
             <div style="width: 20px;" class="me-1 text-center flex-shrink-0">

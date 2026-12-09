@@ -39,7 +39,12 @@ export class PlanejamentoListObjetivoComponent extends PageFrameBase {
   public groupedRoots: { id: string, eixo?: EixoTematico, objetivos: PlanejamentoObjetivo[] }[] = [];
   public expandedIds: Set<string> = new Set<string>();
 
+  public get canEdit(): boolean {
+    return !this.disabled && this.auth.canEditPlanejamento();
+  }
+
   public get toolbarButtons(): ToolbarButton[] {
+    if (!this.canEdit) return [];
     return [
       {
         label: "Adicionar Elemento",
@@ -62,7 +67,9 @@ export class PlanejamentoListObjetivoComponent extends PageFrameBase {
     this.OPTION_INFORMACOES.onClick = (objetivo: PlanejamentoObjetivo) => this.go.navigate({ route: ['gestao', 'planejamento', 'objetivo', objetivo.id, 'consult'] }, { modal: true, metadata: { objetivos: this.items, objetivo: objetivo } });
     this.OPTION_EXCLUIR.onClick = (objetivo: PlanejamentoObjetivo) => { this.removeObjetivo(objetivo); };
     this.addOption(this.OPTION_INFORMACOES);
-    this.addOption(this.OPTION_EXCLUIR, 'MOD_PLAN_INST_EXCL');
+    if (this.auth.canEditPlanejamento()) {
+      this.addOption(this.OPTION_EXCLUIR);
+    }
   }
 
   ngOnInit(): void {
@@ -135,6 +142,7 @@ export class PlanejamentoListObjetivoComponent extends PageFrameBase {
   }
 
   public async drop(event: CdkDragDrop<PlanejamentoObjetivo[]>) {
+    if (!this.canEdit) return;
     if (event.previousContainer === event.container) {
       moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
     } else {
@@ -209,7 +217,7 @@ export class PlanejamentoListObjetivoComponent extends PageFrameBase {
 
   public dynamicButtons(row: any): ToolbarButton[] {
     let result: ToolbarButton[] = [];
-    if (this.auth.hasPermissionTo('MOD_PLAN_INST_EDT') && !this.disabled) {
+    if (this.canEdit) {
       result.push({ hint: "Alterar", icon: "bi bi-pencil-square", color: "btn-outline-info", onClick: (objetivo: PlanejamentoObjetivo) => { this.editObjetivo(objetivo); } });
     }
     result.push({ hint: "Árvore", icon: "bi bi-diagram-2", color: "btn-outline-secondary", onClick: (objetivo: PlanejamentoObjetivo) => this.go.navigate({ route: ['gestao', 'planejamento', 'objetivo-arvore', objetivo.id] })});

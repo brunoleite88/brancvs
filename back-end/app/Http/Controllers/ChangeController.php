@@ -4,21 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\Contracts\IBaseException;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use App\Http\Controllers\ControllerBase;
-use App\Exceptions\ServerException;
+use App\V2\Dev\DevModuleAuthorization;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class ChangeController extends ControllerBase {
     public function checkPermissions($action, $request, $service, $unidade, $usuario) {
-        switch ($action) {
-            case 'QUERY':
-                if (!$usuario->hasPermissionTo('MOD_AUDIT_LOG')) throw new ServerException("CapacidadeSearchText", "Consulta não realizada");
-                break;
-            case 'GETBYID':
-                if (!$usuario->hasPermissionTo('MOD_AUDIT_LOG')) throw new ServerException("CapacidadeSearchText", "Consulta não realizada");
-                break;
-        }
+        app(DevModuleAuthorization::class)->exigirIntegrantePgaae($usuario);
     }
 
     /**
@@ -33,7 +27,7 @@ class ChangeController extends ControllerBase {
             $this->checkPermissions("QUERY", $request, $this->service, $this->getUnidade($request), $this->getUsuario($request));
             return response()->json(['success' => true, 'responsaveis' => $this->service->showResponsaveis($usuario_ids)]);
         }  catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()]);
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
         catch (Throwable $e) {
             $dataError = throwableToArrayLog($e);
@@ -45,8 +39,10 @@ class ChangeController extends ControllerBase {
     /**
      * @return \Illuminate\Http\JsonResponse
      */
-    public function loadModels() {
-        return response()->json([
+    public function loadModels(Request $request) {
+        try {
+            $this->checkPermissions("QUERY", $request, $this->service, $this->getUnidade($request), $this->getUsuario($request));
+            return response()->json([
             'success' => true,
             'models' => collect(scandir(app_path('Models')))
                 ->filter(fn($file) => str_ends_with($file, '.php'))
@@ -63,6 +59,13 @@ class ChangeController extends ControllerBase {
                 ->filter()
                 ->values()
                 ->toArray()
-        ]);
+            ]);
+        } catch (IBaseException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
+        } catch (Throwable $e) {
+            $dataError = throwableToArrayLog($e);
+            Log::error($dataError);
+            return response()->json(['error' => "Codigo ".$dataError['code'].": Ocorreu um erro inesperado."]);
+        }
     }
 }

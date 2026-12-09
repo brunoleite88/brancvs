@@ -104,7 +104,7 @@ export class AppShellV2Component implements OnInit {
   }
 
   get podeGerenciarMural(): boolean {
-    return this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_CFG') || this.auth.hasPermissionTo('CTXT_DEV');
+    return this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_CFG') || this.auth.canAccessDevModule();
   }
 
   abrirMuralAvisos(): void {
@@ -312,15 +312,17 @@ export class AppShellV2Component implements OnInit {
     let items: any[] = [];
     if (hasGestao)       items = [...(app.moduloGestao   || [])];
     else if (hasExecucao) items = [...(app.moduloExecucao || [])];
-    if (this.auth.hasPermissionTo('CTXT_DEV') || this.auth.hasPermissionTo('MOD_DEV')) {
+    if (this.auth.canAccessDevModule()) {
       const devSubmenu: any[] = [];
       (app.moduloDev || []).forEach((entry: any) => {
         if (entry.menu && Array.isArray(entry.menu)) {
           entry.menu.forEach((sub: any) => {
-            if (sub && sub !== '-') devSubmenu.push(sub);
+            if (sub && sub !== '-' && this.hasPermission(sub.permition)) {
+              devSubmenu.push(sub);
+            }
           });
         } else if (entry.route) {
-          if (!this.isImpersonateMenuItem(entry) || this.auth.isAdmin()) {
+          if (!this.isImpersonateMenuItem(entry) || this.auth.canImpersonateUser()) {
             devSubmenu.push(entry);
           }
         }
@@ -330,7 +332,7 @@ export class AppShellV2Component implements OnInit {
         items.push({
           name: 'Módulo Desenvolvedor',
           icon: 'bi bi-code-slash',
-          permition: 'CTXT_DEV',
+          permition: 'MOD_DEV_PGAAE',
           menu: devSubmenu,
         });
       }
@@ -344,12 +346,22 @@ export class AppShellV2Component implements OnInit {
 
   hasPermission(permition: Permission | undefined): boolean {
     if (!permition) return true;
-    if (permition === 'MOD_CORREGEDORIA_PAINEL') {
-      return this.auth.isAdmin()
-        || this.auth.hasPermissionTo('MOD_CFG')
-        || this.unidadesVinculadas.some(u => u.sigla === 'CG' || u.sigla?.startsWith('CG-'));
+    switch (permition) {
+      case 'MOD_CORREGEDORIA_PAINEL':
+        return this.auth.canViewCorregedoriaPainel();
+      case 'MOD_PLANEJAMENTO_CONSULTA':
+        return this.auth.canViewPlanejamentoModulo();
+      case 'MOD_PLANEJAMENTO_CADASTROS':
+        return this.auth.canAccessCadastrosPlanejamento();
+      case 'MOD_DEV_PGAAE':
+        return this.auth.canAccessDevModule();
+      case 'MOD_DEV_IMPERSONATE':
+        return this.auth.canImpersonateUser();
+      case 'MOD_PAINEL_GER_ACESSO':
+        return this.auth.canViewPainelGerencial();
+      default:
+        return this.auth.hasPermissionTo(permition);
     }
-    return this.auth.hasPermissionTo(permition);
   }
 
   navigate(item: any): void {

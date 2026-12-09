@@ -6,17 +6,16 @@ namespace App\V2\PainelGerencial\Validators;
 
 use App\Exceptions\ForbiddenException;
 use App\Models\Usuario;
+use App\Support\UnidadeVinculoChecker;
 
 class PainelAuthorizationValidator
 {
-    private const CAPACIDADE_PAINEL_GERENCIAL = 'MOD_PAINEL_GER';
-
     /**
-     * Valida se o usuário possui a capacidade de acesso aos Painéis Gerenciais.
+     * Valida se o usuário exerce papel de gestor ou integra PGAAE / Comissão de Planejamento.
      */
-    public function validar(Usuario $usuario): void
+    public function validar(?Usuario $usuario): void
     {
-        if (!$usuario->hasPermissionTo(self::CAPACIDADE_PAINEL_GERENCIAL)) {
+        if (!UnidadeVinculoChecker::podeAcessarPainelGerencial($usuario)) {
             throw new ForbiddenException('Usuário não possui acesso aos Painéis Gerenciais.');
         }
     }

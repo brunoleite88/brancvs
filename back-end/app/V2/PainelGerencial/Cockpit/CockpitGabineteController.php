@@ -7,6 +7,7 @@ namespace App\V2\PainelGerencial\Cockpit;
 use App\Exceptions\Contracts\IBaseException;
 use App\Http\Controllers\Controller;
 use App\Models\Usuario;
+use App\Support\UnidadeVinculoChecker;
 use App\V2\PainelGerencial\PainelGerencialService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -175,9 +176,9 @@ class CockpitGabineteController extends Controller
 
         /** @var Usuario|null $usuario */
         $usuario = Auth::user();
-        if ($usuario && !$usuario->hasPermissionTo('MOD_PAINEL_COCKPIT') && !$usuario->is_admin) {
+        if (!UnidadeVinculoChecker::podeAcessarCockpitGabinete($usuario)) {
             return response()->json([
-                'error' => 'Permissão insuficiente para acessar o Cockpit do Gabinete (MOD_PAINEL_COCKPIT).',
+                'error' => 'Acesso ao Cockpit do Gabinete restrito à alta gestão (PGAAE).',
             ], Response::HTTP_FORBIDDEN);
         }
 
@@ -186,10 +187,11 @@ class CockpitGabineteController extends Controller
 
     private function podeConfigurar(?Usuario $usuario): bool
     {
-        if (!$usuario) {
+        if ($usuario === null || !UnidadeVinculoChecker::pertencePgaae($usuario)) {
             return false;
         }
-        return (bool) $usuario->is_admin
+
+        return (int) $usuario->is_admin === 1
             || $usuario->hasPermissionTo('MOD_PAINEL_COCKPIT_CFG')
             || ($usuario->hasPermissionTo('MOD_PAINEL_COCKPIT') && $usuario->hasPermissionTo('MOD_CFG'));
     }

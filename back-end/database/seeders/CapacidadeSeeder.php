@@ -83,7 +83,6 @@ class CapacidadeSeeder extends Seeder
       ["codigo" => "MOD_SOLUCOES_EDT"],
       ["codigo" => "MOD_SOLUCOES_EXCL"],
       ["codigo" => "MOD_UND"],
-      ["codigo" => "MOD_PAINEL_GER"],
     ];
 
 
@@ -466,7 +465,8 @@ class CapacidadeSeeder extends Seeder
             "MOD_UND_INST",
             "MOD_USER_EDT",
             "MOD_USER_VIS",
-            "MOD_PTR_CNC_FORC"
+            "MOD_PTR_CNC_FORC",
+            "MOD_PAINEL_GER"
         ]);
     });
 

@@ -31,7 +31,9 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
   @ViewChild(EditableFormComponent, { static: false }) public editableForm?: EditableFormComponent;
   @ViewChild('planejamentoInstitucional', { static: false }) public planejamentoInstitucional?: InputSelectComponent;
 
-  public canEdit: boolean = true;
+  public get canEdit(): boolean {
+    return this.auth.canEditPlanejamento();
+  }
   public planejamentos: LookupItem[] = [];
   public planejamento?: Planejamento;
   public eixos: EixoPlanejamento[] = [];
@@ -41,27 +43,33 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
   public subObjetivosMenu: ToolbarButton = {
     icon: "bi bi-three-dots-vertical",
     color: "transparent-black p-1 py-0",
-    items: [
-      {
-        icon: "bi bi-file-earmark-bar-graph",
-        label: "Entregas",
-        onClick: this.onObjetivoClick.bind(this)
-      },
-      {
-        icon: "bi bi-pencil-square",
-        label: "Alterar",
-        onClick: this.onObjetivoEditClick.bind(this) 
-      },
-      {
-        icon: "bi bi-trash",
-        label: "Excluir",
-        onClick: this.onObjetivoDeleteClick.bind(this)
-      }
-    ]
+    items: []
   };
 
   constructor(public injector: Injector) {
     super(injector);
+    const items: ToolbarButton[] = [
+      {
+        icon: "bi bi-file-earmark-bar-graph",
+        label: "Entregas",
+        onClick: this.onObjetivoClick.bind(this)
+      }
+    ];
+    if (this.canEdit) {
+      items.push(
+        {
+          icon: "bi bi-pencil-square",
+          label: "Alterar",
+          onClick: this.onObjetivoEditClick.bind(this)
+        },
+        {
+          icon: "bi bi-trash",
+          label: "Excluir",
+          onClick: this.onObjetivoDeleteClick.bind(this)
+        }
+      );
+    }
+    this.subObjetivosMenu.items = items;
     this.dao = injector.get<PlanejamentoDaoService>(PlanejamentoDaoService);
     this.objetivoDao = injector.get<PlanejamentoObjetivoDaoService>(PlanejamentoObjetivoDaoService);
     this.join = ['objetivos'];
@@ -152,6 +160,7 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
   }
 
   public onObjetivoAddClick(data: any) {
+    if (!this.canEdit) return;
     let eixoId = data?.eixo?.id || data?.eixo_tematico_id || data?.id;
     let eixo = this.eixos.find(x => x.eixo.id == eixoId);
     let eixoTematico = data?.eixo || eixo?.eixo;
@@ -176,6 +185,7 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
   }
 
   public onObjetivoDeleteClick(data: any) {
+    if (!this.canEdit) return;
     let objetivo = data as PlanejamentoObjetivo;
     this.dialog.confirm("Exclui ?", "Deseja realmente excluir?").then(confirm => {
       if (confirm) this.objetivoDao!.delete(objetivo).then(result => this.onPlanejamentoChange());
@@ -183,6 +193,7 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
   }
 
   public onObjetivoEditClick(data: any) {
+    if (!this.canEdit) return;
     let objetivo = data as PlanejamentoObjetivo;
     this.go.navigate({ route: ['gestao', 'planejamento', 'objetivo'] }, {
       metadata: { planejamento: this.planejamento!, objetivo: objetivo }, modalClose: async (modalResult) => {
@@ -193,6 +204,7 @@ export class PlanejamentoMapaComponent extends PageFrameBase {
 
   /* Drag & Drop */
   onObjetivoDrop(event: DndDropEvent, dropped: EixoPlanejamento | PlanejamentoObjetivo) {
+    if (!this.canEdit) return;
     console.log("Drop", event);
     dropped.objetivos = dropped.objetivos || [];
     let objetivo = event.data as PlanejamentoObjetivo; 

@@ -28,7 +28,11 @@ export class PendenciasUsuarioComponent implements OnInit {
 
   readonly relatorioMensal = computed(() => this.data()?.relatorio_mensal ?? null);
   readonly resumoIndividual = computed(() => this.data()?.resumo_individual ?? null);
-  readonly acessoCorregedoria = computed(() => Boolean(this.data()?.acesso_corregedoria));
+  readonly acessoCorregedoria = computed(() => Boolean(this.data()?.acesso_corregedoria) && this.auth.canViewCorregedoriaPainel());
+
+  get podeEditarCorregedoria(): boolean {
+    return this.auth.canEditCorregedoriaPainel();
+  }
 
   readonly totalPendenciasPE = computed(() => {
     const d = this.data();

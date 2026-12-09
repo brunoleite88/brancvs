@@ -80,8 +80,8 @@ export class HomeV2Page implements OnInit {
   }
 
   private atualizarPermissoesAtalhos(): void {
-    this.exibeCockpitGabinete.set(this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_PAINEL_COCKPIT'));
-    this.exibePaineisGerenciais.set(this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_PAINEL_GER'));
+    this.exibeCockpitGabinete.set(this.auth.canViewCockpitGabinete());
+    this.exibePaineisGerenciais.set(this.auth.canViewPainelGerencial());
   }
 
   onUnidadeChange(event: any): void {

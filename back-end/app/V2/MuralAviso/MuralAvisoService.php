@@ -11,6 +11,7 @@ use App\Models\MuralAviso;
 use App\Repository\MuralAviso\MuralAvisoRepository;
 use App\Repository\MuralAvisoLeitura\MuralAvisoLeituraRepository;
 use App\Repository\TenantRepository;
+use App\V2\Corregedoria\CorregedoriaAuthorization;
 use App\V2\MuralAviso\DTOs\MuralAvisoDestroyDTO;
 use App\V2\MuralAviso\DTOs\MuralAvisoPendenteDTO;
 use App\V2\MuralAviso\DTOs\MuralAvisoQueryDTO;
@@ -234,22 +235,9 @@ class MuralAvisoService
             }
         }
 
-        // 2. Homologações da Corregedoria (apenas para perfil Admin ou Corregedoria)
+        // 2. Homologações da Corregedoria (usuários da CG e visualização para Admin/Desenvolvedor)
         if (!in_array('HOMOLOGACAO_CORREGEDORIA', $naoNotificar, true) && Schema::hasTable('relatorios_corregedoria')) {
-            $nivelPerfil = DB::table('perfis')->where('id', $usuario->perfil_id)->value('nivel');
-            $acessoCorregedoria = ($nivelPerfil !== null && in_array((int) $nivelPerfil, [0, 1, 2], true));
-            if (!$acessoCorregedoria && Schema::hasTable('usuarios_integrantes') && Schema::hasTable('unidades')) {
-                $acessoCorregedoria = DB::table('usuarios_integrantes as ui')
-                    ->join('unidades as un', 'un.id', '=', 'ui.unidade_id')
-                    ->where('ui.usuario_id', $usuarioId)
-                    ->whereNull('ui.deleted_at')
-                    ->where(function ($q) {
-                        $q->where('un.sigla', 'CG')
-                          ->orWhere('un.sigla', 'LIKE', 'CG-%')
-                          ->orWhere('un.nome', 'LIKE', '%Corregedoria%');
-                    })
-                    ->exists();
-            }
+            $acessoCorregedoria = app(CorregedoriaAuthorization::class)->podeVisualizarPainelPorId($usuarioId);
 
             if ($acessoCorregedoria) {
                 $pendentesHomologacao = DB::table('relatorios_corregedoria')
@@ -263,7 +251,7 @@ class MuralAvisoService
                         'codigo' => 'HOMOLOGACAO_CORREGEDORIA',
                         'origem' => 'Corregedoria-Geral',
                         'titulo' => 'Relatórios Mensais Aguardando Homologação',
-                        'descricao' => "Existem {$pendentesHomologacao} relatório(s) assinado(s) aguardando análise no Painel da Corregedoria.",
+                        'descricao' => "Existem {$pendentesHomologacao} relatório(s) assinado(s) aguardando análise na Corregedoria.",
                         'prazo' => "Competência {$nomeMes}/{$hoje->year}",
                         'rota' => ['gestao', 'corregedoria', 'painel'],
                     ];
@@ -321,8 +309,8 @@ class MuralAvisoService
         // 4. Iniciativas Prioritárias de Curto Prazo (30 e 45 dias) da Unidade
         if (!in_array('PRAZO_INICIATIVAS_MARCOS', $naoNotificar, true) && Schema::hasTable('sgpe_iniciativas')) {
             $siglasUsuario = [];
-            if (Schema::hasTable('usuarios_integrantes') && Schema::hasTable('unidades')) {
-                $siglasUsuario = DB::table('usuarios_integrantes as ui')
+            if (Schema::hasTable('unidades_integrantes') && Schema::hasTable('unidades')) {
+                $siglasUsuario = DB::table('unidades_integrantes as ui')
                     ->join('unidades as un', 'un.id', '=', 'ui.unidade_id')
                     ->where('ui.usuario_id', $usuarioId)
                     ->whereNull('ui.deleted_at')

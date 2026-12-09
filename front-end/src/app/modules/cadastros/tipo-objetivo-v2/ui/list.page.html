@@ -3,9 +3,11 @@
 
   <div class="d-flex justify-content-between align-items-center mb-3">
     <h2 class="mb-0">Elementos Estratégicos</h2>
-    <br-button emphasis="primary" (click)="abrirNovo()">
-      <i class="fas fa-plus mr-1"></i>Incluir novo elemento
-    </br-button>
+    @if (podeEditar()) {
+      <br-button emphasis="primary" (click)="abrirNovo()">
+        <i class="fas fa-plus mr-1"></i>Incluir novo elemento
+      </br-button>
+    }
   </div>
 
   <p class="text-muted mb-3">
@@ -49,14 +51,16 @@
                 <td data-th="Nome">{{ item.nome }}</td>
                 <td data-th="Descrição">{{ item.descricao || '-' }}</td>
                 <td data-th="Ações">
-                  <div class="d-flex gap-1">
-                    <br-button shape="circle" (click)="abrirEdicao(item)" title="Editar" ariaLabel="Editar elemento">
-                      <i class="fas fa-pen"></i>
-                    </br-button>
-                    <br-button shape="circle" class="text-danger" (click)="abrirExclusao(item)" title="Excluir" ariaLabel="Excluir elemento">
-                      <i class="fas fa-trash"></i>
-                    </br-button>
-                  </div>
+                  @if (podeEditar()) {
+                    <div class="d-flex gap-1">
+                      <br-button shape="circle" (click)="abrirEdicao(item)" title="Editar" ariaLabel="Editar elemento">
+                        <i class="fas fa-pen"></i>
+                      </br-button>
+                      <br-button shape="circle" class="text-danger" (click)="abrirExclusao(item)" title="Excluir" ariaLabel="Excluir elemento">
+                        <i class="fas fa-trash"></i>
+                      </br-button>
+                    </div>
+                  }
                 </td>
               </tr>
             }
@@ -88,14 +92,16 @@
                 <td data-th="Nome">{{ item.nome }}</td>
                 <td data-th="Descrição">{{ item.descricao || '-' }}</td>
                 <td data-th="Ações">
-                  <div class="d-flex gap-1">
-                    <br-button shape="circle" (click)="abrirEdicao(item)" title="Editar" ariaLabel="Editar elemento">
-                      <i class="fas fa-pen"></i>
-                    </br-button>
-                    <br-button shape="circle" class="text-danger" (click)="abrirExclusao(item)" title="Excluir" ariaLabel="Excluir elemento">
-                      <i class="fas fa-trash"></i>
-                    </br-button>
-                  </div>
+                  @if (podeEditar()) {
+                    <div class="d-flex gap-1">
+                      <br-button shape="circle" (click)="abrirEdicao(item)" title="Editar" ariaLabel="Editar elemento">
+                        <i class="fas fa-pen"></i>
+                      </br-button>
+                      <br-button shape="circle" class="text-danger" (click)="abrirExclusao(item)" title="Excluir" ariaLabel="Excluir elemento">
+                        <i class="fas fa-trash"></i>
+                      </br-button>
+                    </div>
+                  }
                 </td>
               </tr>
             }

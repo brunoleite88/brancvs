@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CorregedoriaApiClient, RelatorioCorregedoria } from '../infra/corregedoria-api.client';
 import { MessageService } from 'src/app/v2/services/message.service';
+import { AuthService } from 'src/app/services/auth.service';
 import { BreadcrumbComponent } from 'src/app/v2/components/breadcrumb/breadcrumb.component';
 import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.service';
 
@@ -18,7 +19,12 @@ import { BreadcrumbService } from 'src/app/v2/components/breadcrumb/breadcrumb.s
 export class CorregedoriaPainelComponent implements OnInit {
   private readonly api = inject(CorregedoriaApiClient);
   private readonly message = inject(MessageService);
+  private readonly auth = inject(AuthService);
   private readonly cd = inject(ChangeDetectorRef);
+
+  get podeEditar(): boolean {
+    return this.auth.canEditCorregedoriaPainel();
+  }
 
   readonly relatorios = signal<RelatorioCorregedoria[]>([]);
   readonly unidades = signal<{ id: string; nome: string; sigla: string }[]>([]);
@@ -107,19 +113,27 @@ export class CorregedoriaPainelComponent implements OnInit {
   }
 
   homologar(rel: RelatorioCorregedoria): void {
+    if (!this.podeEditar) {
+      this.message.error('Apenas integrantes da unidade Corregedoria-Geral (CG) podem homologar relatórios.');
+      return;
+    }
     if (!confirm(`Deseja homologar o relatório de ${rel.usuario?.nome}?`)) return;
 
     this.api.analisarRelatorio(rel.id, 'HOMOLOGADO').subscribe({
-      next: (atualizado) => {
+      next: () => {
         this.message.success('Relatório homologado com sucesso!');
         this.fecharModal();
         this.carregarRelatorios();
       },
-      error: () => this.message.error('Erro ao homologar relatório.')
+      error: (err) => this.message.error(err?.error?.error || 'Erro ao homologar relatório.')
     });
   }
 
   solicitarRetificacao(rel: RelatorioCorregedoria): void {
+    if (!this.podeEditar) {
+      this.message.error('Apenas integrantes da unidade Corregedoria-Geral (CG) podem solicitar retificação.');
+      return;
+    }
     const motivo = prompt('Informe a justificativa ou orientação para retificação:');
     if (!motivo) return;
 
@@ -129,7 +143,7 @@ export class CorregedoriaPainelComponent implements OnInit {
         this.fecharModal();
         this.carregarRelatorios();
       },
-      error: () => this.message.error('Erro ao solicitar retificação.')
+      error: (err) => this.message.error(err?.error?.error || 'Erro ao solicitar retificação.')
     });
   }
 

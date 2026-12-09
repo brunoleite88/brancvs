@@ -6,10 +6,13 @@ use App\Enums\PerfilEnum;
 use App\Exceptions\ForbiddenException;
 use App\Exceptions\NotFoundException;
 use App\Models\TipoPlanejamentoObjetivo;
+use App\Models\Unidade;
+use App\Models\UnidadeIntegrante;
 use App\Models\Usuario;
 use App\Repository\TipoPlanejamentoObjetivoRepository;
 use App\Repository\UsuarioRepository;
 use App\V2\Planejamento\TipoObjetivo\Validators\TipoPlanejamentoObjetivoStoreValidator;
+use Illuminate\Support\Collection;
 use Mockery;
 
 afterEach(function () {
@@ -42,63 +45,37 @@ describe('TipoPlanejamentoObjetivoStoreValidator::validarExistencia', function (
 });
 
 describe('TipoPlanejamentoObjetivoStoreValidator::validar', function () {
-    test('não lança exceção quando usuário é ADM_MASTER', function () {
-        $perfil = (object) ['nivel' => PerfilEnum::ADMINISTRADOR_MASTER->value];
+    test('não lança exceção quando usuário pertence à Comissão de Planejamento (CP)', function () {
+        $unidade = new Unidade(['id' => 'uni-cp', 'sigla' => 'CP', 'nome' => 'Comissão de Planejamento']);
+        $integrante = new UnidadeIntegrante(['id' => 'ui-1', 'unidade_id' => 'uni-cp']);
+        $integrante->setRelation('unidade', $unidade);
 
-        $usuario = Mockery::mock(Usuario::class)->makePartial();
-        $usuario->shouldReceive('getAttribute')->with('perfil')->andReturn($perfil);
+        $usuario = new Usuario(['id' => 'user-cp']);
+        $usuario->setRelation('areasTrabalho', new Collection([$integrante]));
 
         $repo = Mockery::mock(TipoPlanejamentoObjetivoRepository::class);
         $usuarioRepo = Mockery::mock(UsuarioRepository::class);
-        $usuarioRepo->shouldReceive('findById')->once()->with('user-adm')->andReturn($usuario);
+        $usuarioRepo->shouldReceive('findByIdComAreasTrabalho')->once()->with('user-cp')->andReturn($usuario);
 
         $validator = new TipoPlanejamentoObjetivoStoreValidator($repo, $usuarioRepo);
-        $validator->validar('user-adm');
+        $validator->validar('user-cp');
 
         expect(true)->toBeTrue();
     });
 
-    test('não lança exceção quando usuário é DESENVOLVEDOR', function () {
-        $perfil = (object) ['nivel' => PerfilEnum::DESENVOLVEDOR->value];
+    test('lança ForbiddenException quando usuário está fora da CP', function () {
+        $unidade = new Unidade(['id' => 'uni-outra', 'sigla' => 'PGE-MA', 'nome' => 'Sede']);
+        $integrante = new UnidadeIntegrante(['id' => 'ui-2', 'unidade_id' => 'uni-outra']);
+        $integrante->setRelation('unidade', $unidade);
 
-        $usuario = Mockery::mock(Usuario::class)->makePartial();
-        $usuario->shouldReceive('getAttribute')->with('perfil')->andReturn($perfil);
-
-        $repo = Mockery::mock(TipoPlanejamentoObjetivoRepository::class);
-        $usuarioRepo = Mockery::mock(UsuarioRepository::class);
-        $usuarioRepo->shouldReceive('findById')->once()->with('user-dev')->andReturn($usuario);
-
-        $validator = new TipoPlanejamentoObjetivoStoreValidator($repo, $usuarioRepo);
-        $validator->validar('user-dev');
-
-        expect(true)->toBeTrue();
-    });
-
-    test('lança ForbiddenException quando usuário é PARTICIPANTE', function () {
-        $perfil = (object) ['nivel' => PerfilEnum::PARTICIPANTE->value];
-
-        $usuario = Mockery::mock(Usuario::class)->makePartial();
-        $usuario->shouldReceive('getAttribute')->with('perfil')->andReturn($perfil);
+        $usuario = new Usuario(['id' => 'user-fora']);
+        $usuario->setRelation('areasTrabalho', new Collection([$integrante]));
 
         $repo = Mockery::mock(TipoPlanejamentoObjetivoRepository::class);
         $usuarioRepo = Mockery::mock(UsuarioRepository::class);
-        $usuarioRepo->shouldReceive('findById')->once()->with('user-part')->andReturn($usuario);
+        $usuarioRepo->shouldReceive('findByIdComAreasTrabalho')->once()->with('user-fora')->andReturn($usuario);
 
         $validator = new TipoPlanejamentoObjetivoStoreValidator($repo, $usuarioRepo);
-        $validator->validar('user-part');
-    })->throws(ForbiddenException::class, 'Apenas administradores master podem gerenciar tipos de objetivo.');
-
-    test('lança ForbiddenException quando usuário é ADM_NEGOCIAL', function () {
-        $perfil = (object) ['nivel' => PerfilEnum::ADMINISTRADOR_NEGOCIAL->value];
-
-        $usuario = Mockery::mock(Usuario::class)->makePartial();
-        $usuario->shouldReceive('getAttribute')->with('perfil')->andReturn($perfil);
-
-        $repo = Mockery::mock(TipoPlanejamentoObjetivoRepository::class);
-        $usuarioRepo = Mockery::mock(UsuarioRepository::class);
-        $usuarioRepo->shouldReceive('findById')->once()->with('user-neg')->andReturn($usuario);
-
-        $validator = new TipoPlanejamentoObjetivoStoreValidator($repo, $usuarioRepo);
-        $validator->validar('user-neg');
-    })->throws(ForbiddenException::class, 'Apenas administradores master podem gerenciar tipos de objetivo.');
+        $validator->validar('user-fora');
+    })->throws(ForbiddenException::class, 'Apenas integrantes da unidade Comissão de Planejamento (CP) podem gerenciar tipos de objetivo.');
 });

@@ -8,7 +8,7 @@ interface PainelItem {
   titulo: string;
   rota: string;
   icon: string;
-  permissao?: string;
+  autorizado?: () => boolean;
 }
 
 @Component({
@@ -24,17 +24,17 @@ export class PaineisGerenciaisPage {
   private readonly auth = inject(AuthService);
 
   private readonly todosPaineis: PainelItem[] = [
-    { titulo: 'Cockpit do Gabinete', rota: 'cockpit-gabinete', icon: 'bi bi-speedometer2', permissao: 'MOD_PAINEL_COCKPIT' },
+    { titulo: 'Cockpit do Gabinete', rota: 'cockpit-gabinete', icon: 'bi bi-speedometer2', autorizado: () => this.auth.canViewCockpitGabinete() },
     { titulo: 'Metas e Entregas', rota: 'metas-entregas', icon: 'bi bi-graph-up-arrow' },
     { titulo: 'Conformidade', rota: 'conformidade', icon: 'bi bi-clipboard2-check' },
-    { titulo: 'Projetos', rota: 'projetos', icon: 'bi bi-kanban' },
+    { titulo: 'Projetos', rota: 'projetos', icon: 'bi bi-kanban', autorizado: () => this.auth.canViewProjetosPainel() },
     { titulo: 'Monitoramento & Repactuação', rota: 'repactuacoes', icon: 'bi bi-clock-history' },
-    { titulo: 'Gestão de Riscos', rota: 'riscos', icon: 'bi bi-shield-exclamation', permissao: 'MOD_RISCOS_CONS' },
+    { titulo: 'Gestão de Riscos', rota: 'riscos', icon: 'bi bi-shield-exclamation', autorizado: () => this.auth.canViewPlanejamentoModulo() },
   ];
 
   get paineis(): PainelItem[] {
     return this.todosPaineis.filter(
-      p => !p.permissao || this.auth.isAdmin() || this.auth.hasPermissionTo(p.permissao)
+      p => !p.autorizado || p.autorizado(),
     );
   }
 

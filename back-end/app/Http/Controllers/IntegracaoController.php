@@ -5,37 +5,35 @@ namespace App\Http\Controllers;
 use App\Exceptions\Contracts\IBaseException;
 use App\Exceptions\LogError;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use App\Services\IntegracaoService;  
-use App\Exceptions\ServerException;
+use App\V2\Dev\DevModuleAuthorization;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class IntegracaoController extends ControllerBase {
 
     public function checkPermissions($action, $request, $service, $unidade, $usuario) {
+        $auth = app(DevModuleAuthorization::class);
 
         switch ($action) {
-            case 'STORE':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore", "Inserção não realizada");
-                break;
-            case 'EDIT':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore", "Edição não realizada");
-                break;
-            case 'DESTROY':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore", "Exclusão não realizada");
-                break;
             case 'QUERY':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore", "Consulta não realizada");
-                break;   
             case 'GETBYID':
-                if (!$usuario->hasPermissionTo('MOD_DEV_TUDO')) throw new ServerException("CapacidadeStore", "Consulta não realizada");
-                break;  
+            case 'SEARCHTEXT':
+            case 'SEARCHKEY':
+            case 'GETALLIDS':
+                $auth->exigirIntegrantePgaae($usuario);
+                break;
+            default:
+                $auth->exigirTecnicoPgaae($usuario);
+                break;
         }
     }
 
     public function sincronizar(Request $request) {
         $this->service = new IntegracaoService();
         try {
+            $this->checkPermissions("STORE", $request, $this->service, $this->getUnidade($request), $this->getUsuario($request));
             $data = $request->validate([
                 'servidores' => ['required'],
                 'unidades' => ['required'],
@@ -47,6 +45,8 @@ class IntegracaoController extends ControllerBase {
                     $headers = ["Content-Type" => "application/json"], 
                     $options = 256);
 
+        } catch (IBaseException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             return response()->
                 json(['error' => $e->getMessage()],
@@ -78,6 +78,8 @@ class IntegracaoController extends ControllerBase {
                     $status = 200,
                     $headers = ["Content-Type" => "application/json"],
                     $options = 256);
+        } catch (IBaseException $e) {
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         } catch (Throwable $e) {
             LogError::newError("Erro ao sincronizar com o SIAPE:", $e);
             return response()->
@@ -93,7 +95,7 @@ class IntegracaoController extends ControllerBase {
             $this->checkPermissions("QUERY", $request, $this->service, $this->getUnidade($request), $this->getUsuario($request));
             return response()->json(['success' => true, 'responsaveis' => $this->service->showResponsaveis()]);
         }  catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()]);
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
         catch (Throwable $e) {
             $dataError = throwableToArrayLog($e);
@@ -107,7 +109,7 @@ class IntegracaoController extends ControllerBase {
             $this->checkPermissions("QUERY", $request, $this->service, $this->getUnidade($request), $this->getUsuario($request));
             return response()->json(['success' => true, 'processamentos' => $this->service->buscaProcessamentosPendentes()]);
         }  catch (IBaseException $e) {
-            return response()->json(['error' => $e->getMessage()]);
+            return response()->json(['error' => $e->getMessage()], Response::HTTP_FORBIDDEN);
         }
         catch (Throwable $e) {
             $dataError = throwableToArrayLog($e);
