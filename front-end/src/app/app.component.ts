@@ -336,11 +336,26 @@ export class AppComponent implements IAppComponent {
       EXECUCAO_PLANOS_ENTREGAS: {
         name: this.lex.translate("Execução"),
         permition: 'MOD_PENT',
-        route: ['execucao', 'plano-entrega'],
-        icon: iconMenuPlanosEntregas,
-        params: {
-          execucao: true,
-        },
+        route: ['gestao', 'plano-entrega', 'minha-unidade'],
+        icon: 'bi bi-check2-square',
+      },
+      MINHAS_ACOES: {
+        name: "Minhas Ações",
+        permition: '',
+        route: ['gestao', 'plano-entrega', 'minhas-acoes'],
+        icon: 'bi bi-person-check',
+      },
+      CALENDARIO_SETORIAL: {
+        name: "Calendário",
+        permition: 'MOD_PENT',
+        route: ['gestao', 'calendario', 'setorial'],
+        icon: 'bi bi-calendar3',
+      },
+      CALENDARIO_INDIVIDUAL: {
+        name: "Calendário",
+        permition: '',
+        route: ['gestao', 'calendario', 'individual'],
+        icon: 'bi bi-calendar3',
       },
       /* Relatórios */
       FORCAS_TRABALHOS_SERVIDORES: {
@@ -600,7 +615,6 @@ export class AppComponent implements IAppComponent {
       permition: ['MOD_RELATORIOS', 'MOD_PLAN_INST'],
       id: "navbarDropdownRelatorios",
       menu: [
-        this.menuSchema.RELATORIO_PLANO_TRABALHO,
         this.menuSchema.RELATORIO_PLANO_ENTREGA,
         this.menuSchema.RELATORIO_ENTREGAS,
         this.menuSchema.RELATORIO_DOCUMENTO_PLANEJAMENTO,
@@ -620,18 +634,18 @@ export class AppComponent implements IAppComponent {
           this.menuSchema.PLANOS_ENTREGAS,
           this.menuSchema.COMISSAO_VALIDACAO,
           this.menuSchema.EXECUCAO_PLANOS_ENTREGAS,
+          this.menuSchema.CALENDARIO_SETORIAL,
           this.menuSchema.AVALIACAO_PLANOS_ENTREGAS,
         ],
       },
       {
         name: "Ações Individuais",
-        permition: "MOD_PTR",
+        permition: "",
         id: "navbarDropdownPlanosIndividuais",
         icon: this.entity.getIcon('PlanoTrabalho'),
         menu: [
-          this.menuSchema.PLANOS_TRABALHOS,
-          this.menuSchema.ATIVIDADES,
-          this.menuSchema.CONSOLIDACOES,
+          this.menuSchema.MINHAS_ACOES,
+          this.menuSchema.CALENDARIO_INDIVIDUAL,
           this.menuSchema.CORREGEDORIA_MEU_RELATORIO,
         ],
       },
@@ -664,17 +678,12 @@ export class AppComponent implements IAppComponent {
     this.moduloExecucao = [
       {
         name: "Ações Individuais",
-        permition: "MOD_PTR",
+        permition: "",
         id: "navbarDropdownPlanosIndividuaisExec",
         icon: this.entity.getIcon('PlanoTrabalho'),
         menu: [
-          Object.assign({}, this.menuSchema.PLANOS_TRABALHOS, {
-            metadata: {
-              minha_unidade: true,
-            },
-          }),
-          this.menuSchema.ATIVIDADES,
-          this.menuSchema.CONSOLIDACOES,
+          this.menuSchema.MINHAS_ACOES,
+          this.menuSchema.CALENDARIO_INDIVIDUAL,
           this.menuSchema.CORREGEDORIA_MEU_RELATORIO,
         ],
       },

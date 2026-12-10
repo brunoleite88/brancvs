@@ -133,6 +133,14 @@ export class HomeV2Page implements OnInit {
     this.router.navigate(['gestao', 'planejamento']);
   }
 
+  irParaExecucaoMinhaUnidade(): void {
+    const unidadeId = this.selectedUnidadeId();
+    this.router.navigate(
+      ['gestao', 'plano-entrega', 'minha-unidade'],
+      unidadeId ? { queryParams: { unidade_id: unidadeId } } : undefined,
+    );
+  }
+
   irParaLacunasPE(): void {
     this.router.navigate(['relatorios', 'planos-entrega', 'lacunas']);
   }

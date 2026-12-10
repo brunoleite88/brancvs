@@ -1,0 +1,23 @@
+.execucao-kpi-cols {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+  .execucao-kpi-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sigma-evidencia-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.text-truncate-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

@@ -3,7 +3,10 @@
     <span class="br-loading small" role="progressbar"></span>
   </div>
 } @else {
-  <div class="d-flex justify-content-around align-items-start h-100 gap-3">
+  <div class="d-flex justify-content-around align-items-start h-100 gap-3 flex-wrap">
+    @if (podeVerExecucaoUnidade) {
+      <home-atalho-card icone="bi bi-check2-square" titulo="Execução de Ações" (acao)="irParaExecucaoUnidade()" />
+    }
     <home-atalho-card icone="bi bi-file-earmark-person" titulo="Meu Relatório Mensal de Atividades" (acao)="irParaMeuRelatorio()" />
     @if (podeVerCorregedoria) {
       <home-atalho-card icone="bi bi-speedometer2" titulo="Corregedoria" (acao)="irParaPainelCorregedoria()" />

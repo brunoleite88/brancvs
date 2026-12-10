@@ -23,6 +23,10 @@ export class AcoesGerenciaisComponent {
     return this.auth.canViewCorregedoriaPainel();
   }
 
+  get podeVerExecucaoUnidade(): boolean {
+    return this.auth.hasPermissionTo('MOD_PENT');
+  }
+
   readonly unidadeId = input.required<string>();
 
   readonly data = signal<MeusPlanosVigentesResponse | null>(null);
@@ -45,6 +49,14 @@ export class AcoesGerenciaisComponent {
 
   irParaPainelGerencial(): void {
     this.router.navigate(['gestao', 'paineis-gerenciais']);
+  }
+
+  irParaExecucaoUnidade(): void {
+    const unidadeId = this.unidadeId();
+    this.router.navigate(
+      ['gestao', 'plano-entrega', 'minha-unidade'],
+      unidadeId ? { queryParams: { unidade_id: unidadeId } } : undefined,
+    );
   }
 
   irParaPlanoEntregas(): void {

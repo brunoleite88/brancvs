@@ -17,6 +17,10 @@ export interface ResumoIndividualInfo {
   total_entregas_plano: number;
   atividades_andamento: number;
   atividades_concluidas: number;
+  acoes_delegadas_total?: number;
+  acoes_delegadas_sem_checkin?: number;
+  acoes_delegadas_concluidas?: number;
+  acoes_delegadas_progresso_medio?: number;
 }
 
 export interface PendenciasUsuario {

@@ -44,7 +44,12 @@ class PlanoEntregaEntrega extends ModelBase
     'destinatario', /* varchar(255); */ // Destinatário da entrega
     'progresso_esperado', /* decimal(5,2); DEFAULT: '0.00'; */ // Percentual esperado de progresso do Plano de Entregas
     'progresso_realizado', /* decimal(5,2); DEFAULT: '0.00'; */ // Percentual realizado de progresso do Plano de Entregas
+    'ultimo_progresso_at', /* timestamp; */
+    'ultimo_registro_execucao', /* text; */
+    'ultima_evidencia_sei', /* varchar(60); */
+    'ultimo_link_evidencia', /* varchar(500); */
     'unidade_id', /* char(36); NOT NULL; */
+    'responsavel_id', /* char(36); */ // Servidor/subordinado responsável designado pela unidade
     'plano_entrega_id', /* char(36); NOT NULL; */
     'entrega_id', /* char(36); */
     'entrega_pai_id', /* char(36); */
@@ -65,6 +70,7 @@ class PlanoEntregaEntrega extends ModelBase
     'etiquetas' => AsJson::class,
     'impacto_score' => 'float',
     'validado_at' => 'datetime',
+    'ultimo_progresso_at' => 'datetime',
   ];
 
   public $delete_cascade = ['comentarios', 'reacoes', 'progressos', 'produtos'];
@@ -125,6 +131,11 @@ class PlanoEntregaEntrega extends ModelBase
   public function validador(): \Illuminate\Database\Eloquent\Relations\BelongsTo
   {
     return $this->belongsTo(Usuario::class, 'validado_por_id');
+  }
+
+  public function responsavel(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+  {
+    return $this->belongsTo(Usuario::class, 'responsavel_id');
   }
 
   public function setEntregaPaiIdAttribute($value)

@@ -17,6 +17,7 @@ import { DialogService } from 'src/app/services/dialog.service';
 export class PlanoEntregaComissaoComponent implements OnInit {
   public carregando: boolean = false;
   public salvandoValidacao: boolean = false;
+  public filtroVisivel: boolean = true;
   public erroMensagem: string | null = null;
   public fila: ComissaoFilaResponse | null = null;
 
@@ -178,13 +179,38 @@ export class PlanoEntregaComissaoComponent implements OnInit {
     this.historicoAbertoId = this.historicoAbertoId === entregaId ? null : entregaId;
   }
 
-  public statusEntregaBadge(st: string): string {
+  public aplicarFiltroStatus(status: string): void {
+    this.filtros.status_validacao = this.filtros.status_validacao === status ? '' : status;
+    this.carregarFila();
+  }
+
+  public extrairCodigosOkr(objetivos?: Array<{ nome: string; integra_okr: boolean }>): Array<{ codigo: string; titulo: string }> {
+    if (!objetivos?.length) return [];
+    const vistos = new Set<string>();
+    const codigos: Array<{ codigo: string; titulo: string }> = [];
+    for (const obj of objetivos) {
+      const nome = (obj.nome || '').trim();
+      if (!nome) continue;
+      const matchColchetes = nome.match(/\[([^\]]+)\]/);
+      const matchKr = nome.match(/\b(E\d+\.O\d+(?:\.KR\d+)?|KR\d+|OE\d+)\b/i);
+      const codigo = matchColchetes?.[1]?.trim()
+        || matchKr?.[1]?.toUpperCase()
+        || (nome.length > 14 ? nome.slice(0, 14) + '…' : nome);
+      if (!vistos.has(codigo)) {
+        vistos.add(codigo);
+        codigos.push({ codigo, titulo: nome });
+      }
+    }
+    return codigos;
+  }
+
+  public statusEntregaTextClass(st: string): string {
     switch (st) {
-      case 'APROVADA': return 'bg-success';
-      case 'DEVOLVIDA_RESSALVA': return 'bg-danger';
-      case 'AGUARDANDO_VALIDACAO': return 'bg-warning text-dark';
-      case 'CORRIGIDA': return 'bg-info text-dark';
-      default: return 'bg-secondary';
+      case 'APROVADA': return 'text-success fw-semibold';
+      case 'DEVOLVIDA_RESSALVA': return 'text-danger fw-semibold';
+      case 'AGUARDANDO_VALIDACAO':
+      case 'CORRIGIDA': return 'text-dark fw-semibold';
+      default: return 'text-muted';
     }
   }
 
@@ -198,12 +224,21 @@ export class PlanoEntregaComissaoComponent implements OnInit {
     }
   }
 
-  public impactoBadge(cls?: string | null): string {
+  public impactoTextClass(cls?: string | null): string {
     switch (cls) {
-      case 'ALTO': return 'bg-success-subtle text-success border border-success';
-      case 'MEDIO': return 'bg-warning-subtle text-dark border border-warning';
-      case 'BAIXO': return 'bg-danger-subtle text-danger border border-danger';
-      default: return 'bg-light text-muted border';
+      case 'ALTO': return 'text-success fw-semibold';
+      case 'MEDIO': return 'text-dark fw-medium';
+      case 'BAIXO': return 'text-danger fw-semibold';
+      default: return 'text-muted';
+    }
+  }
+
+  public impactoLabel(cls?: string | null): string {
+    switch (cls) {
+      case 'ALTO': return 'Alto';
+      case 'MEDIO': return 'Médio';
+      case 'BAIXO': return 'Baixo';
+      default: return '—';
     }
   }
 

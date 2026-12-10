@@ -58,7 +58,7 @@
                 </div>
             </ng-template>
         </column>
-        <column [title]="'Progresso\nChecklist'" [width]="210" [minWidth]="195" verticalAlign="middle" cellClass="align-middle" [template]="columnProgChecklist">
+        <column [title]="'Progresso\nChecklist'" [width]="210" [minWidth]="195" verticalAlign="middle" cellClass="align-middle" [template]="columnProgChecklist" [editTemplate]="columnChecklistEdit" [columnEditTemplate]="isMetaEditavel() ? columnChecklistEdit : undefined" [edit]="isMetaEditavel() ? onColumnChecklistEdit.bind(this) : undefined" [save]="isMetaEditavel() ? onColumnChecklistSave.bind(this) : undefined">
             <ng-template let-row="row" #columnProgChecklist>
                 <div class="progresso-cell-wrapper">
                     <div class="d-flex justify-content-between align-items-center entrega-cell-text mb-1 w-100 m-0">
@@ -66,6 +66,14 @@
                         <span class="text-muted">Esp.: <strong>{{row.progresso_esperado || 100}}%</strong></span>
                     </div>
                     <progress-bar [value]="row.progresso_realizado || 0" [goal]="row.progresso_esperado || 100" color="success"></progress-bar>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-1 text-muted" style="font-size: 0.72rem;" *ngIf="row.ultimo_progresso_at || row.ultima_evidencia_sei">
+                        <span *ngIf="row.ultimo_progresso_at" [title]="row.ultimo_registro_execucao || ''">
+                            {{dao!.getDateFormatted(row.ultimo_progresso_at)}}
+                        </span>
+                        <span *ngIf="row.ultima_evidencia_sei">
+                            SEI {{row.ultima_evidencia_sei}}
+                        </span>
+                    </div>
                     <separator *ngIf="row.checklist?.length" small title="Checklist" collapse [collapsed]="true">
                         <table *ngIf="row.checklist?.length">
                             <tr *ngFor="let check of row.checklist">

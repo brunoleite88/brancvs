@@ -186,4 +186,60 @@ describe('PlanoEntregaEntregaProgressoService - updateEntrega', function () {
         $service = new PlanoEntregaEntregaProgressoService(null, $entregaRepository, $progressoRepository);
         $service->extraDestroy($data);
     });
+
+    test('sincroniza realizado, progresso_realizado e evidências ao registrar progresso (extraStore)', function () {
+        $entregaId = 'entrega-uuid-456';
+
+        $mockPlanoEntrega = Mockery::mock(PlanoEntrega::class)->makePartial();
+        $mockPlanoEntrega->status = StatusEnum::ATIVO->value;
+
+        $mockEntrega = Mockery::mock(PlanoEntregaEntrega::class)->makePartial();
+        $mockEntrega->id = $entregaId;
+        $mockEntrega->shouldReceive('getAttribute')->with('planoEntrega')->andReturn($mockPlanoEntrega);
+
+        $progresso = new PlanoEntregaEntregaProgresso([
+            'id' => 'prog-1',
+            'plano_entrega_entrega_id' => $entregaId,
+            'data_progresso' => '2026-12-10 10:00:00',
+            'data_inicio' => '2026-01-01',
+            'data_fim' => '2026-12-31',
+            'progresso_esperado' => 100,
+            'progresso_realizado' => 75.0,
+            'meta' => ['quantitativo' => 20],
+            'realizado' => ['quantitativo' => 15],
+            'registro_execucao' => '15 pareceres emitidos no período.',
+            'processo_sei' => '00001.000123/2026-10',
+            'link_evidencia' => 'https://sei.ma.gov.br/doc/123',
+            'status_execucao' => 'EM_ANDAMENTO',
+        ]);
+
+        $entregaRepository = Mockery::mock(PlanoEntregaEntregaRepository::class);
+        $entregaRepository->shouldReceive('findById')->with($entregaId)->andReturn($mockEntrega);
+        $entregaRepository->shouldReceive('update')->once()->with($entregaId, Mockery::on(function (array $payload) {
+            return !array_key_exists('meta', $payload)
+                && $payload['progresso_realizado'] == 75.0
+                && $payload['realizado'] === ['quantitativo' => 15]
+                && $payload['ultimo_registro_execucao'] === '15 pareceres emitidos no período.'
+                && $payload['ultima_evidencia_sei'] === '00001.000123/2026-10'
+                && $payload['ultimo_link_evidencia'] === 'https://sei.ma.gov.br/doc/123';
+        }));
+
+        $progressoRepository = Mockery::mock(PlanoEntregaEntregaProgressoRepository::class);
+        $progressoRepository->shouldReceive('findLatestByEntregaId')
+            ->with($entregaId)
+            ->andReturn($progresso);
+
+        $service = new PlanoEntregaEntregaProgressoService(null, $entregaRepository, $progressoRepository);
+        $service->extraStore($progresso, null, 'INSERT');
+    });
+
+    test('bloqueia link de evidência inválido no validateStore', function () {
+        $entregaId = 'entrega-uuid-789';
+        $service = criarServiceComStatus($entregaId, StatusEnum::ATIVO->value);
+
+        $service->validateStore([
+            'plano_entrega_entrega_id' => $entregaId,
+            'link_evidencia' => 'javascript:alert(1)',
+        ], null, 'INSERT');
+    })->throws(\App\Exceptions\ValidateException::class);
 });

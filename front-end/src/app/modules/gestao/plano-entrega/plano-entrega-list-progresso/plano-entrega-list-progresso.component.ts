@@ -28,7 +28,7 @@ export class PlanoEntregaListProgressoComponent extends PageListBase<PlanoEntreg
     this.entregaDao = injector.get<PlanoEntregaEntregaDaoService>(PlanoEntregaEntregaDaoService);
     this.title = this.lex.translate("Histórico de Execução");
     this.orderBy = [['data_progresso','desc']];
-    this.join = ['plano_entrega_entrega.entrega'];
+    this.join = ['plano_entrega_entrega.entrega', 'usuario:id,nome,apelido'];
     this.filter = this.fh.FormBuilder({
       data_inicial_progresso: {default: null},
       data_final_progresso: {default: null},
@@ -58,6 +58,20 @@ export class PlanoEntregaListProgressoComponent extends PageListBase<PlanoEntreg
     if(form.data_final_progresso) result.push(["data_progresso", "<=", form.data_final_progresso]);
     result.push(["plano_entrega_entrega_id", "==", this.planoEntregaEntregaId]);
     return result;
+  }
+
+  public statusExecucaoLabel(status?: string | null): string {
+    switch (status) {
+      case 'CONCLUIDO': return 'Concluído';
+      case 'EM_ANDAMENTO': return 'Em andamento';
+      case 'BLOQUEADO': return 'Bloqueado';
+      case 'NAO_INICIADO': return 'Não iniciado';
+      default: return '-';
+    }
+  }
+
+  public isSafeHttpUrl(url?: string | null): boolean {
+    return typeof url === 'string' && /^https?:\/\/\S+$/i.test(url.trim());
   }
 
 }

@@ -13,6 +13,7 @@ import { PlanoTrabalhoEntrega } from './plano-trabalho-entrega.model';
 import { Produto } from './produto.model';
 import { HasReacoes, Reacao } from './reacao';
 import { Unidade } from './unidade.model';
+import { Usuario } from './usuario.model';
 
 export interface HasMetaRealizado {
   entrega?: Entrega;
@@ -26,6 +27,7 @@ export class PlanoEntregaEntrega extends Base implements HasAvaliacao, HasMetaRe
   public plano_entrega?: PlanoEntrega;
   public avaliacao?: Avaliacao;
   public unidade?: Unidade;
+  public responsavel?: Usuario;
   public objetivos: PlanoEntregaEntregaObjetivo[] = [];
   public processos: PlanoEntregaEntregaProcesso[] = [];
   public produtos: PlanoEntregaEntregaProduto[] = [];
@@ -41,6 +43,10 @@ export class PlanoEntregaEntrega extends Base implements HasAvaliacao, HasMetaRe
   public realizado: EntregaValor = {};
   public progresso_esperado: number = 100;
   public progresso_realizado: number = 0;
+  public ultimo_progresso_at: Date | string | null = null;
+  public ultimo_registro_execucao: string | null = null;
+  public ultima_evidencia_sei: string | null = null;
+  public ultimo_link_evidencia: string | null = null;
   public destinatario: string = '';
   public avaliacoes: Avaliacao[] = [];
   public comentarios: Comentario[] = []; /* Comentarios da etrega */
@@ -57,6 +63,7 @@ export class PlanoEntregaEntrega extends Base implements HasAvaliacao, HasMetaRe
 
   public entrega_id: string = '';
   public unidade_id: string = '';                        
+  public responsavel_id: string | null = null;
   public entrega_pai_id: string | null = null;                      
   public avaliacao_id: string | null = null;
   public plano_entrega_id: string | null = null;

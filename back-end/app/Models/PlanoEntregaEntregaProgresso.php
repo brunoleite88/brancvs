@@ -28,6 +28,9 @@ class PlanoEntregaEntregaProgresso extends ModelBase
     'progresso_esperado', /* decimal(5,2); DEFAULT: '0.00'; */ // Percentual esperado de progresso do Plano de Entregas
     'progresso_realizado', /* decimal(5,2); DEFAULT: '0.00'; */ // Percentual realizado de progresso do Plano de Entregas
     'registro_execucao', /* longtext; */ // Registro de execução da entrega
+    'processo_sei', /* varchar(60); */
+    'link_evidencia', /* varchar(500); */
+    'status_execucao', /* varchar(40); */
     //'deleted_at', /* timestamp; */
   ];
 

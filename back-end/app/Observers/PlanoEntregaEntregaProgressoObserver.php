@@ -43,7 +43,9 @@ class PlanoEntregaEntregaProgressoObserver
         try{
             PlanoEntregaEnvioService::processar(tenant('id'), $progresso->planoEntregaEntrega->planoEntrega, 'PlanoEntregaEntregaProgresso');
         }catch(EnvioNaoAgendadoException $e) {
-            Log::info("Envio do {$progresso->planoEntregaEntrega->planoEntrega->identificacaoEnvio()} não agendado: " . $e->getMessage());
+            Log::info("Envio do " . ($progresso->planoEntregaEntrega?->planoEntrega?->identificacaoEnvio() ?? $progresso->id) . " não agendado: " . $e->getMessage());
+        }catch(\Throwable $e) {
+            Log::warning("Falha no agendamento de envio PGD (RabbitMQ offline): " . $e->getMessage());
         }
 
     }

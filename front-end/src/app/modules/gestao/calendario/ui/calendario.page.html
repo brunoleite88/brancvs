@@ -1,0 +1,576 @@
+<div class="sigma-list-page cal-page">
+  <!-- Toolbar padrão Ações Setoriais / SIGMA sóbrio -->
+  <div class="sigma-toolbar hidden-print">
+    <h3>
+      <i class="bi bi-calendar3"></i>
+      {{ escopo() === 'INDIVIDUAL' ? 'Calendário Individual' : 'Calendário Setorial' }}
+    </h3>
+
+    <div class="sigma-toolbar-right">
+      @if (escopo() === 'SETORIAL') {
+        <div class="form-check form-switch mb-0">
+          <input
+            id="cal-subordinadas"
+            class="form-check-input"
+            type="checkbox"
+            [ngModel]="incluirSubordinadas()"
+            (ngModelChange)="onSubordinadasChange($event)"
+          />
+          <label class="form-check-label" for="cal-subordinadas">Unidades Subordinadas</label>
+        </div>
+      }
+
+      <!-- Alternância Setorial / Individual (sóbria, sem dourado) -->
+      <div class="btn-group cal-seg-group" role="group" aria-label="Escopo do calendário">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.is-selected]="escopo() === 'SETORIAL'"
+          [disabled]="dados() && !dados()!.pode_ver_setorial"
+          (click)="definirEscopo('SETORIAL')"
+        >
+          Setorial
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.is-selected]="escopo() === 'INDIVIDUAL'"
+          (click)="definirEscopo('INDIVIDUAL')"
+        >
+          Individual
+        </button>
+      </div>
+
+      <!-- Alternância de visão: Mês / Semana / Dia -->
+      <div class="btn-group cal-seg-group" role="group" aria-label="Visualização do calendário">
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.is-selected]="visao() === 'MES'"
+          (click)="definirVisao('MES')"
+        >
+          Mês
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.is-selected]="visao() === 'SEMANA'"
+          (click)="definirVisao('SEMANA')"
+        >
+          Semana
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.is-selected]="visao() === 'DIA'"
+          (click)="definirVisao('DIA')"
+        >
+          Dia
+        </button>
+      </div>
+
+      <!-- Ações padrão -->
+      <div class="btn-group" role="group" aria-label="Ações do calendário">
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          (click)="abrirNovaTarefa()"
+          title="Cadastrar nova tarefa operacional com prazo no calendário"
+        >
+          <i class="bi bi-plus-circle"></i>
+          <span class="d-none d-md-inline-block ms-2">Nova Tarefa</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.active]="filtroVisivel()"
+          (click)="filtroVisivel.set(!filtroVisivel())"
+          title="Exibir ou ocultar filtros"
+        >
+          <i class="bi bi-funnel"></i>
+          <span class="d-none d-md-inline-block ms-2">Filtros</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="carregar()"
+          [disabled]="carregando()"
+          title="Atualizar calendário"
+        >
+          <i class="bi bi-arrow-clockwise"></i>
+          <span class="d-none d-md-inline-block ms-2">Atualizar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alerta de erro -->
+  @if (erroMensagem()) {
+    <div class="alert alert-danger mt-2 mb-2 py-2 px-3 small" role="alert">
+      <i class="bi bi-exclamation-circle me-1"></i>{{ erroMensagem() }}
+    </div>
+  }
+
+  <!-- Painel de filtros padrão Elaboração / Execução -->
+  @if (filtroVisivel()) {
+    <div class="sigma-filter-box hidden-print">
+      <div class="row g-2">
+        @if (escopo() === 'SETORIAL') {
+          <div class="col-md-4 col-lg-4">
+            <label class="form-label" for="cal-unidade-select">Unidade</label>
+            <select
+              id="cal-unidade-select"
+              class="form-select"
+              [ngModel]="unidadeId()"
+              (ngModelChange)="onUnidadeChange($event)"
+            >
+              @for (u of dados()?.unidades_disponiveis ?? []; track u.id) {
+                <option [value]="u.id">
+                  {{ u.sigla }} - {{ u.nome }}{{ u.vinculada ? ' (Minha)' : '' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+
+        <div class="col-md-4 col-lg-3">
+          <label class="form-label" for="cal-origem-select">Origem</label>
+          <select
+            id="cal-origem-select"
+            class="form-select"
+            [ngModel]="tipoFiltro()"
+            (ngModelChange)="onTipoFiltroChange($event)"
+          >
+            <option value="TODOS">Todas as origens</option>
+            @for (t of tiposDisponiveis; track t.key) {
+              <option [value]="t.key">{{ t.label }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-md-4" [class.col-lg-5]="escopo() === 'SETORIAL'" [class.col-lg-9]="escopo() === 'INDIVIDUAL'">
+          <label class="form-label" for="cal-busca">Busca</label>
+          <input
+            id="cal-busca"
+            type="text"
+            class="form-control"
+            placeholder="Título, OKR, GT, unidade ou responsável..."
+            [ngModel]="busca()"
+            (ngModelChange)="busca.set($event)"
+            (keydown.enter)="carregar()"
+          />
+        </div>
+      </div>
+
+      <div class="sigma-filter-actions">
+        <div class="btn-group" role="group" aria-label="Filtrar e limpar">
+          <button type="button" class="btn btn-outline-success" [disabled]="carregando()" (click)="carregar()">
+            <i class="bi bi-filter-circle"></i> Filtrar
+          </button>
+          <button type="button" class="btn btn-outline-danger" [disabled]="carregando()" (click)="limparFiltros()">
+            <i class="bi bi-x-circle"></i> Limpar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Faixa única sóbria de KPIs (igual Execução) -->
+  @if (dados(); as painel) {
+    <div class="sigma-kpi-strip cal-kpi-grid">
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Itens no período</span>
+        <span class="sigma-kpi-value">{{ painel.resumo.total_periodo }}</span>
+        <span class="sigma-kpi-sub">
+          {{ escopo() === 'INDIVIDUAL' ? 'Responsabilidade individual' : 'Escopo da unidade' }}
+        </span>
+      </div>
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Datas fixas</span>
+        <span class="sigma-kpi-value">{{ painel.resumo.datas_fixas }}</span>
+        <span class="sigma-kpi-sub">Dia definido na grade</span>
+      </div>
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Previstos no mês</span>
+        <span class="sigma-kpi-value">{{ eventosMesAproximado().length }}</span>
+        <span class="sigma-kpi-sub">Prazo aproximado por competência</span>
+      </div>
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Em atraso</span>
+        <span class="sigma-kpi-value" [class.text-danger]="painel.resumo.atrasados > 0">
+          {{ painel.resumo.atrasados }}
+        </span>
+        <span class="sigma-kpi-sub">Prazos vencidos sem conclusão</span>
+      </div>
+    </div>
+  }
+
+  <!-- Barra de navegação temporal sóbria -->
+  <div class="cal-nav-bar">
+    <div class="cal-nav-controls">
+      <div class="btn-group btn-group-sm">
+        <button type="button" class="btn btn-outline-secondary" (click)="navegarPeriodo(-1)" title="Período anterior">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="irParaHoje()">
+          Hoje
+        </button>
+        <button type="button" class="btn btn-outline-secondary" (click)="navegarPeriodo(1)" title="Próximo período">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+      <span class="cal-period-title">{{ tituloPeriodo() }}</span>
+    </div>
+  </div>
+
+  <!-- Faixa superior: Previstos no mês (sem dia fixo) — visões Mês e Semana -->
+  @if (visao() !== 'DIA' && eventosMesAproximado().length > 0) {
+    <div class="cal-approx-strip">
+      <div class="cal-approx-header">
+        <span class="cal-approx-title">
+          Previstos em {{ rotuloMesesAproximados() }} · {{ eventosMesAproximado().length }} item(ns) sem dia fixo
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-link text-decoration-none p-0 text-secondary"
+          (click)="faixaAproximadosAberta.set(!faixaAproximadosAberta())"
+        >
+          {{ faixaAproximadosAberta() ? 'Recolher' : 'Expandir' }}
+          <i class="bi ms-1" [class.bi-chevron-up]="faixaAproximadosAberta()" [class.bi-chevron-down]="!faixaAproximadosAberta()"></i>
+        </button>
+      </div>
+
+      @if (faixaAproximadosAberta()) {
+        <div class="cal-approx-grid">
+          @for (ev of eventosAproximadosVisiveis(); track ev.id) {
+            <button
+              type="button"
+              class="cal-approx-card"
+              [ngClass]="classeTipo(ev.tipo)"
+              (click)="abrirDetalhe(ev, $event)"
+            >
+              <div class="cal-approx-card-top">
+                <span class="cal-approx-meta" [title]="(ev.codigo_ref ? ev.codigo_ref + ' · ' : '') + (ev.unidade_sigla || ev.subtipo)">
+                  @if (ev.codigo_ref) {
+                    <strong>{{ ev.codigo_ref }}</strong> ·
+                  }
+                  {{ ev.unidade_sigla || ev.subtipo }}
+                </span>
+                <span class="cal-approx-prazo" [class.is-overdue]="ev.atrasado" [title]="ev.prazo_label">
+                  {{ ev.prazo_label }}
+                </span>
+              </div>
+              <div class="cal-approx-card-title">{{ ev.titulo }}</div>
+            </button>
+          }
+        </div>
+
+        @if (eventosMesAproximado().length > 8) {
+          <div class="cal-approx-more">
+            <button
+              type="button"
+              class="btn btn-sm btn-link text-decoration-none p-0 text-secondary"
+              (click)="mostrarTodosAproximados.set(!mostrarTodosAproximados())"
+            >
+              @if (mostrarTodosAproximados()) {
+                Mostrar menos
+              } @else {
+                Ver todos os {{ eventosMesAproximado().length }} previstos no mês
+              }
+            </button>
+          </div>
+        }
+      }
+    </div>
+  }
+
+  <!-- Indicador de carregamento -->
+  @if (carregando()) {
+    <div class="cal-loading-box">
+      <div class="spinner-border spinner-border-sm text-secondary me-2" role="status"></div>
+      <span>Carregando eventos do calendário...</span>
+    </div>
+  } @else {
+    <!-- ═══════════ VISÃO MENSAL ═══════════ -->
+    @if (visao() === 'MES') {
+      <div class="cal-month-wrapper">
+        <div class="cal-weekdays-row">
+          @for (dia of diasSemana; track dia) {
+            <div class="cal-weekday-cell">{{ dia }}</div>
+          }
+        </div>
+
+        <div class="cal-month-grid">
+          @for (cel of celulasMes(); track cel.dataIso) {
+            <div
+              class="cal-day-cell"
+              [class.is-other-month]="!cel.mesAtual"
+              [class.is-today]="cel.isHoje"
+              [class.is-weekend]="cel.isFimSemana"
+              (click)="abrirDia(cel.dataIso)"
+            >
+              <div class="cal-day-head">
+                <span class="cal-day-number" [class.is-today-badge]="cel.isHoje">
+                  {{ cel.diaNumero }}
+                </span>
+                @if (cel.eventos.length > 0) {
+                  <span class="cal-day-total">{{ cel.eventos.length }}</span>
+                }
+              </div>
+
+              <div class="cal-day-events">
+                @for (ev of cel.eventos.slice(0, 3); track ev.id) {
+                  <button
+                    type="button"
+                    class="cal-event-pill"
+                    [ngClass]="classeTipo(ev.tipo)"
+                    [class.is-done]="ev.concluido"
+                    [title]="ev.titulo + ' (' + ev.prazo_label + ')'"
+                    (click)="abrirDetalhe(ev, $event)"
+                  >
+                    @if (ev.atrasado) {
+                      <span class="cal-overdue-dot" title="Em atraso"></span>
+                    }
+                    @if (ev.hora) {
+                      <span class="cal-event-time">{{ ev.hora }}</span>
+                    }
+                    <span class="cal-event-text">{{ ev.titulo }}</span>
+                  </button>
+                }
+
+                @if (cel.eventos.length > 3) {
+                  <button
+                    type="button"
+                    class="cal-more-link"
+                    (click)="abrirDia(cel.dataIso); $event.stopPropagation()"
+                  >
+                    +{{ cel.eventos.length - 3 }} mais
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- ═══════════ VISÃO SEMANAL ═══════════ -->
+    @if (visao() === 'SEMANA') {
+      <div class="cal-week-grid">
+        @for (cel of celulasSemana(); track cel.dataIso) {
+          <div class="cal-week-col" [class.is-today]="cel.isHoje" [class.is-weekend]="cel.isFimSemana">
+            <button type="button" class="cal-week-col-head" (click)="abrirDia(cel.dataIso)">
+              <span class="cal-week-dow">{{ cel.diaSemanaCurto }}</span>
+              <span class="cal-week-date" [class.is-today-badge]="cel.isHoje">
+                {{ cel.diaNumero }}/{{ cel.mesCurto }}
+              </span>
+            </button>
+
+            <div class="cal-week-col-body">
+              @if (cel.eventos.length === 0) {
+                <div class="cal-week-empty">Sem prazos fixos</div>
+              } @else {
+                @for (ev of cel.eventos; track ev.id) {
+                  <button
+                    type="button"
+                    class="cal-week-card"
+                    [ngClass]="classeTipo(ev.tipo)"
+                    [class.is-done]="ev.concluido"
+                    (click)="abrirDetalhe(ev, $event)"
+                  >
+                    <div class="cal-week-card-meta">
+                      <span>{{ ev.codigo_ref || ev.subtipo }}</span>
+                      @if (ev.hora) {
+                        <span>{{ ev.hora }}</span>
+                      }
+                    </div>
+                    <div class="cal-week-card-title">{{ ev.titulo }}</div>
+                    <div class="cal-week-card-foot">
+                      <span>{{ ev.unidade_sigla }}</span>
+                      <span [class.is-overdue]="ev.atrasado">
+                        {{ ev.progresso !== null ? (ev.progresso + '%') : ev.status }}
+                      </span>
+                    </div>
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- ═══════════ VISÃO DIÁRIA ═══════════ -->
+    @if (visao() === 'DIA') {
+      <div class="cal-day-view">
+        @if (eventosDoDiaSelecionado().length === 0) {
+          <div class="cal-empty-day">
+            <p class="mb-1 fw-medium text-dark">Nenhum prazo fixo registrado para esta data.</p>
+            <p class="mb-0 small text-muted">
+              Cadastre uma nova tarefa operacional ou alterne para a visão mensal para acompanhar os prazos previstos no mês.
+            </p>
+          </div>
+        } @else {
+          <div class="table-responsive">
+            <table class="table table-hover sigma-grid-table">
+              <thead>
+                <tr>
+                  <th style="width: 160px;">Origem / Ref.</th>
+                  <th>Evento / Entrega</th>
+                  <th style="width: 190px;">Unidade / Responsável</th>
+                  <th style="width: 150px;">Situação</th>
+                  <th style="width: 110px;">Opções</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (ev of eventosDoDiaSelecionado(); track ev.id) {
+                  <tr class="cal-day-row" (click)="abrirDetalhe(ev)">
+                    <td>
+                      <div class="cal-row-origin" [ngClass]="classeTipo(ev.tipo)">
+                        <div class="fw-semibold">{{ ev.codigo_ref || ev.subtipo }}</div>
+                        <div class="small text-muted">{{ ev.subtipo }}</div>
+                      </div>
+                    </td>
+                    <td class="text-start">
+                      <div class="fw-medium text-dark">{{ ev.titulo }}</div>
+                      @if (ev.descricao) {
+                        <div class="small text-muted text-truncate" style="max-width: 520px;">
+                          {{ ev.descricao }}
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      <div class="fw-medium">{{ ev.unidade_sigla || '—' }}</div>
+                      @if (ev.responsavel_nome) {
+                        <div class="small text-muted">{{ ev.responsavel_nome }}</div>
+                      }
+                    </td>
+                    <td>
+                      <div [class.text-danger]="ev.atrasado" class="fw-medium">
+                        {{ ev.status }}
+                      </div>
+                      @if (ev.progresso !== null) {
+                        <div class="small text-muted">{{ ev.progresso }}%</div>
+                      }
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        class="btn btn-sm btn-outline-primary text-nowrap"
+                        (click)="irParaOrigem(ev); $event.stopPropagation()"
+                      >
+                        Abrir
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (eventosMesAproximado().length > 0) {
+          <div class="cal-approx-strip mt-3">
+            <div class="cal-approx-header">
+              <span class="cal-approx-title">
+                Também previstos em {{ rotuloMesesAproximados() }} · {{ eventosMesAproximado().length }} item(ns) sem dia fixo
+              </span>
+              <button
+                type="button"
+                class="btn btn-sm btn-link text-decoration-none p-0 text-secondary"
+                (click)="faixaAproximadosAberta.set(!faixaAproximadosAberta())"
+              >
+                {{ faixaAproximadosAberta() ? 'Recolher' : 'Expandir' }}
+              </button>
+            </div>
+            @if (faixaAproximadosAberta()) {
+              <div class="cal-approx-grid">
+                @for (ev of eventosAproximadosVisiveis(); track ev.id) {
+                  <button
+                    type="button"
+                    class="cal-approx-card"
+                    [ngClass]="classeTipo(ev.tipo)"
+                    (click)="abrirDetalhe(ev, $event)"
+                  >
+                    <div class="cal-approx-card-top">
+                      <span class="cal-approx-meta" [title]="(ev.codigo_ref ? ev.codigo_ref + ' · ' : '') + (ev.unidade_sigla || ev.subtipo)">
+                        @if (ev.codigo_ref) { <strong>{{ ev.codigo_ref }}</strong> · }
+                        {{ ev.unidade_sigla || ev.subtipo }}
+                      </span>
+                      <span class="cal-approx-prazo" [class.is-overdue]="ev.atrasado" [title]="ev.prazo_label">{{ ev.prazo_label }}</span>
+                    </div>
+                    <div class="cal-approx-card-title">{{ ev.titulo }}</div>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- Modal de Detalhes do Evento (sóbrio, caixa normal, sem dourado) -->
+@if (eventoDetalhe(); as ev) {
+  <div class="sigma-modal-backdrop" (click)="fecharDetalhe()">
+    <div class="modal-content sigma-modal-card" style="max-width: 600px;" (click)="$event.stopPropagation()">
+      <div class="modal-header sigma-modal-header">
+        <div>
+          <div class="small text-muted mb-1">
+            {{ ev.subtipo }}
+            @if (ev.codigo_ref) { · <strong>{{ ev.codigo_ref }}</strong> }
+            · {{ ev.precisao === 'EXATA' ? 'Data fixa' : 'Mês aproximado' }}
+          </div>
+          <div class="cal-modal-title">{{ ev.titulo }}</div>
+        </div>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharDetalhe()"></button>
+      </div>
+
+      <div class="modal-body sigma-modal-body">
+        <div class="cal-detail-meta">
+          <div class="cal-detail-field">
+            <span class="cal-detail-label">Prazo</span>
+            <span class="cal-detail-val" [class.text-danger]="ev.atrasado">
+              {{ ev.prazo_label }}
+              @if (ev.hora) { · {{ ev.hora }} }
+            </span>
+          </div>
+          <div class="cal-detail-field">
+            <span class="cal-detail-label">Unidade / Origem</span>
+            <span class="cal-detail-val">{{ ev.unidade_sigla || '—' }}</span>
+          </div>
+          <div class="cal-detail-field">
+            <span class="cal-detail-label">Responsável</span>
+            <span class="cal-detail-val">{{ ev.responsavel_nome || 'Não individualizado' }}</span>
+          </div>
+          <div class="cal-detail-field">
+            <span class="cal-detail-label">Situação</span>
+            <span class="cal-detail-val">
+              {{ ev.status }}
+              @if (ev.progresso !== null) { ({{ ev.progresso }}%) }
+            </span>
+          </div>
+        </div>
+
+        @if (ev.descricao) {
+          <div class="mt-3 pt-2 border-top">
+            <div class="cal-detail-label mb-1">Detalhamento</div>
+            <p class="mb-0 small text-secondary" style="white-space: pre-line;">{{ ev.descricao }}</p>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer sigma-modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fecharDetalhe()">
+          Fechar
+        </button>
+        @if (ev.rota.length) {
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="irParaOrigem(ev)">
+            <i class="bi bi-box-arrow-up-right me-1"></i>{{ rotuloAcaoOrigem(ev) }}
+          </button>
+        }
+      </div>
+    </div>
+  </div>
+}

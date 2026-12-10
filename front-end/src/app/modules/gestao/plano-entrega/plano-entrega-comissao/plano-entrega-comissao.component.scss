@@ -1,34 +1,58 @@
-.comissao-page {
-  max-width: 100%;
+.comissao-kpi-cols {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
 }
 
-.kpi-card {
-  border-radius: 8px;
+@media (max-width: 1199.98px) {
+  .comissao-kpi-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.micro-text {
-  font-size: 0.75rem;
+@media (max-width: 767.98px) {
+  .comissao-kpi-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-.comissao-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  z-index: 1060;
+.sigma-parecer-note {
+  color: var(--sigma-text-secondary, #64748b);
+  border-left: 2px solid #cbd5e1;
+  padding-left: 0.65rem;
+
+  &.is-ressalva {
+    border-left-color: var(--sigma-accent-red, #dc2626);
+    color: #991b1b;
+  }
+}
+
+.sigma-history-row td {
+  background: #f8fafc !important;
+}
+
+.sigma-history-item {
+  border-left: 2px solid #cbd5e1;
+}
+
+.sigma-criterio-row {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  padding: 1rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 }
 
-.comissao-modal-card {
-  width: 100%;
-  max-width: 880px;
-  max-height: 92vh;
+.sigma-criterio-info {
+  flex: 1 1 60%;
+}
+
+.sigma-criterio-scores {
+  margin-left: auto;
+}
+
+.sigma-score-summary {
   display: flex;
-  flex-direction: column;
-}
-
-.comissao-modal-body {
-  overflow-y: auto;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { BreadcrumbComponent } from 'src/app/v2/components/breadcrumb/breadcrumb.component';
 import { NavigateService } from 'src/app/services/navigate.service';
 import {
@@ -30,6 +31,7 @@ import { CockpitSetorModalComponent } from '../components/cockpit-setor-modal.co
 export class CockpitGabinetePage implements OnInit {
   private readonly api = inject(PainelApiClient);
   private readonly go = inject(NavigateService);
+  private readonly router = inject(Router);
 
   readonly carregando = signal(true);
   readonly erro = signal<string | null>(null);
@@ -134,15 +136,8 @@ export class CockpitGabinetePage implements OnInit {
   }
 
   acessarPlano(unidade: CockpitUnidadeDetalhe): void {
-    this.go.navigate({
-      route: ['execucao', 'plano-entrega'],
-      params: {
-        execucao: true,
-        filter: {
-          unidade_id: unidade.id,
-          meus_planos: false,
-        },
-      },
+    this.router.navigate(['gestao', 'plano-entrega', 'minha-unidade'], {
+      queryParams: { unidade_id: unidade.id },
     });
   }
 

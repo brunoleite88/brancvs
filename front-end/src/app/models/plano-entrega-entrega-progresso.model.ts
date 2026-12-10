@@ -18,6 +18,9 @@ export class PlanoEntregaEntregaProgresso extends Base implements HasMetaRealiza
   public progresso_esperado: number = 100;
   public progresso_realizado: number = 0;
   public registro_execucao?: string;
+  public processo_sei?: string | null;
+  public link_evidencia?: string | null;
+  public status_execucao?: string | null;
 
   public plano_entrega_entrega_id: string = '';
   public usuario_id: string = '';                  

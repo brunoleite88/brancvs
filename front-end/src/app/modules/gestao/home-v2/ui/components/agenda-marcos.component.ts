@@ -192,6 +192,14 @@ export class AgendaMarcosComponent {
     }
   }
 
+  abrirCalendarioCompleto(): void {
+    const uid = this.unidadeId();
+    this.router.navigate(
+      ['gestao', 'calendario', 'setorial'],
+      uid ? { queryParams: { unidade_id: uid } } : undefined
+    );
+  }
+
   private formatarIso(ano: number, mes: number, dia: number): string {
     const mm = String(mes).padStart(2, '0');
     const dd = String(dia).padStart(2, '0');

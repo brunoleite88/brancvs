@@ -1,28 +1,28 @@
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+<div class="sigma-pagination-bar">
   <span class="pagination-info">
     {{ total() }} registro(s) &bull; Página {{ page() }} de {{ lastPage() }}
   </span>
-  <div class="d-flex align-items-center gap-1">
-    <br-button shape="circle" emphasis="secondary" type="button" (click)="emit(1)" [disabled]="page() <= 1" title="Primeira página" ariaLabel="Primeira página">
-      <i class="fas fa-angle-double-left"></i>
-    </br-button>
-    <br-button shape="circle" emphasis="secondary" type="button" (click)="emit(page() - 1)" [disabled]="page() <= 1" title="Anterior" ariaLabel="Página anterior">
-      <i class="fas fa-chevron-left"></i>
-    </br-button>
+  <div class="btn-group sigma-pagination-controls" role="group" aria-label="Paginação">
+    <button type="button" class="btn btn-outline-secondary" (click)="emit(1)" [disabled]="page() <= 1" title="Primeira página" aria-label="Primeira página">
+      <i class="bi bi-chevron-double-left"></i>
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="emit(page() - 1)" [disabled]="page() <= 1" title="Página anterior" aria-label="Página anterior">
+      <i class="bi bi-chevron-left"></i>
+    </button>
     @for (p of pageNumbers(); track $index) {
       @if (p === null) {
-        <span class="px-1 text-muted">...</span>
+        <button type="button" class="btn btn-outline-secondary" disabled>…</button>
       } @else {
-        <br-button shape="circle" [emphasis]="p === page() ? 'primary' : 'secondary'" type="button" (click)="emit(p)" title="Página {{ p }}" ariaLabel="Página {{ p }}">
+        <button type="button" class="btn" [ngClass]="p === page() ? 'btn-dark' : 'btn-outline-secondary'" (click)="emit(p)" title="Página {{ p }}" [attr.aria-current]="p === page() ? 'page' : null">
           {{ p }}
-        </br-button>
+        </button>
       }
     }
-    <br-button shape="circle" emphasis="secondary" type="button" (click)="emit(page() + 1)" [disabled]="page() >= lastPage()" title="Próxima" ariaLabel="Próxima página">
-      <i class="fas fa-chevron-right"></i>
-    </br-button>
-    <br-button shape="circle" emphasis="secondary" type="button" (click)="emit(lastPage())" [disabled]="page() >= lastPage()" title="Última página" ariaLabel="Última página">
-      <i class="fas fa-angle-double-right"></i>
-    </br-button>
+    <button type="button" class="btn btn-outline-secondary" (click)="emit(page() + 1)" [disabled]="page() >= lastPage()" title="Próxima página" aria-label="Próxima página">
+      <i class="bi bi-chevron-right"></i>
+    </button>
+    <button type="button" class="btn btn-outline-secondary" (click)="emit(lastPage())" [disabled]="page() >= lastPage()" title="Última página" aria-label="Última página">
+      <i class="bi bi-chevron-double-right"></i>
+    </button>
   </div>
 </div>

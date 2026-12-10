@@ -79,16 +79,16 @@
     </div>
   </div>
 
-  <!-- Card 2: Plano Individual e Agenda de Tarefas -->
+  <!-- Card 2: Minhas Ações e Calendário -->
   <div class="col-md-4">
     <div class="br-card home-card h-100">
       <div class="card-content p-3 d-flex flex-column justify-content-between h-100">
         <div class="w-100">
           <div class="d-flex justify-content-between align-items-center mb-2 pb-1 border-bottom w-100">
             <h6 class="text-start fw-bold mb-0">
-              Plano Individual e Tarefas
+              Minhas Ações e Calendário
               <i class="fas fa-info-circle text-muted ms-1"
-                 title="Resumo do seu Plano de Ação Individual vigente e das suas tarefas registradas na Agenda de Tarefas."
+                 title="Resumo das ações setoriais delegadas a você, pendências de check-in e tarefas operacionais."
                  aria-hidden="true"
                  style="cursor: help;"></i>
             </h6>
@@ -101,21 +101,20 @@
           } @else if (resumoIndividual()) {
             <div class="small mb-2 w-100">
               <div class="d-flex justify-content-between py-1 border-bottom w-100">
-                <span class="text-secondary">Plano Individual:</span>
-                @if (resumoIndividual()!.plano_numero) {
-                  <strong class="text-dark">
-                    #{{ resumoIndividual()!.plano_numero }} ({{ formatarStatusPlano(resumoIndividual()!.plano_status) }})
-                  </strong>
-                } @else {
-                  <span class="text-muted">Não cadastrado</span>
-                }
+                <span class="text-secondary">Ações delegadas a mim:</span>
+                <strong class="text-dark">
+                  {{ resumoIndividual()!.acoes_delegadas_total ?? 0 }}
+                  @if ((resumoIndividual()!.acoes_delegadas_total ?? 0) > 0) {
+                    <span class="fw-normal text-muted">({{ resumoIndividual()!.acoes_delegadas_progresso_medio ?? 0 }}% médio)</span>
+                  }
+                </strong>
               </div>
               <div class="d-flex justify-content-between py-1 border-bottom w-100">
-                <span class="text-secondary">Metas / Entregas pactuadas:</span>
-                <strong class="text-dark">{{ resumoIndividual()!.total_entregas_plano }}</strong>
+                <span class="text-secondary">Sem check-in no mês:</span>
+                <strong class="text-dark">{{ resumoIndividual()!.acoes_delegadas_sem_checkin ?? 0 }}</strong>
               </div>
               <div class="d-flex justify-content-between py-1 w-100">
-                <span class="text-secondary">Agenda de Tarefas:</span>
+                <span class="text-secondary">Tarefas operacionais:</span>
                 <span class="text-dark">
                   <strong>{{ resumoIndividual()!.atividades_andamento }}</strong> em curso ·
                   <strong>{{ resumoIndividual()!.atividades_concluidas }}</strong> concluída(s)
@@ -126,11 +125,11 @@
         </div>
 
         <div class="home-card-footer pt-2 border-top mt-2">
-          <button type="button" class="home-card-action-btn" (click)="irParaAgendaTarefas()">
-            Agenda de Tarefas
+          <button type="button" class="home-card-action-btn text-nowrap" (click)="irParaMinhasAcoes()">
+            Minhas Ações
           </button>
-          <a class="home-card-action-link" role="button" (click)="irParaMeusPlanos()">
-            Meus Planos &rarr;
+          <a class="home-card-action-link text-nowrap" role="button" (click)="irParaCalendarioIndividual()">
+            Calendário &rarr;
           </a>
         </div>
       </div>
@@ -219,8 +218,8 @@
             </a>
           } @else {
             <span class="small text-muted">Validações em dia</span>
-            <a class="home-card-action-link" role="button" (click)="irParaMeusPlanos()">
-              Consultar Planos &rarr;
+            <a class="home-card-action-link" role="button" (click)="irParaMinhasAcoes()">
+              Minhas Ações &rarr;
             </a>
           }
         </div>
