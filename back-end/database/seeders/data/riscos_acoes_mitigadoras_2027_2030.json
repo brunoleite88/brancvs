@@ -1,0 +1,1525 @@
+[
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Redesenhar o fluxo contábil de revisão de RPVs e aplicar protocolo obrigatório de conferência pré- pagamento",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Validar regras de cálculo e homologar módulos contábeis do sistema de controle de precatórios e RPVs (PROFISCO III)",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Instituir governança do GT-02 de saneamento de RPVs/precatórios e validar linha de base de bloqueios e duplicidades",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Redesenhar o fluxo de revisão de RPVs e implantar protocolo obrigatório de conferência pré- pagamento",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Especificar requisitos de negócio, homologar e adotar o sistema de controle de precatórios, RPVs e depósitos judiciais (PROFISCO III)",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Realizar auditoria mensal de inconsistências, bloqueios judiciais e pagamentos duplicados",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Conduzir artefatos PROFISCO e contratação do sistema de controle de precatórios, RPVs e depósitos judiciais",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O1.KR2",
+    "acao": "Operacionalizar protocolo de dupla checagem financeira e conferência prévia ao desembolso de RPVs",
+    "riscos": [
+      "R-31"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR1",
+    "acao": "Destravar cobranças suspensas por liminares indevidas e apoiar transações tributárias em litígios fiscais",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR1",
+    "acao": "Instituir programa integrado de recuperação fiscal com a SEFAZ",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR1",
+    "acao": "Normatizar a transação tributária no Maranhão",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR1",
+    "acao": "Apoiar a governança integrada da recuperação fiscal e o painel executivo mensal (GT-03)",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR2",
+    "acao": "Realizar força-tarefa de saneamento, estratificação e classificação do estoque de CDAs",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR2",
+    "acao": "Acompanhar a integração SPA–SEFAZNET para incorporação de CDAs e fluxo arrecadatório automatizado",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR2",
+    "acao": "Acompanhar periodicamente as Ordens de Serviço (OS) do Contrato nº 25/2023 () de saneamento do SPA",
+    "riscos": [
+      "R-02"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR2",
+    "acao": "Executar barramento de integração SPA–SEFAZNET para fluxo arrecadatório e incorporação de CDAs",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O2.KR3",
+    "acao": "Consolidar o fluxo de cobrança extrajudicial (protesto > R$ 1.000 e SERASA ≤ R$ 1.000) em lotes periódicos",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O4.KR1",
+    "acao": "Instaurar incidentes de desconsideração da personalidade jurídica (IDPJ) e medidas cautelares em fraudes fiscais",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O5.KR1",
+    "acao": "Prospectar, formalizar e integrar ao menos 2 novos convênios ou soluções de busca patrimonial (1 por ano até 2028)",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E1.O5.KR1",
+    "acao": "Operar célula de inteligência fiscal e protocolo de busca patrimonial e cautelares fiscais com PDA e PGAAE",
+    "riscos": [
+      "R-04"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Consolidar inventário de obsolescência tecnológica e elaborar plano plurianual de renovação do parque de TI",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Conduzir contratação de renovação tecnológica prevista no PROFISCO III e manter painel de ativos substituídos",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Executar o plano plurianual de modernização e renovação do parque tecnológico da PGE-MA",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Instituir comissão interna e definir a Tabela de Temporariedade Documental da PGE-MA.",
+    "riscos": [
+      "R-05"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Executar descarte e desmobilização de 40% do arquivo físico inativo baseado na tabela.",
+    "riscos": [
+      "R-05"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O1.KR2",
+    "acao": "Vincular a substituição tecnológica do parque de TI ao descarte racional e à baixa patrimonial",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Instituir grupo de trabalho permanente de contratações",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Mapear, aprovar e publicar o fluxo completo de contratações da PGE- MA (AS-IS e TO-BE)",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Padronizar e disponibilizar modelos de documentos da fase preparatória no SEI e STARTGOV",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Implantar checklists e rotina de admissibilidade dos processos que chegam à CSL",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Implantar Painel Compartilhado de Visibilidade Intersetorial e integrar o Controle de Atos da CSL",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Medir linha de base e implantar indicadores de produtividade do ciclo de contratações",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Criar cronograma anual de contratações e renovações",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Atribuir formalmente às unidades demandantes a elaboração dos artefatos de planejamento (segregação de funções)",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Concluir as contratações e entregas de renovação do parque tecnológico da PGE-MA",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR1",
+    "acao": "Reduzir o tempo de análise jurídica das contratações recorrentes (dispensas legais e manifestações referenciais)",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR2",
+    "acao": "Executar rotina preventiva de conformidade e base de recomendações dos processos de contratação",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR2",
+    "acao": "Capacitar unidades demandantes, fiscais e gestores na elaboração de artefatos e fiscalização contratual",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR2",
+    "acao": "Implantar painel de fiscalização e gestão contratual",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR2",
+    "acao": "Executar auditorias internas semestrais de conformidade contratual",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR3",
+    "acao": "Vincular as renovações, novas contratações e eventos ao Plano de Contratações Anual (PCA)",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR3",
+    "acao": "Especificar regras e operar monitoramento automatizado de vencimentos contratuais",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E2.O2.KR3",
+    "acao": "Criar protocolo de contingência e mapa de risco para contratos essenciais",
+    "riscos": [
+      "R-06"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR1",
+    "acao": "Consolidar carteira institucional de projetos aptos à captação e integrar ao ciclo estratégico",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR1",
+    "acao": "Articular a instituição de Programa Permanente de Captação de Recursos Externos",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR1",
+    "acao": "Prospectar parcerias estratégicas junto a organismos multilaterais e instituições de fomento",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR1",
+    "acao": "Articular diretrizes institucionais para captação de emendas parlamentares",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR1",
+    "acao": "Converter o mapeamento de editais federais (SEI nº 2026.110216.03272) em submissões anuais de convênios, doações e patrocínios",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Acompanhar mensalmente a execução orçamentária e articular ajustes e créditos adicionais",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Apoiar o comitê de programação orçamentária e manter painel mensal de execução físico-financeira",
+    "riscos": [
+      "R-08"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Executar monitoramento contínuo da regularidade contábil e conciliação bancária das contas da PGE",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Gerenciar Restos a Pagar e consolidar a prestação de contas anual perante o TCE-MA e SEPLAN",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Instituir rito anual de programação orçamentária com priorização no 3º trimestre",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Formalizar procedimento célere de remanejamento e créditos adicionais junto à SEPLAN",
+    "riscos": [
+      "R-08"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Integrar emissão de empenhos ao fluxo de deliberações do Comitê de Programação Orçamentária",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Integrar orçamento, captação e planejamento estratégico em um único ciclo decisório",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Auditar anualmente a aderência do eixo às metas de financiamento e execução",
+    "riscos": [
+      "R-32"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Subsidiar e articular a criação do Comitê de Programação Orçamentária e Financeira da PGE- MA",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Monitorar continuamente os contratos essenciais e fluxo financeiro diário com interlocução proativa junto à SEAD",
+    "riscos": [
+      "R-08"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Estruturar governança preventiva de Restos a Pagar (RP) e Despesas de Exercícios Anteriores (DEA)",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR2",
+    "acao": "Acompanhar e alimentar painel mensal integrado da execução orçamentário-financeira",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR3",
+    "acao": "Coordenar a governança da carteira PROFISCO III / BID na PGE-MA (10 artefatos estruturantes — GT-01)",
+    "riscos": [
+      "R-08"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E3.O1.KR3",
+    "acao": "Segregar controle físico-financeiro do PROFISCO III e vincular contratações a planos de implantação e adoção",
+    "riscos": [
+      "R-07"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR1",
+    "acao": "Instituir política institucional de gestão de processos estratégicos e prioritários da PGE-MA",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR1",
+    "acao": "Mapear a carteira global de processos judiciais estratégicos e prioritários",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR1",
+    "acao": "Estabelecer rotina periódica de acompanhamento e saneamento no Monitor PGE",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR1",
+    "acao": "Mapear e triar continuamente a carteira de processos estratégicos por especializada",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Priorizar despacho presencial de memoriais com Ministros relatores e julgadores perante STF, STJ e TST",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Instituir sistema de revezamento e sustentação oral virtual articulada com os procuradores de base",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Instituir rotina periódica de revisão executiva dos processos prioritários",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Adotar soluções próprias de Inteligência Artificial e Jurimetria desenvolvidas pela equipe interna de TIC da PGE",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Ampliar a presença institucional qualificada em julgamentos e audiências de conciliação",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Criar o Banco de Teses e Orientações Internas da Procuradoria Trabalhista integrado ao repositório institucional",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR2",
+    "acao": "Articular atuação coordenada em pautas de 2º Grau, revezamento virtual de sustentações com Brasília e difusão no YouTube junto à ASCOM",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR3",
+    "acao": "Padronizar os critérios de aferição de êxito por especialidade jurídica",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O1.KR3",
+    "acao": "Padronizar teses, peças e repositório institucional de precedentes qualificados",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Tratar causas recorrentes de litigiosidade junto à SSP e corporações",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Mapear vetores de judicialização em pessoal e contratações e editar cartilhas e pareceres referenciais preventivos",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Criar trilha administrativa de composição e quitação pré- processual para litígios repetitivos de servidores",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Integrar Grupo de Trabalho permanente PGE–SEFAZ e publicar cartilha de conformidade de autos de infração",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Instituir rotina sistemática de identificação e tratamento das causas-raiz de judicialização",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O2.KR1",
+    "acao": "Elaborar e divulgar cartilha orientativa de fiscalização de terceirizados (Temas 246 e 1.118/STF e Lei nº 14.133/2021) e apoiar manuais das secretarias",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O3.KR1",
+    "acao": "Aprovar repositório enxuto de teses e minutas padronizadas de defesa",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O3.KR1",
+    "acao": "Mapear causas de grande impacto econômico, patrimonial e institucional",
+    "riscos": [
+      "R-29"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O3.KR2",
+    "acao": "Definir as 5 secretarias estaduais prioritárias e coordenar, junto ao Gabinete (GAB), a designação de procuradores para atuação presencial preventiva",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O3.KR2",
+    "acao": "Coordenar a atuação integrada dos procuradores designados nas 5 secretarias com as Especializadas e monitorar a redução de 30% dos litígios evitáveis",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O3.KR2",
+    "acao": "Manter rede permanente de pontos focais jurídicos nas secretarias com reuniões trimestrais e sob demanda",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O4.KR1",
+    "acao": "Prestar assessoramento técnico na análise prévia de constitucionalidade e legalidade de atos normativos",
+    "riscos": [
+      "R-24"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Instituir Programa de Automação Institucional da PGE-MA",
+    "riscos": [
+      "R-26"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Instituir o Programa de Automação Institucional e coletar a linha de base de atividades manuais repetitivas",
+    "riscos": [
+      "R-26"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Implantar gestão visual de trabalho e escalar as automações e robôs (RPA) já concluídos em 2025",
+    "riscos": [
+      "R-28"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Sanear delay PJe/Portais–SPA, mitigar instabilidades noturnas e normatizar aviso prévio de layout do SPA",
+    "riscos": [
+      "R-02",
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Garantir acesso pleno à Extranet para unidades descentralizadas (Fórum José Sarney) e harmonizar numeração Extranet × SEI",
+    "riscos": [
+      "R-26"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR1",
+    "acao": "Padronizar fluxos administrativos e operar triagem e distribuição automatizadas no SPA",
+    "riscos": [
+      "R-26"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR3",
+    "acao": "Coletar linha de base e implantar painel institucional de produtividade das equipes setoriais",
+    "riscos": [
+      "R-18"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O5.KR3",
+    "acao": "Redesenhar processos, funções e fluxos setoriais vinculando ganhos à superação de gargalos tecnológicos e capacitação",
+    "riscos": [
+      "R-18"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Realizar auditoria correcional mensal de prazos críticos e apuração de causas-raiz",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Sanear regras do Dashboard da Corregedoria para eliminação de falsos positivos de perda de prazo",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Validar e reportar formalmente divergências de captura de prazos PJe–SPA (~50 retornos/dia em lote)",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Sanear o barramento SPA × PJe, auditar nós do MNI (Chamado TJMA nº 233881) e ampliar automação do DJE",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Corrigir dashboards de prazos das especializadas e implantar rastreamento ('GPS do expediente') e alertas D-3",
+    "riscos": [
+      "R-01",
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Tratar problemas específicos de captura/contagem de prazos reportados pela PT, PDA e PERJP",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Instituir protocolo obrigatório de prevenção de perda de prazos processuais",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Apoiar a gestão descentralizada de prazos pelas chefias imediatas no painel nativo do SPA",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Realizar monitoramento e auditoria mensal de prazos críticos e ocorrências de risco",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Instituir auditoria diária dos canais de recebimento e das distribuições judiciais",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Implantar rotina de identificação e tratamento de divergências de prazos e triagem D-3",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Formalizar protocolo de encaminhamento prioritário de comunicações judiciais urgentes",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Implantar monitoramento preventivo de pendências e incidentes na distribuição",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Instituir o Programa Institucional de Prevenção de Perda de Prazos e a Diretriz Operacional D-3 (SEI 2026.11103.08358)",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O6.KR1",
+    "acao": "Saneamento e checagem cruzada dos sistemas de protocolo (SPA x PJe) e auditoria MNI/TJMA",
+    "riscos": [
+      "R-03"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Planejar e formalizar os atos de nomeação e posse dos novos servidores concursados",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Consolidar nota técnica de dimensionamento do quadro e plano de nomeação escalonada de servidores",
+    "riscos": [
+      "R-15"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Monitorar mensalmente o cronograma do concurso de servidores e apoiar blindagem jurídica e lotação estratégica",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Auditoria prévia de lotação e dimensionamento da força de trabalho da PGE-MA (Eixo I - Despacho SEI 018120848)",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Avaliar necessidade de contratação ou recomposição de apoio técnico especializado",
+    "riscos": [
+      "R-15"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR1",
+    "acao": "Mapear impactos da reestruturação sobre carreira e retenção",
+    "riscos": [
+      "R-25"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR2",
+    "acao": "Adotar providências institucionais e atos executivos para nomeação e posse de Procuradores do Estado",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR2",
+    "acao": "Estruturar plano de contingência para transição institucional da consultoria e representação nas Secretarias Estaduais (ADI nº 7506/STF)",
+    "riscos": [
+      "R-30"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR2",
+    "acao": "Apoiar a governança estratégica e o acompanhamento técnico para viabilizar a nomeação de novos procuradores",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E5.O7.KR2",
+    "acao": "Adotar providências institucionais para viabilizar nomeação dos procuradores",
+    "riscos": [
+      "R-27"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O1.KR1",
+    "acao": "Propor ato normativo disciplinando o fluxo de captação tempestiva de êxitos processuais",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O1.KR1",
+    "acao": "Planejar e executar a comunicação e a cobertura jornalística dos eventos estratégicos da PGE-MA",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O1.KR1",
+    "acao": "Articular com a ESAP ações de media training para porta-vozes institucionais",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O1.KR2",
+    "acao": "Manter planejamento editorial periódico e monitoramento de alcance",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O1.KR2",
+    "acao": "Aproveitar o acervo de sustentações orais gravadas no YouTube dos Tribunais para produção de conteúdos institucionais",
+    "riscos": [
+      "R-23"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O2.KR1",
+    "acao": "Renovar e gerir a execução do contrato FAPEMA para preservação e guarda do acervo documental da PGE-MA",
+    "riscos": [
+      "R-05"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O2.KR1",
+    "acao": "Instituir carteira institucional de parcerias estratégicas e fluxo padrão de acordos de cooperação",
+    "riscos": [
+      "R-15"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E6.O2.KR1",
+    "acao": "Coordenar programa de benchmarking entre PGEs (CONPEG/FONACE) convertendo práticas em ao menos 2 melhorias internas",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O1.KR1",
+    "acao": "Capacitar membros e servidores no uso prático e responsável de ferramentas de IA, pesquisa jurídica e modelos assistidos",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O1.KR1",
+    "acao": "Instituir Programa de IA Aplicada e Protocolo de Uso Responsável (governança, revisão humana e LGPD)",
+    "riscos": [
+      "R-12"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O1.KR1",
+    "acao": "Implantar plataforma local de IA e ferramenta inteligente de pesquisa jurídica desenvolvida internamente",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O1.KR1",
+    "acao": "Estruturar trilha prioritária de automação documental (Assistente de Petição) e biblioteca institucional de pareceres e peças",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O1.KR1",
+    "acao": "Consolidar e expandir a IA Aurélia, o catálogo AlexandrIA e a suíte de robôs RPA em produção no fluxo do SPA",
+    "riscos": [
+      "R-11"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Implantar programa de adequação institucional à LGPD",
+    "riscos": [
+      "R-12"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Apoiar o projeto de arquitetura de contingência do SPA, observabilidade (Zabbix) e transição de hiperconvergência",
+    "riscos": [
+      "R-02"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Manter a soberania do Data Center, contingência do SPA e gestão da transição de hiperconvergência (SEI 2026.11103.06878)",
+    "riscos": [
+      "R-02"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Garantir a infraestrutura e arquitetura de backup automatizado e contingência de dados em solução corporativa",
+    "riscos": [
+      "R-12"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Instituir testes práticos de contingência e o Protocolo de Crise de TIC em 3 Níveis Operacionais",
+    "riscos": [
+      "R-12"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Publicar, implantar e revisar periodicamente a Política de Segurança da Informação (PSI) da PGE-MA",
+    "riscos": [
+      "R-12"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O2.KR2",
+    "acao": "Estruturar a preservação digital e o espelhamento periódico do acervo de processos administrativos eletrônicos",
+    "riscos": [
+      "R-13"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O3.KR1",
+    "acao": "Instituir carteira oficial e comitê de seleção de projetos de inovação vinculados a problemas reais das unidades",
+    "riscos": [
+      "R-32"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O3.KR1",
+    "acao": "Manter painel institucional e relatório semestral de maturidade tecnológica e inovação",
+    "riscos": [
+      "R-32"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O3.KR3",
+    "acao": "Definir trilha oficial e executar plano escalonado de certificações para a área de tecnologia",
+    "riscos": [
+      "R-15"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O3.KR3",
+    "acao": "Promover a certificação técnica oficial dos servidores de tecnologia nas soluções essenciais",
+    "riscos": [
+      "R-15"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O4.KR1",
+    "acao": "Supervisionar a governança do PDTIC e do PACTI e a alocação orçamentária das aquisições de TIC",
+    "riscos": [
+      "R-24"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E7.O4.KR1",
+    "acao": "Elaborar, compatibilizar com o PCA e homologar o PDTIC e o PACTI da PGE-MA (Dec. nº 39.217/2024)",
+    "riscos": [
+      "R-24"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E7.O4.KR1",
+    "acao": "Mapear e redesenhar fluxos internos da Supervisão de Informática (SI) integrados à Assessoria em TIC da PGAAE",
+    "riscos": [
+      "R-02"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O4.KR1",
+    "acao": "Monitorar semestralmente a execução dos marcos do PDTIC alinhados à estratégia institucional de TIC",
+    "riscos": [
+      "R-32"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E7.O4.KR1",
+    "acao": "Elaborar, submeter à ATI/MA e executar integralmente o PDTIC e o PACTI da PGE-MA",
+    "riscos": [
+      "R-14"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR2",
+    "acao": "Definir metodologia oficial para identificação e acompanhamento de grupos sub-representados",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR2",
+    "acao": "Criar plano de promoção da diversidade em espaços de liderança",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR2",
+    "acao": "Manter requisitos institucionais e ações afirmativas para preservação anual do Selo Platina de Diversidade (FONPED-CONPEG)",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR2",
+    "acao": "Adotar diretrizes institucionais de equidade e diversidade na designação de cargos e funções de liderança",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR3",
+    "acao": "Executar diagnóstico de conformidade da PGE em matéria de diversidade e inclusão",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O1.KR3",
+    "acao": "Adequar editais e normas internas aos parâmetros vinculantes de ações afirmativas",
+    "riscos": [
+      "R-20"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Coexecutar no mínimo 2 ações institucionais anuais de conscientização e enfrentamento ao assédio moral, sexual e à discriminação",
+    "riscos": [
+      "R-17"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Elaborar e aprovar o Regimento Interno Único da Corregedoria-Geral (Entrega Estruturante)",
+    "riscos": [
+      "R-16"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Elaborar e implantar o Manual de Boas Práticas e Convivência Institucional",
+    "riscos": [
+      "R-16",
+      "R-18"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Realizar campanhas institucionais e trilha formativa obrigatória em integridade",
+    "riscos": [
+      "R-16"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Instituir circuito preventivo e reuniões bimestrais de integridade e riscos",
+    "riscos": [
+      "R-16"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Assegurar o tratamento e o encaminhamento tempestivo de denúncias para apuração competente",
+    "riscos": [
+      "R-16"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Aperfeiçoar fluxo da Ouvidoria Especializada e realizar 2 ações institucionais anuais de conscientização contra assédio moral e sexual",
+    "riscos": [
+      "R-17"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR1",
+    "acao": "Atualizar o Código de Ética e instituir canal seguro de combate ao assédio e discriminação (Eixo V - Despacho SEI 018120848)",
+    "riscos": [
+      "R-17"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR2",
+    "acao": "Instituir por portaria e manter a Extranet como canal e mural oficial de informação interna da PGE-MA",
+    "riscos": [
+      "R-19"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR2",
+    "acao": "Expedir portaria instituindo a Extranet como canal e mural oficial de informação interna da PGE-MA",
+    "riscos": [
+      "R-19"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR2",
+    "acao": "Definir metodologia e matriz da Escala de Transparência Interna Adaptada à PGE-MA",
+    "riscos": [
+      "R-19"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR2",
+    "acao": "Aplicar checklist de transparência e notificar setores para atualização de dados",
+    "riscos": [
+      "R-19"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR3",
+    "acao": "Criar matriz de risco correcional e plano corretivo por unidade correcionada",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E8.O2.KR3",
+    "acao": "Monitorar a execução das recomendações correcionais e saneamento de pendências",
+    "riscos": [
+      "R-01"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR1",
+    "acao": "Instituir Programa de Valorização e Qualidade de Vida da PGE-MA",
+    "riscos": [
+      "R-21"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR1",
+    "acao": "Criar agenda permanente de escuta institucional e feedback",
+    "riscos": [
+      "R-18"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR1",
+    "acao": "Instituir Ciclo Bienal de Pesquisa de Clima Organizacional e Plano de Intervenção Funcional",
+    "riscos": [
+      "R-21"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR1",
+    "acao": "Instituir canal direto de avisos funcionais para servidores lotados em unidades descentralizadas (Fórum José Sarney e Regionais)",
+    "riscos": [
+      "R-19"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR1",
+    "acao": "Manter o calendário anual de ações de integração, saúde e bem-estar (incluindo a Corrida da PGE)",
+    "riscos": [
+      "R-21"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR2",
+    "acao": "Apoiar estudos e iniciativas de retenção, qualificação e valorização de assessores e residentes",
+    "riscos": [
+      "R-25"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR2",
+    "acao": "Coletar linha de base da rotatividade de assessores",
+    "riscos": [
+      "R-25"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR2",
+    "acao": "Implantar rotina de entrevistas de desligamento e permanência",
+    "riscos": [
+      "R-25"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR2",
+    "acao": "Criar plano de retenção de assessores e talentos estratégicos",
+    "riscos": [
+      "R-25"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR3",
+    "acao": "Implantar frente de promoção de saúde mental, ergonomia e prevenção do adoecimento",
+    "riscos": [
+      "R-21"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR3",
+    "acao": "Identificar focos ocupacionais de risco e fatores de adoecimento",
+    "riscos": [
+      "R-22"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR3",
+    "acao": "Executar plano corretivo de ergonomia e condições ambientais",
+    "riscos": [
+      "R-22"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O1.KR3",
+    "acao": "Adequar e modernizar os espaços de refeição da sede e das regionais",
+    "riscos": [
+      "R-22"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O2.KR1",
+    "acao": "Instituir o Plano Anual de Capacitação (PAC), linha de base de 2025, critérios de relevância e metas intermediárias (GT-10)",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O2.KR1",
+    "acao": "Estruturar trilhas formativas por perfil funcional vinculadas aos gargalos estratégicos e celeridade consultiva",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O2.KR1",
+    "acao": "Executar a Trilha Estratégica Prioritária de Direito Digital, IA Generativa e Governança de Dados no PAC",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O2.KR1",
+    "acao": "Manter e ampliar parcerias institucionais de formação com universidades e escolas de governo (Mestrado, Residência Jurídica e PGE nas Universidades)",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O2.KR1",
+    "acao": "Implantar controle individual de histórico formativo e publicar relatório semestral de cobertura e impacto do PAC",
+    "riscos": [
+      "R-10"
+    ],
+    "grau": "Integralmente"
+  },
+  {
+    "kr_codigo": "E9.O3.KR1",
+    "acao": "Deliberar sobre diretrizes institucionais e regulamentação da arrecadação e destinação de honorários sucumbenciais",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  },
+  {
+    "kr_codigo": "E9.O3.KR1",
+    "acao": "Requerer a fixação/majoração e centralizar a execução judicial dos honorários sucumbenciais em favor do FUNPGE",
+    "riscos": [
+      "R-09"
+    ],
+    "grau": "Parcialmente"
+  }
+]

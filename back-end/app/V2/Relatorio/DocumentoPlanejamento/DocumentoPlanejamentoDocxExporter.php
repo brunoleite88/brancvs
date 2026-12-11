@@ -737,8 +737,8 @@ class DocumentoPlanejamentoDocxExporter
                         }
                         $rows[] = [
                             $cellObj,
-                            $this->cellParagraph((string) $obj['qtd_entregas'], ['bold' => true, 'align' => 'right']),
-                            $this->cellParagraph((string) $obj['qtd_unidades'], ['align' => 'right']),
+                            $this->cellParagraph((string) $obj['qtd_entregas'], ['bold' => true, 'align' => 'center']),
+                            $this->cellParagraph((string) $obj['qtd_unidades'], ['align' => 'center']),
                         ];
                         foreach ($obj['krs'] as $kr) {
                             $cellKr = $this->cellParagraph("Meta (KR): {$kr['nome']}", ['leftIndent' => 240]);
@@ -747,8 +747,8 @@ class DocumentoPlanejamentoDocxExporter
                             }
                             $rows[] = [
                                 $cellKr,
-                                $this->cellParagraph((string) $kr['qtd_entregas'], ['align' => 'right']),
-                                $this->cellParagraph((string) $kr['qtd_unidades'], ['align' => 'right']),
+                                $this->cellParagraph((string) $kr['qtd_entregas'], ['align' => 'center']),
+                                $this->cellParagraph((string) $kr['qtd_unidades'], ['align' => 'center']),
                             ];
                         }
                     }
@@ -788,11 +788,11 @@ class DocumentoPlanejamentoDocxExporter
                 $rows = [];
                 foreach ($planos as $pl) {
                     $rows[] = [
-                        $this->cellParagraph((string) $pl['unidade_sigla'], ['bold' => true]),
+                        $this->cellParagraph((string) $pl['unidade_sigla'], ['bold' => true, 'align' => 'center']),
                         $this->cellParagraph((string) $pl['nome']),
-                        $this->cellParagraph((string) $pl['gestor']),
-                        $this->cellParagraph("{$pl['data_inicio']} a {$pl['data_fim']}"),
-                        $this->cellParagraph((string) $pl['qtd_entregas'], ['align' => 'right']),
+                        $this->cellParagraph((string) $pl['gestor'], ['align' => 'center']),
+                        $this->cellParagraph("{$pl['data_inicio']} a {$pl['data_fim']}", ['align' => 'center']),
+                        $this->cellParagraph((string) $pl['qtd_entregas'], ['align' => 'center']),
                     ];
                 }
                 $wUni = (int) round($larguraUtil * 0.12);
@@ -834,27 +834,27 @@ class DocumentoPlanejamentoDocxExporter
                         $colDesc .= $this->cellDetailParagraph((string) $pr['objetivo']);
                     }
 
-                    $colResp = $this->cellLabeledParagraph('Líder:', (string) $pr['lider']);
+                    $colResp = $this->cellLabeledParagraph('Líder:', (string) $pr['lider'], false, 'center');
                     if (!empty($pr['unidades_participantes'])) {
-                        $colResp .= $this->cellLabeledParagraph('Participantes:', (string) $pr['unidades_participantes'], true);
+                        $colResp .= $this->cellLabeledParagraph('Participantes:', (string) $pr['unidades_participantes'], true, 'center');
                     }
 
                     $colKrs = '';
                     if (!empty($pr['krs_vinculados'])) {
-                        $colKrs .= $this->cellParagraph((string) $pr['krs_vinculados']);
+                        $colKrs .= $this->cellParagraph((string) $pr['krs_vinculados'], ['align' => 'center']);
                     }
                     if (!empty($pr['prazo'])) {
-                        $colKrs .= $this->cellDetailParagraph((string) $pr['prazo']);
+                        $colKrs .= $this->cellDetailParagraph((string) $pr['prazo'], 0, 'center');
                     }
                     if (!empty($pr['numero_processo_sei'])) {
-                        $colKrs .= $this->cellDetailParagraph("SEI {$pr['numero_processo_sei']}");
+                        $colKrs .= $this->cellDetailParagraph("SEI {$pr['numero_processo_sei']}", 0, 'center');
                     }
                     if ($colKrs === '') {
-                        $colKrs = $this->cellParagraph('—');
+                        $colKrs = $this->cellParagraph('—', ['align' => 'center']);
                     }
 
                     $rows[] = [
-                        $this->cellParagraph((string) $pr['codigo'], ['bold' => true]),
+                        $this->cellParagraph((string) $pr['codigo'], ['bold' => true, 'align' => 'center']),
                         $colDesc,
                         $colResp,
                         $colKrs,
@@ -902,14 +902,18 @@ class DocumentoPlanejamentoDocxExporter
         $tabelaNum++;
         $xml .= $this->captionParagraph("Tabela {$tabelaNum} – Indicadores Consolidados da Gestão de Riscos Estratégicos");
         $wVal = (int) round($larguraUtil * 0.30);
+        $coberturaStr = ($resRisco['riscos_com_acoes'] ?? 0) . ' / ' . $resRisco['total_riscos']
+            . ' (' . ($resRisco['mitigacao_integral'] ?? 0) . ' integrais · ' . ($resRisco['mitigacao_parcial'] ?? 0) . ' parciais)';
+
         $xml .= $this->richDataTable(
             ['Indicador', 'Valor Apurado'],
             [
-                [$this->cellParagraph('Riscos estratégicos ativos monitorados'), $this->cellParagraph((string) $resRisco['total_riscos'], ['align' => 'right'])],
-                [$this->cellParagraph('Riscos classificados em nível crítico ou alto'), $this->cellParagraph((string) $resRisco['criticos_altos'], ['align' => 'right'])],
-                [$this->cellParagraph('Riscos em atuação máxima de governança'), $this->cellParagraph((string) $resRisco['atuacao_maxima'], ['align' => 'right'])],
-                [$this->cellParagraph('Mitigação média real apurada'), $this->cellParagraph($mitStr, ['align' => 'right'])],
-                [$this->cellParagraph('Contingências em alerta ou acionadas'), $this->cellParagraph((string) $resRisco['contingencias_alerta'], ['align' => 'right'])],
+                [$this->cellParagraph('Riscos estratégicos ativos monitorados'), $this->cellParagraph((string) $resRisco['total_riscos'], ['align' => 'center'])],
+                [$this->cellParagraph('Riscos classificados em nível crítico ou alto'), $this->cellParagraph((string) $resRisco['criticos_altos'], ['align' => 'center'])],
+                [$this->cellParagraph('Riscos em atuação máxima de governança'), $this->cellParagraph((string) $resRisco['atuacao_maxima'], ['align' => 'center'])],
+                [$this->cellParagraph('Riscos cobertos por ações mitigadoras vinculadas'), $this->cellParagraph($coberturaStr, ['align' => 'center'])],
+                [$this->cellParagraph('Mitigação média real apurada (execução)'), $this->cellParagraph($mitStr, ['align' => 'center'])],
+                [$this->cellParagraph('Contingências em alerta ou acionadas'), $this->cellParagraph((string) $resRisco['contingencias_alerta'], ['align' => 'center'])],
             ],
             [$larguraUtil - $wVal, $wVal],
             false,
@@ -929,30 +933,35 @@ class DocumentoPlanejamentoDocxExporter
                     $colRisco .= $this->cellLabeledParagraph('KRs/Objetivos:', (string) $rk['krs_vinculados'], true);
                 }
 
-                $colClass = $this->cellLabeledParagraph((string) $rk['nivel_inerente'], "(Res.: {$rk['nivel_residual']})")
-                    . $this->cellDetailParagraph("Rel.: {$rk['relevancia']} · At.: {$rk['atuacao']}");
+                $colClass = $this->cellLabeledParagraph((string) $rk['nivel_inerente'], "(Res.: {$rk['nivel_residual']})", false, 'center')
+                    . $this->cellDetailParagraph("Rel.: {$rk['relevancia']} · At.: {$rk['atuacao']}", 0, 'center');
 
-                $colResp = $this->cellParagraph((string) $rk['responsaveis'])
-                    . $this->cellDetailParagraph((string) $rk['status']);
+                $colResp = $this->cellParagraph((string) $rk['responsaveis'], ['align' => 'center'])
+                    . $this->cellDetailParagraph((string) $rk['status'], 0, 'center');
 
                 $mitVal = $rk['indice_mitigacao_pct'] !== null
-                    ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%'
+                    ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '% exec.'
                     : '—';
-                $colMit = $this->cellParagraph($mitVal, ['align' => 'right'])
-                    . $this->cellDetailParagraph("{$rk['qtd_acoes']} ação(ões)", 0, 'right');
+                if (!empty($rk['grau_mitigacao'])) {
+                    $colMit = $this->cellParagraph((string) $rk['grau_mitigacao'], ['bold' => true, 'align' => 'center'])
+                        . $this->cellDetailParagraph("{$rk['qtd_acoes']} ação(ões) · {$mitVal}", 0, 'center');
+                } else {
+                    $colMit = $this->cellParagraph($mitVal, ['align' => 'center'])
+                        . $this->cellDetailParagraph("{$rk['qtd_acoes']} ação(ões)", 0, 'center');
+                }
 
                 $rows[] = [
-                    $this->cellParagraph((string) $rk['codigo'], ['bold' => true]),
+                    $this->cellParagraph((string) $rk['codigo'], ['bold' => true, 'align' => 'center']),
                     $colRisco,
                     $colClass,
                     $colResp,
                     $colMit,
                 ];
             }
-            $wCod = (int) round($larguraUtil * 0.10);
+            $wCod = (int) round($larguraUtil * 0.09);
             $wClass = (int) round($larguraUtil * 0.19);
             $wResp = (int) round($larguraUtil * 0.15);
-            $wMit = (int) round($larguraUtil * 0.13);
+            $wMit = (int) round($larguraUtil * 0.16);
             $xml .= $this->richDataTable(
                 ['Código', 'Risco / Evento e KRs Expostos', 'Classificação', 'Responsáveis / Status', 'Mitigação'],
                 $rows,
@@ -1116,11 +1125,11 @@ class DocumentoPlanejamentoDocxExporter
         ]);
     }
 
-    private function cellLabeledParagraph(string $label, string $value, bool $detail = false): string
+    private function cellLabeledParagraph(string $label, string $value, bool $detail = false, string $align = 'left'): string
     {
         $sz = $detail ? 18 : 20;
         $color = $detail ? '333333' : '111111';
-        $pPr = '<w:pPr><w:spacing w:before="15" w:after="25" w:line="235" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr>';
+        $pPr = '<w:pPr><w:spacing w:before="15" w:after="25" w:line="235" w:lineRule="auto"/><w:jc w:val="' . $this->esc($align) . '"/></w:pPr>';
         $rBold = "<w:rPr><w:b/><w:color w:val=\"{$color}\"/><w:sz w:val=\"{$sz}\"/><w:szCs w:val=\"{$sz}\"/></w:rPr>";
         $rReg = "<w:rPr><w:color w:val=\"{$color}\"/><w:sz w:val=\"{$sz}\"/><w:szCs w:val=\"{$sz}\"/></w:rPr>";
 
@@ -1287,8 +1296,7 @@ class DocumentoPlanejamentoDocxExporter
         $hdrBottomBorder = !$quadroFechado; // IBGE/ABNT: linha horizontal escura sob o cabeçalho
         $headerCells = '';
         foreach ($headers as $i => $h) {
-            $align = in_array($i, $numericCols, true) ? 'right' : 'left';
-            $pHdr = $this->cellParagraph((string) $h, ['bold' => true, 'align' => $align]);
+            $pHdr = $this->cellParagraph((string) $h, ['bold' => true, 'align' => 'center']);
             $headerCells .= $this->richTableCell($pHdr, $widths[$i] ?? 2000, $hdrBg, $hdrBottomBorder);
         }
         $trs = "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>{$headerCells}</w:tr>";
@@ -1305,14 +1313,14 @@ class DocumentoPlanejamentoDocxExporter
         return $this->wrapTable($trs, $widths, $quadroFechado);
     }
 
-    private function richTableCell(string $contentXml, int $width, ?string $shading, bool $darkBottomBorder = false): string
+    private function richTableCell(string $contentXml, int $width, ?string $shading, bool $darkBottomBorder = false, string $vAlign = 'center'): string
     {
         $shd = $shading ? "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{$shading}\"/>" : '';
         $tcBorders = $darkBottomBorder
             ? '<w:tcBorders><w:bottom w:val="single" w:sz="10" w:space="0" w:color="111111"/></w:tcBorders>'
             : '';
 
-        return "<w:tc><w:tcPr><w:tcW w:w=\"{$width}\" w:type=\"dxa\"/>{$tcBorders}{$shd}<w:vAlign w:val=\"top\"/></w:tcPr>{$contentXml}</w:tc>";
+        return "<w:tc><w:tcPr><w:tcW w:w=\"{$width}\" w:type=\"dxa\"/>{$tcBorders}{$shd}<w:vAlign w:val=\"{$vAlign}\"/></w:tcPr>{$contentXml}</w:tc>";
     }
 
     private function wrapTable(string $rowsXml, array $widths, bool $quadroFechado, bool $compact = false): string

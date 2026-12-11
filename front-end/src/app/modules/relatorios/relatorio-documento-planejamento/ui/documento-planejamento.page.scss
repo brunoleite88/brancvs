@@ -335,9 +335,13 @@
 .abnt-quadro th,
 .abnt-quadro td {
   border: 1px solid #333333;
-  padding: 0.4rem 0.55rem;
-  vertical-align: top;
+  padding: 0.45rem 0.55rem;
+  vertical-align: middle;
   text-align: left;
+}
+
+.abnt-quadro thead th {
+  text-align: center;
 }
 
 .abnt-quadro th {
@@ -356,8 +360,8 @@
   border-right: none;
   border-top: none;
   border-bottom: 1px solid #cccccc;
-  padding: 0.4rem 0.5rem;
-  vertical-align: top;
+  padding: 0.45rem 0.55rem;
+  vertical-align: middle;
   text-align: left;
 }
 
@@ -365,11 +369,18 @@
   border-bottom: 1.5px solid #111111;
   font-weight: 700;
   background-color: #ffffff;
+  text-align: center;
+}
+
+.abnt-quadro .num,
+.abnt-tabela .num,
+.abnt-quadro .abnt-center,
+.abnt-tabela .abnt-center {
+  text-align: center;
 }
 
 .abnt-quadro .num,
 .abnt-tabela .num {
-  text-align: right;
   white-space: nowrap;
 }
 

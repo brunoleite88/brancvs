@@ -550,10 +550,10 @@
                     <tbody>
                       @for (pl of doc.secoes.sintese_planos_acao.planos; track pl.id) {
                         <tr>
-                          <td><strong>{{ pl.unidade_sigla }}</strong></td>
+                          <td class="abnt-center"><strong>{{ pl.unidade_sigla }}</strong></td>
                           <td>{{ pl.nome }}</td>
-                          <td>{{ pl.gestor }}</td>
-                          <td class="text-nowrap doc-tabular">{{ pl.data_inicio }} a {{ pl.data_fim }}</td>
+                          <td class="abnt-center">{{ pl.gestor }}</td>
+                          <td class="abnt-center text-nowrap doc-tabular">{{ pl.data_inicio }} a {{ pl.data_fim }}</td>
                           <td class="num doc-tabular">{{ pl.qtd_entregas }}</td>
                         </tr>
                       }
@@ -587,19 +587,19 @@
                     <tbody>
                       @for (proj of doc.secoes.projetos_estruturantes.projetos; track $index) {
                         <tr>
-                          <td><strong>{{ proj.codigo }}</strong></td>
+                          <td class="abnt-center"><strong>{{ proj.codigo }}</strong></td>
                           <td>
                             <strong>{{ proj.titulo }}</strong>
                             @if (proj.tipo) { <div class="abnt-detalhe">{{ proj.tipo }}</div> }
                             @if (proj.objetivo) { <div class="abnt-detalhe">{{ proj.objetivo }}</div> }
                           </td>
-                          <td>
+                          <td class="abnt-center">
                             <div><strong>Líder:</strong> {{ proj.lider }}</div>
                             @if (proj.unidades_participantes) {
                               <div class="abnt-detalhe"><strong>Participantes:</strong> {{ proj.unidades_participantes }}</div>
                             }
                           </td>
-                          <td class="doc-tabular">
+                          <td class="abnt-center doc-tabular">
                             @if (proj.krs_vinculados) { <div>{{ proj.krs_vinculados }}</div> }
                             <div class="abnt-detalhe">{{ proj.prazo }}</div>
                             @if (proj.numero_processo_sei) {
@@ -649,7 +649,14 @@
                       <td class="num doc-tabular">{{ riscosSec.resumo.atuacao_maxima }}</td>
                     </tr>
                     <tr>
-                      <td>Mitigação média real apurada</td>
+                      <td>Riscos cobertos por ações mitigadoras vinculadas</td>
+                      <td class="abnt-center doc-tabular">
+                        {{ riscosSec.resumo.riscos_com_acoes ?? 0 }} / {{ riscosSec.resumo.total_riscos }}
+                        ({{ riscosSec.resumo.mitigacao_integral ?? 0 }} integrais · {{ riscosSec.resumo.mitigacao_parcial ?? 0 }} parciais)
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Mitigação média real apurada (execução)</td>
                       <td class="num doc-tabular">
                         {{ riscosSec.resumo.mitigacao_media_pct !== null ? (riscosSec.resumo.mitigacao_media_pct | number:'1.1-1') + '%' : 'Sem ações vinculadas' }}
                       </td>
@@ -672,17 +679,17 @@
                   <table class="abnt-quadro">
                     <thead>
                       <tr>
-                        <th style="width: 10%">Código</th>
+                        <th style="width: 9%">Código</th>
                         <th>Risco / Evento e KRs Expostos</th>
                         <th style="width: 19%">Classificação</th>
                         <th style="width: 15%">Responsáveis / Status</th>
-                        <th class="num" style="width: 13%">Mitigação</th>
+                        <th style="width: 16%">Mitigação</th>
                       </tr>
                     </thead>
                     <tbody>
                       @for (rk of riscosSec.riscos; track rk.codigo) {
                         <tr>
-                          <td><strong>{{ rk.codigo }}</strong></td>
+                          <td class="abnt-center"><strong>{{ rk.codigo }}</strong></td>
                           <td>
                             <strong>{{ rk.titulo }}</strong>
                             <div class="abnt-detalhe">{{ rk.descricao_evento }}</div>
@@ -690,17 +697,24 @@
                               <div class="abnt-detalhe"><strong>KRs/Objetivos:</strong> {{ rk.krs_vinculados }}</div>
                             }
                           </td>
-                          <td>
+                          <td class="abnt-center">
                             <div><strong>{{ rk.nivel_inerente }}</strong> (Res.: {{ rk.nivel_residual }})</div>
                             <div class="abnt-detalhe">Rel.: {{ rk.relevancia }} · At.: {{ rk.atuacao }}</div>
                           </td>
-                          <td>
+                          <td class="abnt-center">
                             <div>{{ rk.responsaveis }}</div>
                             <div class="abnt-detalhe">{{ rk.status }}</div>
                           </td>
-                          <td class="num doc-tabular">
-                            <div>{{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '%' : '—' }}</div>
-                            <div class="abnt-detalhe">{{ rk.qtd_acoes }} ação(ões)</div>
+                          <td class="abnt-center doc-tabular">
+                            @if (rk.grau_mitigacao) {
+                              <div><strong>{{ rk.grau_mitigacao }}</strong></div>
+                              <div class="abnt-detalhe">
+                                {{ rk.qtd_acoes }} ação(ões) · {{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '% exec.' : '—' }}
+                              </div>
+                            } @else {
+                              <div>{{ rk.indice_mitigacao_pct !== null ? (rk.indice_mitigacao_pct | number:'1.1-1') + '%' : '—' }}</div>
+                              <div class="abnt-detalhe">{{ rk.qtd_acoes }} ação(ões)</div>
+                            }
                           </td>
                         </tr>
                       }

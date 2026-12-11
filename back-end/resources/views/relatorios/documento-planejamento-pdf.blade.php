@@ -361,12 +361,16 @@
     table.abnt-quadro th,
     table.abnt-quadro td {
       border: 0.75pt solid #333333;
-      padding: 4.5pt 6pt;
+      padding: 5pt 6pt;
       font-size: 10pt;
-      line-height: 1.2;
+      line-height: 1.25;
       text-align: left;
-      vertical-align: top;
+      vertical-align: middle;
       color: #111111;
+    }
+
+    table.abnt-quadro thead th {
+      text-align: center;
     }
 
     table.abnt-quadro th {
@@ -393,10 +397,10 @@
       border-right: none;
       border-top: none;
       border-bottom: 0.5pt solid #cccccc;
-      padding: 4.5pt 5pt;
+      padding: 5pt 6pt;
       font-size: 10pt;
-      line-height: 1.2;
-      vertical-align: top;
+      line-height: 1.25;
+      vertical-align: middle;
       text-align: left;
       color: #111111;
     }
@@ -405,11 +409,18 @@
       border-bottom: 1pt solid #111111;
       font-weight: bold;
       background-color: #ffffff;
+      text-align: center;
+    }
+
+    table.abnt-tabela .num,
+    table.abnt-quadro .num,
+    table.abnt-tabela .center,
+    table.abnt-quadro .center {
+      text-align: center;
     }
 
     table.abnt-tabela .num,
     table.abnt-quadro .num {
-      text-align: right;
       white-space: nowrap;
     }
 
@@ -892,10 +903,10 @@
               <tbody>
                 @foreach($doc['secoes']['sintese_planos_acao']['planos'] as $pl)
                   <tr>
-                    <td><strong>{{ $pl['unidade_sigla'] }}</strong></td>
+                    <td class="center"><strong>{{ $pl['unidade_sigla'] }}</strong></td>
                     <td>{{ $pl['nome'] }}</td>
-                    <td>{{ $pl['gestor'] }}</td>
-                    <td style="white-space: nowrap;">{{ $pl['data_inicio'] }} a {{ $pl['data_fim'] }}</td>
+                    <td class="center">{{ $pl['gestor'] }}</td>
+                    <td class="center" style="white-space: nowrap;">{{ $pl['data_inicio'] }} a {{ $pl['data_fim'] }}</td>
                     <td class="num">{{ $pl['qtd_entregas'] }}</td>
                   </tr>
                 @endforeach
@@ -930,7 +941,7 @@
               <tbody>
                 @foreach($doc['secoes']['projetos_estruturantes']['projetos'] as $pr)
                   <tr>
-                    <td><strong>{{ $pr['codigo'] }}</strong></td>
+                    <td class="center"><strong>{{ $pr['codigo'] }}</strong></td>
                     <td>
                       <strong>{{ $pr['titulo'] }}</strong>
                       <div class="detalhe-tabela">{{ $pr['tipo'] }}</div>
@@ -938,11 +949,11 @@
                         <div class="detalhe-tabela">{{ $pr['objetivo'] }}</div>
                       @endif
                     </td>
-                    <td>
+                    <td class="center">
                       <strong>Líder:</strong> {{ $pr['lider'] }}
                       <div class="detalhe-tabela"><strong>Participantes:</strong> {{ $pr['unidades_participantes'] }}</div>
                     </td>
-                    <td>
+                    <td class="center">
                       <div>{{ $pr['krs_vinculados'] }}</div>
                       <div class="detalhe-tabela">{{ $pr['prazo'] }}</div>
                     </td>
@@ -993,7 +1004,11 @@
               <td class="num">{{ $resRisco['atuacao_maxima'] }}</td>
             </tr>
             <tr>
-              <td>Mitigação média real apurada</td>
+              <td>Riscos cobertos por ações mitigadoras vinculadas</td>
+              <td class="center">{{ $resRisco['riscos_com_acoes'] ?? 0 }} / {{ $resRisco['total_riscos'] }} ({{ $resRisco['mitigacao_integral'] ?? 0 }} integrais · {{ $resRisco['mitigacao_parcial'] ?? 0 }} parciais)</td>
+            </tr>
+            <tr>
+              <td>Mitigação média real apurada (execução)</td>
               <td class="num">{{ $mitStr }}</td>
             </tr>
             <tr>
@@ -1011,17 +1026,17 @@
           <table class="abnt-quadro">
             <thead>
               <tr>
-                <th style="width: 10%;">Código</th>
+                <th style="width: 9%;">Código</th>
                 <th>Risco / Evento e KRs Expostos</th>
                 <th style="width: 19%;">Classificação</th>
                 <th style="width: 15%;">Responsáveis / Status</th>
-                <th style="width: 13%;" class="num">Mitigação</th>
+                <th style="width: 16%;">Mitigação</th>
               </tr>
             </thead>
             <tbody>
               @foreach($riscosSec['riscos'] as $rk)
                 <tr>
-                  <td><strong>{{ $rk['codigo'] }}</strong></td>
+                  <td class="center"><strong>{{ $rk['codigo'] }}</strong></td>
                   <td>
                     <strong>{{ $rk['titulo'] }}</strong>
                     <div class="detalhe-tabela">{{ $rk['descricao_evento'] }}</div>
@@ -1029,17 +1044,24 @@
                       <div class="detalhe-tabela"><strong>KRs/Objetivos:</strong> {{ $rk['krs_vinculados'] }}</div>
                     @endif
                   </td>
-                  <td>
+                  <td class="center">
                     <div><strong>{{ $rk['nivel_inerente'] }}</strong> (Res.: {{ $rk['nivel_residual'] }})</div>
                     <div class="detalhe-tabela">Rel.: {{ $rk['relevancia'] }} · At.: {{ $rk['atuacao'] }}</div>
                   </td>
-                  <td>
+                  <td class="center">
                     <div>{{ $rk['responsaveis'] }}</div>
                     <div class="detalhe-tabela">{{ $rk['status'] }}</div>
                   </td>
-                  <td class="num">
-                    {{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%' : '—' }}
-                    <div class="detalhe-tabela">{{ $rk['qtd_acoes'] }} ação(ões)</div>
+                  <td class="center">
+                    @if(!empty($rk['grau_mitigacao']))
+                      <div><strong>{{ $rk['grau_mitigacao'] }}</strong></div>
+                      <div class="detalhe-tabela">
+                        {{ $rk['qtd_acoes'] }} ação(ões) · {{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '% exec.' : '—' }}
+                      </div>
+                    @else
+                      <div>{{ $rk['indice_mitigacao_pct'] !== null ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%' : '—' }}</div>
+                      <div class="detalhe-tabela">{{ $rk['qtd_acoes'] }} ação(ões)</div>
+                    @endif
                   </td>
                 </tr>
               @endforeach

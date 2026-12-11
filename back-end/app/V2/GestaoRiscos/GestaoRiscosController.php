@@ -272,7 +272,9 @@ class GestaoRiscosController extends Controller
         try {
             $this->authorization->exigirConsultar();
             $tipoDocumento = $this->resolverTipoDocumento($request);
+            $orientacao = $this->resolverOrientacao($request);
             $painel = $this->dataProvider->getPainelParaDocumento($this->extrairFiltros($request));
+            $painel['opcoes_documento'] = ['orientacao' => $orientacao];
             $pdfBytes = $this->pdfExporter->render($painel, $tipoDocumento);
             $nomeArquivo = $this->resolverNomeArquivo($tipoDocumento, $painel['escopo_documento']['slug'] ?? 'institucional', 'pdf');
 
@@ -293,7 +295,9 @@ class GestaoRiscosController extends Controller
         try {
             $this->authorization->exigirConsultar();
             $tipoDocumento = $this->resolverTipoDocumento($request);
+            $orientacao = $this->resolverOrientacao($request);
             $painel = $this->dataProvider->getPainelParaDocumento($this->extrairFiltros($request));
+            $painel['opcoes_documento'] = ['orientacao' => $orientacao];
             $docxPath = $this->docxExporter->exportToTempFile($painel, $tipoDocumento);
             $nomeArquivo = $this->resolverNomeArquivo($tipoDocumento, $painel['escopo_documento']['slug'] ?? 'institucional', 'docx');
 
@@ -316,6 +320,12 @@ class GestaoRiscosController extends Controller
         return in_array($tipo, ['PLANO_RISCOS', 'PLANO_CONTINGENCIAS'], true) ? $tipo : 'PLANO_RISCOS';
     }
 
+    private function resolverOrientacao(Request $request): string
+    {
+        $raw = strtolower(trim((string) $request->input('orientacao', 'paisagem')));
+        return in_array($raw, ['paisagem', 'retrato'], true) ? $raw : 'paisagem';
+    }
+
     private function resolverNomeArquivo(string $tipoDocumento, string $slug, string $extensao): string
     {
         $prefixo = $tipoDocumento === 'PLANO_CONTINGENCIAS' ? 'plano-contingencias' : 'plano-gestao-riscos';
@@ -328,6 +338,8 @@ class GestaoRiscosController extends Controller
             'busca' => $request->input('busca'),
             'relevancia' => $request->input('relevancia'),
             'necessidade_atuacao' => $request->input('necessidade_atuacao'),
+            'probabilidade' => $request->input('probabilidade'),
+            'impacto' => $request->input('impacto'),
             'nivel_inerente' => $request->input('nivel_inerente'),
             'categoria' => $request->input('categoria'),
             'status' => $request->input('status'),

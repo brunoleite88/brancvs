@@ -834,6 +834,10 @@ class DocumentoPlanejamentoDataProvider
                 'atuacao_maxima' => 0,
                 'contingencias_alerta' => 0,
                 'mitigacao_media_pct' => null,
+                'riscos_com_acoes' => 0,
+                'mitigacao_integral' => 0,
+                'mitigacao_parcial' => 0,
+                'total_acoes_vinculadas' => 0,
             ],
             'riscos' => [],
         ];
@@ -887,6 +891,7 @@ class DocumentoPlanejamentoDataProvider
         $krsPorRisco = [];
         $progressosPorRisco = [];
         $acoesQtdPorRisco = [];
+        $grausPorRisco = [];
         $contAlertaPorRisco = [];
         $unidadesPorRisco = [];
 
@@ -896,9 +901,11 @@ class DocumentoPlanejamentoDataProvider
                 ->whereNull('ro.deleted_at')
                 ->whereNull('po.deleted_at')
                 ->whereIn('ro.risco_id', $riscoIds)
+                ->orderBy('po.nome')
                 ->get(['ro.risco_id', 'po.nome']);
             foreach ($obs as $ob) {
-                $krsPorRisco[$ob->risco_id][] = $ob->nome;
+                $rotulo = preg_match('/\[([A-Z0-9\.]+)\]/', (string) $ob->nome, $m) ? $m[1] : (string) $ob->nome;
+                $krsPorRisco[$ob->risco_id][$rotulo] = $rotulo;
             }
         }
 
@@ -908,10 +915,16 @@ class DocumentoPlanejamentoDataProvider
                 ->whereNull('re.deleted_at')
                 ->whereNull('pee.deleted_at')
                 ->whereIn('re.risco_id', $riscoIds)
-                ->get(['re.risco_id', 'pee.progresso_realizado']);
+                ->get(['re.risco_id', 're.categoria_medida', 'pee.progresso_realizado']);
             foreach ($ents as $en) {
                 $progressosPorRisco[$en->risco_id][] = (float) ($en->progresso_realizado ?? 0);
                 $acoesQtdPorRisco[$en->risco_id] = ($acoesQtdPorRisco[$en->risco_id] ?? 0) + 1;
+                $cat = mb_strtolower(trim((string) ($en->categoria_medida ?? '')), 'UTF-8');
+                if (str_contains($cat, 'integral')) {
+                    $grausPorRisco[$en->risco_id]['integral'] = true;
+                } elseif (str_contains($cat, 'parcial')) {
+                    $grausPorRisco[$en->risco_id]['parcial'] = true;
+                }
             }
         }
 
@@ -957,6 +970,10 @@ class DocumentoPlanejamentoDataProvider
         $atuacaoMaxima = 0;
         $contingenciasAlertaTotal = 0;
         $mitigacoesGlobais = [];
+        $riscosComAcoes = 0;
+        $mitigacaoIntegral = 0;
+        $mitigacaoParcial = 0;
+        $totalAcoesVinculadas = 0;
         $lista = [];
 
         foreach ($riscosRows as $r) {
@@ -975,6 +992,20 @@ class DocumentoPlanejamentoDataProvider
                 $mitigacoesGlobais[] = $mitigacao;
             }
 
+            $qtdAcoes = $acoesQtdPorRisco[$r->id] ?? 0;
+            $totalAcoesVinculadas += $qtdAcoes;
+            if ($qtdAcoes > 0) {
+                $riscosComAcoes++;
+            }
+            $grauMitigacao = null;
+            if (!empty($grausPorRisco[$r->id]['integral'])) {
+                $grauMitigacao = 'Integral';
+                $mitigacaoIntegral++;
+            } elseif (!empty($grausPorRisco[$r->id]['parcial'])) {
+                $grauMitigacao = 'Parcial';
+                $mitigacaoParcial++;
+            }
+
             $siglas = array_values($unidadesPorRisco[$r->id] ?? []);
             if (empty($siglas) && !empty($r->unidade_gestora_sigla)) {
                 $siglas = [$r->unidade_gestora_sigla];
@@ -991,8 +1022,9 @@ class DocumentoPlanejamentoDataProvider
                 'nivel_residual' => GestaoRiscosCatalogos::NIVEIS_LABELS[$r->nivel_residual] ?? $r->nivel_residual,
                 'status' => GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::STATUS_RISCO, $r->status),
                 'responsaveis' => implode(', ', $siglas) ?: '—',
-                'krs_vinculados' => implode('; ', array_slice($krsPorRisco[$r->id] ?? [], 0, 3)) ?: '—',
-                'qtd_acoes' => $acoesQtdPorRisco[$r->id] ?? 0,
+                'krs_vinculados' => implode(', ', array_values($krsPorRisco[$r->id] ?? [])) ?: '—',
+                'qtd_acoes' => $qtdAcoes,
+                'grau_mitigacao' => $grauMitigacao,
                 'indice_mitigacao_pct' => $mitigacao,
             ];
         }
@@ -1004,6 +1036,10 @@ class DocumentoPlanejamentoDataProvider
                 'atuacao_maxima' => $atuacaoMaxima,
                 'contingencias_alerta' => $contingenciasAlertaTotal,
                 'mitigacao_media_pct' => !empty($mitigacoesGlobais) ? round(array_sum($mitigacoesGlobais) / count($mitigacoesGlobais), 1) : null,
+                'riscos_com_acoes' => $riscosComAcoes,
+                'mitigacao_integral' => $mitigacaoIntegral,
+                'mitigacao_parcial' => $mitigacaoParcial,
+                'total_acoes_vinculadas' => $totalAcoesVinculadas,
             ],
             'riscos' => $lista,
         ];
