@@ -8,13 +8,18 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Gera arquivo DOCX (OOXML padrão Word) em formatação ABNT com sumário automático e divisórias por capítulo.
+ * Gera arquivo DOCX (OOXML padrão Word) refletindo integralmente o layout Web ABNT do Documento Final:
+ * - Capa, Folha de Rosto e Sumário com distribuição vertical fiel à versão Web (sem página em branco)
+ * - Divisória colorida (#0F2B4C) em página única full-bleed com fio azul (#6C90B8) e roteiro com barra lateral
+ * - Listas com recuo deslocado (hanging indent), quadros fechados e tabelas estatísticas IBGE/ABNT com formatação rica
+ * - Numeração ABNT contínua iniciando na Folha de Rosto (oculta nos elementos pré-textuais e divisórias)
  */
 class DocumentoPlanejamentoDocxExporter
 {
     private const NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     private const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
     private const COR_DIVISORIA = '0F2B4C';
+    private const COR_DIVISORIA_ACENTO = '6C90B8';
     private const A4_W_DXA = 11906;
     private const A4_H_DXA = 16838;
     private const MARGEM_3CM_DXA = 1701;
@@ -39,28 +44,29 @@ class DocumentoPlanejamentoDocxExporter
             throw new RuntimeException('Não foi possível inicializar pacote OOXML (.docx).');
         }
 
+        $layout = $this->resolverLayout($doc['opcoes'] ?? []);
+
         $zip->addFromString('[Content_Types].xml', $this->buildContentTypesXml());
         $zip->addFromString('_rels/.rels', $this->buildRootRelsXml());
         $zip->addFromString('word/_rels/document.xml.rels', $this->buildDocumentRelsXml());
-        $zip->addFromString('word/styles.xml', $this->buildStylesXml());
+        $zip->addFromString('word/styles.xml', $this->buildStylesXml($layout));
         $zip->addFromString('word/settings.xml', $this->buildSettingsXml());
         $zip->addFromString('word/header_abnt.xml', $this->buildHeaderAbntXml());
         $zip->addFromString('word/header_vazio.xml', $this->buildHeaderVazioXml());
-        $zip->addFromString('word/document.xml', $this->buildDocumentXml($doc));
+        $zip->addFromString('word/document.xml', $this->buildDocumentXml($doc, $layout));
 
         $zip->close();
 
         return $docxPath;
     }
 
-    private function buildDocumentXml(array $doc): string
+    private function buildDocumentXml(array $doc, array $layout): string
     {
         $plano = $doc['plano'];
         $secoes = $doc['secoes'];
         $opcoes = $doc['opcoes'];
         $totais = $doc['totais'];
         $capitulos = $doc['estrutura_capitulos'] ?? [];
-        $layout = $this->resolverLayout($opcoes);
         $orgaoUpper = mb_strtoupper((string) $plano['entidade_nome'], 'UTF-8');
         $orgaoComSigla = $orgaoUpper . (!empty($plano['entidade_sigla']) ? " ({$plano['entidade_sigla']})" : '');
         $localUpper = mb_strtoupper((string) ($plano['local_emissao'] ?? 'BRASIL'), 'UTF-8');
@@ -69,13 +75,13 @@ class DocumentoPlanejamentoDocxExporter
 
         $body = '';
 
-        // 1. CAPA (sem numeração visível, sem contagem ABNT)
+        // 1. CAPA (página 0 oculta → Folha de Rosto continua naturalmente em 1 sem página em branco par/ímpar)
         $body .= $this->buildCapaSection($doc, $orgaoComSigla, $localUpper, $anoEmissao, $layout);
 
-        // 2. FOLHA DE ROSTO / FICHA TÉCNICA (inicia contagem = 1, numeração oculta)
+        // 2. FOLHA DE ROSTO / FICHA TÉCNICA (página ABNT 1, numeração oculta)
         $body .= $this->buildFolhaRostoSection($doc, $orgaoComSigla, $plano, $opcoes, $secoes, $totais, $localUpper, $anoEmissao, $layout);
 
-        // 3. SUMÁRIO (NBR 6027 — atualização automática no Word via TOC field, numeração oculta)
+        // 3. SUMÁRIO (NBR 6027 — pontilhado líder igual à Web + campo TOC automático no Word)
         $body .= $this->buildSumarioSection($capitulos, $layout);
 
         // 4. CAPÍTULOS COM PÁGINA DIVISÓRIA COLORIDA + CORPO ABNT
@@ -128,6 +134,7 @@ class DocumentoPlanejamentoDocxExporter
             'pgH' => $pgH,
             'orientAttr' => $paisagem ? ' w:orient="landscape"' : '',
             'larguraUtil' => $pgW - self::MARGEM_3CM_DXA - self::MARGEM_2CM_DXA,
+            'alturaUtil' => $pgH - self::MARGEM_3CM_DXA - self::MARGEM_2CM_DXA,
         ];
     }
 
@@ -149,6 +156,7 @@ class DocumentoPlanejamentoDocxExporter
                 $acumulado += $val;
             }
         }
+
         return $scaled;
     }
 
@@ -156,53 +164,53 @@ class DocumentoPlanejamentoDocxExporter
     {
         $paisagem = $layout['paisagem'];
         $plano = $doc['plano'];
-        $xml = $this->paragraph($orgaoComSigla, [
+        $larg = $layout['larguraUtil'];
+
+        $pTopo = $this->paragraph($orgaoComSigla, [
             'bold' => true,
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => 80,
+            'spaceAfter' => 60,
             'line' => 276,
         ]);
 
         if (!empty($plano['unidade_nome'])) {
             $unidadeLabel = ($plano['unidade_sigla'] ? "{$plano['unidade_sigla']} – " : '') . $plano['unidade_nome'];
-            $xml .= $this->paragraph($unidadeLabel, [
+            $pTopo .= $this->paragraph($unidadeLabel, [
                 'size' => 22,
                 'align' => 'center',
                 'spaceBefore' => 0,
-                'spaceAfter' => $paisagem ? 900 : 2400,
+                'spaceAfter' => 0,
                 'line' => 276,
             ]);
-        } else {
-            $xml .= $this->paragraph('', ['spaceAfter' => $paisagem ? 900 : 2400]);
         }
 
-        $xml .= $this->paragraph(mb_strtoupper($doc['titulo_documento'], 'UTF-8'), [
+        $pCentro = $this->paragraph(mb_strtoupper((string) $doc['titulo_documento'], 'UTF-8'), [
             'bold' => true,
             'size' => 32,
             'align' => 'center',
-            'spaceBefore' => $paisagem ? 200 : 400,
-            'spaceAfter' => 200,
+            'spaceBefore' => 0,
+            'spaceAfter' => 180,
             'line' => 320,
         ]);
-        $xml .= $this->paragraph($plano['nome'], [
+        $pCentro .= $this->paragraph((string) $plano['nome'], [
             'bold' => true,
             'size' => 26,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => $paisagem ? 1200 : 3600,
+            'spaceAfter' => 0,
             'line' => 300,
         ]);
 
-        $xml .= $this->paragraph($localUpper, [
+        $pRodape = $this->paragraph($localUpper, [
             'size' => 24,
             'align' => 'center',
-            'spaceBefore' => $paisagem ? 200 : 600,
+            'spaceBefore' => 0,
             'spaceAfter' => 60,
             'line' => 276,
         ]);
-        $xml .= $this->paragraph($anoEmissao, [
+        $pRodape .= $this->paragraph($anoEmissao, [
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
@@ -210,7 +218,19 @@ class DocumentoPlanejamentoDocxExporter
             'line' => 276,
         ]);
 
-        return $xml . $this->sectionBreakParagraph($this->sectPrAbntSemNumero($layout));
+        // Distribuição vertical idêntica à Web (.abnt-capa: topo / centro / rodapé) dentro de alturaUtil - 470 dxa
+        $h1 = $paisagem ? 1400 : 2200;
+        $h2 = $paisagem ? 5900 : 9300;
+        $h3 = $paisagem ? 1300 : 2000;
+
+        $tabelaCapa = $this->borderlessLayoutTable($larg, [
+            ['height' => $h1, 'rule' => 'exact', 'vAlign' => 'top', 'content' => $pTopo],
+            ['height' => $h2, 'rule' => 'exact', 'vAlign' => 'center', 'content' => $pCentro],
+            ['height' => $h3, 'rule' => 'exact', 'vAlign' => 'bottom', 'content' => $pRodape],
+        ]);
+
+        // Capa inicia contagem em 0 (oculta) para que a Folha de Rosto seja naturalmente página 1 sem página em branco
+        return $tabelaCapa . $this->sectionBreakParagraph($this->sectPrAbntSemNumero($layout, 0, false));
     }
 
     private function buildFolhaRostoSection(
@@ -225,48 +245,51 @@ class DocumentoPlanejamentoDocxExporter
         array $layout
     ): string {
         $paisagem = $layout['paisagem'];
-        $xml = $this->paragraph($orgaoComSigla, [
+        $larg = $layout['larguraUtil'];
+
+        $pTopo = $this->paragraph($orgaoComSigla, [
             'bold' => true,
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => $paisagem ? 420 : 1400,
+            'spaceAfter' => 0,
             'line' => 276,
         ]);
 
-        $xml .= $this->paragraph(mb_strtoupper($doc['titulo_documento'], 'UTF-8'), [
+        $miolo = $this->paragraph(mb_strtoupper((string) $doc['titulo_documento'], 'UTF-8'), [
             'bold' => true,
             'size' => 28,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => 100,
-            'line' => 300,
+            'spaceAfter' => 80,
+            'line' => 290,
         ]);
-        $xml .= $this->paragraph($plano['nome'], [
+        $miolo .= $this->paragraph((string) $plano['nome'], [
             'bold' => true,
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => $paisagem ? 260 : 600,
-            'line' => 280,
+            'spaceAfter' => $paisagem ? 220 : 480,
+            'line' => 276,
         ]);
 
         $entSigla = !empty($plano['entidade_sigla']) ? " ({$plano['entidade_sigla']})" : '';
         $notaNatureza = "Documento oficial consolidador do Planejamento Estratégico Institucional da {$plano['entidade_nome']}{$entSigla}, reunindo contextualização histórica, referencial estratégico, diagnóstico situacional, arquitetura de objetivos e resultados-chave, desdobramento tático-operacional, projetos estruturantes e matriz de riscos para o ciclo {$plano['periodo_formatado']}.";
-        $xml .= $this->paragraph($notaNatureza, [
+        $miolo .= $this->paragraph($notaNatureza, [
             'size' => 20,
-            'leftIndent' => $paisagem ? 6237 : 3969,
+            'color' => '222222',
+            'leftIndent' => (int) round($larg * 0.36), // 36% idêntico à Web (.abnt-natureza)
             'align' => 'both',
-            'spaceBefore' => $paisagem ? 80 : 200,
-            'spaceAfter' => $paisagem ? 260 : 600,
-            'line' => 250,
+            'spaceBefore' => 0,
+            'spaceAfter' => $paisagem ? 220 : 480,
+            'line' => 260,
         ]);
 
-        $xml .= $this->paragraph('FICHA TÉCNICA DO PLANEJAMENTO', [
+        $miolo .= $this->paragraph('FICHA TÉCNICA DO PLANEJAMENTO', [
             'bold' => true,
             'size' => 20,
             'align' => 'left',
-            'spaceBefore' => 80,
+            'spaceBefore' => 40,
             'spaceAfter' => 80,
             'line' => 240,
         ]);
@@ -294,16 +317,17 @@ class DocumentoPlanejamentoDocxExporter
         }
         $fichaRows[] = ['Data e Hora de Emissão', $plano['gerado_em']];
 
-        $xml .= $this->keyValueTable($fichaRows, $this->scaleWidths([2900, self::LARGURA_UTIL_DXA - 2900], $layout['larguraUtil']));
+        $wCol1 = (int) round($larg * 0.32); // 32% idêntico à Web
+        $miolo .= $this->keyValueTable($fichaRows, [$wCol1, $larg - $wCol1], $paisagem);
 
-        $xml .= $this->paragraph($localUpper, [
+        $pRodape = $this->paragraph($localUpper, [
             'size' => 24,
             'align' => 'center',
-            'spaceBefore' => $paisagem ? 260 : 800,
+            'spaceBefore' => 0,
             'spaceAfter' => 60,
             'line' => 276,
         ]);
-        $xml .= $this->paragraph($anoEmissao, [
+        $pRodape .= $this->paragraph($anoEmissao, [
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
@@ -311,126 +335,223 @@ class DocumentoPlanejamentoDocxExporter
             'line' => 276,
         ]);
 
-        // Folha de Rosto inicia a contagem ABNT (= página 1)
-        return $xml . $this->sectionBreakParagraph($this->sectPrAbntSemNumero($layout, 1));
+        $h1 = $paisagem ? 700 : 1400;
+        $h2 = $paisagem ? 6800 : 10300;
+        $h3 = $paisagem ? 1050 : 1800;
+
+        $tabelaRosto = $this->borderlessLayoutTable($larg, [
+            ['height' => $h1, 'rule' => 'atLeast', 'vAlign' => 'top', 'content' => $pTopo],
+            ['height' => $h2, 'rule' => 'atLeast', 'vAlign' => 'center', 'content' => $miolo],
+            ['height' => $h3, 'rule' => 'atLeast', 'vAlign' => 'bottom', 'content' => $pRodape],
+        ]);
+
+        return $tabelaRosto . $this->sectionBreakParagraph($this->sectPrAbntSemNumero($layout));
     }
 
     private function buildSumarioSection(array $capitulos, array $layout): string
     {
         $paisagem = $layout['paisagem'];
+        $larg = $layout['larguraUtil'];
+
         $xml = $this->paragraph('SUMÁRIO', [
             'bold' => true,
             'size' => 24,
             'align' => 'center',
             'spaceBefore' => 0,
-            'spaceAfter' => $paisagem ? 220 : 400,
+            'spaceAfter' => $paisagem ? 240 : 400,
             'line' => 276,
         ]);
 
         $fallbackRows = '';
         foreach ($capitulos as $cap) {
             $capTit = "{$cap['codigo']} " . mb_strtoupper((string) $cap['titulo'], 'UTF-8');
-            $fallbackRows .= $this->paragraph($capTit, [
-                'bold' => true,
-                'size' => 24,
-                'align' => 'left',
-                'spaceBefore' => $paisagem ? 100 : 160,
-                'spaceAfter' => 40,
-                'line' => 280,
-            ]);
+            $rotulo = mb_strtoupper((string) ($cap['rotulo'] ?? ''), 'UTF-8');
+            $fallbackRows .= $this->tocEntryParagraph($capTit, $rotulo, $larg, true, $paisagem ? 110 : 160);
+
             foreach ($cap['subsecoes'] as $sub) {
-                $fallbackRows .= $this->paragraph("{$sub['codigo']} {$sub['titulo']}", [
-                    'size' => 24,
-                    'leftIndent' => 450,
-                    'align' => 'left',
-                    'spaceBefore' => 20,
-                    'spaceAfter' => 20,
-                    'line' => 280,
-                ]);
+                $subTit = "{$sub['codigo']} {$sub['titulo']}";
+                $fallbackRows .= $this->tocEntryParagraph($subTit, (string) $sub['codigo'], $larg, false, 30);
             }
         }
 
-        // Campo nativo TOC do Word: o Word recalcula paginação exata automaticamente ao abrir (<w:updateFields w:val="true"/>)
-        $xml .= '<w:p><w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
+        // Campo nativo TOC do Word: mantém pontilhado líder igual à Web e atualiza paginação ao abrir no Word
+        $xml .= '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>'
+            . '<w:r><w:fldChar w:fldCharType="begin" w:dirty="true"/></w:r>'
             . '<w:r><w:instrText xml:space="preserve"> TOC \o "1-2" \h \z \u </w:instrText></w:r>'
             . '<w:r><w:fldChar w:fldCharType="separate"/></w:r></w:p>'
             . $fallbackRows
-            . '<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
+            . '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr>'
+            . '<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>';
 
         return $xml . $this->sectionBreakParagraph($this->sectPrAbntSemNumero($layout));
+    }
+
+    private function tocEntryParagraph(string $label, string $ref, int $larguraUtil, bool $isCapitulo, int $spaceBefore): string
+    {
+        $styleId = $isCapitulo ? 'TOC1' : 'TOC2';
+        $indentXml = $isCapitulo ? '' : '<w:ind w:left="450"/>';
+        $pPr = '<w:pPr>'
+            . "<w:pStyle w:val=\"{$styleId}\"/>"
+            . "<w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"{$larguraUtil}\"/></w:tabs>"
+            . "<w:spacing w:before=\"{$spaceBefore}\" w:after=\"40\" w:line=\"280\" w:lineRule=\"auto\"/>"
+            . $indentXml
+            . '</w:pPr>';
+
+        $rPrLabel = '<w:rPr>'
+            . ($isCapitulo ? '<w:b/>' : '')
+            . '<w:color w:val="111111"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr>';
+        $rPrRef = '<w:rPr><w:color w:val="444444"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>';
+
+        return '<w:p>' . $pPr
+            . '<w:r>' . $rPrLabel . '<w:t xml:space="preserve">' . $this->esc($label) . '</w:t></w:r>'
+            . '<w:r>' . $rPrRef . '<w:tab/></w:r>'
+            . '<w:r>' . $rPrRef . '<w:t xml:space="preserve">' . $this->esc($ref) . '</w:t></w:r>'
+            . '</w:p>';
     }
 
     private function buildDivisoriaCapituloSection(array $doc, array $cap, string $orgaoComSigla, array $layout): string
     {
         $paisagem = $layout['paisagem'];
-        $topText = "{$orgaoComSigla}\n\n{$cap['rotulo']}";
-        $pTop = $this->paragraph($topText, [
-            'bold' => true,
+        $larg = $layout['pgW'];
+
+        // Topo: Entidade (#B8CCE0) + CAPÍTULO XX (branco negrito) + fio horizontal (#6C90B8)
+        $pEntidade = $this->paragraph($orgaoComSigla, [
             'color' => 'B8CCE0',
-            'size' => 22,
+            'size' => 19,
+            'letterSpacing' => 16,
             'align' => 'left',
-            'spaceBefore' => $paisagem ? 160 : 400,
-            'spaceAfter' => $paisagem ? 100 : 200,
-            'line' => 300,
+            'spaceBefore' => 0,
+            'spaceAfter' => $paisagem ? 180 : 280,
+            'line' => 260,
         ]);
 
+        $pRotulo = $this->paragraph(mb_strtoupper((string) $cap['rotulo'], 'UTF-8'), [
+            'bold' => true,
+            'color' => 'FFFFFF',
+            'size' => 28,
+            'letterSpacing' => 28,
+            'align' => 'left',
+            'spaceBefore' => 0,
+            'spaceAfter' => 120,
+            'line' => 280,
+        ]);
+
+        // Fio horizontal #6C90B8 (equivalente a .abnt-divisoria-fio width: 9rem; border-top: 2px solid #6c90b8)
+        $fioXml = '<w:tbl><w:tblPr>'
+            . '<w:tblW w:w="2400" w:type="dxa"/>'
+            . '<w:tblBorders>'
+            . '<w:top w:val="single" w:sz="16" w:space="0" w:color="' . self::COR_DIVISORIA_ACENTO . '"/>'
+            . '<w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/>'
+            . '</w:tblBorders>'
+            . '<w:tblLayout w:type="fixed"/>'
+            . '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>'
+            . '</w:tblPr><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>'
+            . '<w:tr><w:trPr><w:trHeight w:val="40" w:hRule="exact"/></w:trPr>'
+            . '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="' . self::COR_DIVISORIA . '"/></w:tcPr>'
+            . '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>';
+
+        $topoContent = $pEntidade . $pRotulo . $fioXml;
+
+        // Centro: Título do Capítulo (Heading 1 para TOC) + Roteiro com barra lateral #6C90B8
         $pTitulo = $this->paragraph("{$cap['codigo']} " . mb_strtoupper((string) $cap['titulo'], 'UTF-8'), [
             'style' => 'ChapterDividerTitle',
             'bold' => true,
             'color' => 'FFFFFF',
             'size' => $paisagem ? 44 : 48,
             'align' => 'left',
-            'spaceBefore' => 120,
-            'spaceAfter' => $paisagem ? 240 : 400,
-            'line' => 290,
+            'spaceBefore' => 0,
+            'spaceAfter' => $paisagem ? 260 : 380,
+            'line' => 280,
         ]);
 
-        $roteiroLines = "SEÇÕES DO CAPÍTULO\n";
-        foreach ($cap['subsecoes'] as $sub) {
-            $roteiroLines .= "{$sub['codigo']} {$sub['titulo']}\n";
-        }
-        $pRoteiro = $this->paragraph(rtrim($roteiroLines), [
-            'color' => 'EEF4FA',
-            'size' => 24,
-            'leftIndent' => 340,
+        $roteiroBorder = '<w:pBdr><w:left w:val="single" w:sz="18" w:space="12" w:color="' . self::COR_DIVISORIA_ACENTO . '"/></w:pBdr>';
+        $roteiroXml = $this->paragraph('SEÇÕES DO CAPÍTULO', [
+            'color' => 'B8CCE0',
+            'size' => 18,
+            'letterSpacing' => 20,
+            'leftIndent' => 240,
             'align' => 'left',
-            'spaceBefore' => 120,
-            'spaceAfter' => 120,
-            'line' => 340,
+            'spaceBefore' => 0,
+            'spaceAfter' => 80,
+            'line' => 260,
+            'pBdrXml' => $roteiroBorder,
         ]);
+        foreach ($cap['subsecoes'] as $idxSub => $sub) {
+            $isLastSub = ($idxSub === count($cap['subsecoes']) - 1);
+            $roteiroXml .= $this->paragraph("{$sub['codigo']} {$sub['titulo']}", [
+                'color' => 'EEF4FA',
+                'size' => 24,
+                'leftIndent' => 240,
+                'align' => 'left',
+                'spaceBefore' => 0,
+                'spaceAfter' => $isLastSub ? 0 : 60,
+                'line' => 320,
+                'pBdrXml' => $roteiroBorder,
+            ]);
+        }
 
+        // Rodapé da divisória
         $pRodape = $this->paragraph("{$doc['titulo_documento']} — {$doc['plano']['nome']}", [
             'color' => 'B8CCE0',
             'size' => 19,
             'align' => 'left',
-            'spaceBefore' => 120,
+            'spaceBefore' => 0,
             'spaceAfter' => 0,
-            'line' => 276,
+            'line' => 260,
         ]);
 
         $shd = '<w:shd w:val="clear" w:color="auto" w:fill="' . self::COR_DIVISORIA . '"/>';
-        $padTop = $paisagem ? 900 : 1400;
-        $padBot = $paisagem ? 800 : 1200;
-        $margensCelula = "<w:tcMar><w:top w:w=\"{$padTop}\" w:type=\"dxa\"/><w:left w:w=\"1400\" w:type=\"dxa\"/><w:bottom w:w=\"{$padBot}\" w:type=\"dxa\"/><w:right w:w=\"1400\" w:type=\"dxa\"/></w:tcMar>";
-        $larg = $layout['pgW'];
 
-        $h1 = $paisagem ? 2100 : 3200;
-        $h2 = $paisagem ? 6400 : 10200;
-        $h3 = $paisagem ? 1700 : 2400;
+        // Alturas EXATAS com folga de segurança (>= 900 dxa abaixo de pgH) para NUNCA quebrar em 2 páginas
+        $h1 = $paisagem ? 2150 : 3000;
+        $h2 = $paisagem ? 7450 : 11000;
+        $h3 = $paisagem ? 1400 : 1800;
+        // Total: 11000 <= 11906 (folga 906 dxa) | 15800 <= 16838 (folga 1038 dxa)
 
-        $row1 = "<w:tr><w:trPr><w:trHeight w:val=\"{$h1}\" w:hRule=\"atLeast\"/></w:trPr>"
-            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$margensCelula}<w:vAlign w:val=\"top\"/></w:tcPr>{$pTop}</w:tc></w:tr>";
-        $row2 = "<w:tr><w:trPr><w:trHeight w:val=\"{$h2}\" w:hRule=\"atLeast\"/></w:trPr>"
-            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$margensCelula}<w:vAlign w:val=\"center\"/></w:tcPr>{$pTitulo}{$pRoteiro}</w:tc></w:tr>";
-        $row3 = "<w:tr><w:trPr><w:trHeight w:val=\"{$h3}\" w:hRule=\"atLeast\"/></w:trPr>"
-            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$margensCelula}<w:vAlign w:val=\"bottom\"/></w:tcPr>{$pRodape}</w:tc></w:tr>";
+        $pad1 = '<w:tcMar><w:top w:w="620" w:type="dxa"/><w:left w:w="1400" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="1400" w:type="dxa"/></w:tcMar>';
+        $pad2 = '<w:tcMar><w:top w:w="140" w:type="dxa"/><w:left w:w="1400" w:type="dxa"/><w:bottom w:w="140" w:type="dxa"/><w:right w:w="1400" w:type="dxa"/></w:tcMar>';
+        $pad3 = '<w:tcMar><w:top w:w="80" w:type="dxa"/><w:left w:w="1400" w:type="dxa"/><w:bottom w:w="480" w:type="dxa"/><w:right w:w="1400" w:type="dxa"/></w:tcMar>';
+
+        $row1 = "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"{$h1}\" w:hRule=\"exact\"/></w:trPr>"
+            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$pad1}<w:vAlign w:val=\"top\"/></w:tcPr>{$topoContent}</w:tc></w:tr>";
+        $row2 = "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"{$h2}\" w:hRule=\"exact\"/></w:trPr>"
+            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$pad2}<w:vAlign w:val=\"center\"/></w:tcPr>{$pTitulo}{$roteiroXml}</w:tc></w:tr>";
+        $row3 = "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"{$h3}\" w:hRule=\"exact\"/></w:trPr>"
+            . "<w:tc><w:tcPr><w:tcW w:w=\"{$larg}\" w:type=\"dxa\"/>{$shd}{$pad3}<w:vAlign w:val=\"bottom\"/></w:tcPr>{$pRodape}</w:tc></w:tr>";
 
         $tabelaFull = '<w:tbl><w:tblPr>'
             . "<w:tblW w:w=\"{$larg}\" w:type=\"dxa\"/>"
+            . '<w:tblCellSpacing w:w="0" w:type="dxa"/>'
             . '<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>'
+            . '<w:tblLayout w:type="fixed"/>'
             . "</w:tblPr><w:tblGrid><w:gridCol w:w=\"{$larg}\"/></w:tblGrid>{$row1}{$row2}{$row3}</w:tbl>";
 
         return $tabelaFull . $this->sectionBreakParagraph($this->sectPrDivisoria($layout));
+    }
+
+    /**
+     * Tabela estrutural invisível de 3 faixas verticais (topo / centro / rodapé) fiel ao flex layout da Web.
+     *
+     * @param array<int, array{height: int, rule: string, vAlign: string, content: string}> $rows
+     */
+    private function borderlessLayoutTable(int $width, array $rows): string
+    {
+        $trs = '';
+        $pad = '<w:tcMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>';
+        foreach ($rows as $row) {
+            $h = (int) $row['height'];
+            $rule = $row['rule'];
+            $vAlign = $row['vAlign'];
+            $trs .= "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"{$h}\" w:hRule=\"{$rule}\"/></w:trPr>"
+                . "<w:tc><w:tcPr><w:tcW w:w=\"{$width}\" w:type=\"dxa\"/>{$pad}<w:vAlign w:val=\"{$vAlign}\"/></w:tcPr>{$row['content']}</w:tc></w:tr>";
+        }
+
+        return '<w:tbl><w:tblPr>'
+            . "<w:tblW w:w=\"{$width}\" w:type=\"dxa\"/>"
+            . '<w:tblCellSpacing w:w="0" w:type="dxa"/>'
+            . '<w:tblBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/><w:insideH w:val="none"/><w:insideV w:val="none"/></w:tblBorders>'
+            . '<w:tblLayout w:type="fixed"/>'
+            . "</w:tblPr><w:tblGrid><w:gridCol w:w=\"{$width}\"/></w:tblGrid>{$trs}</w:tbl>";
     }
 
     private function buildCapituloContextualizacao(array $subs, array $secoes): string
@@ -522,20 +643,22 @@ class DocumentoPlanejamentoDocxExporter
                 $xml .= $this->captionParagraph("Quadro {$quadroNum} – Matriz de Análise Ambiental (SWOT / FOFA)");
                 $swot = $secoes['analises']['swot'];
                 $wMeio = (int) floor($larguraUtil / 2);
-                $xml .= $this->dataTable(
+                $xml .= $this->richDataTable(
                     ['Ambiente Interno', 'Ambiente Externo'],
                     [
                         [
-                            $this->formatAnalysisBlockText($swot['forcas']),
-                            $this->formatAnalysisBlockText($swot['oportunidades']),
+                            $this->buildAnalysisBlockCellXml($swot['forcas']),
+                            $this->buildAnalysisBlockCellXml($swot['oportunidades']),
                         ],
                         [
-                            $this->formatAnalysisBlockText($swot['fraquezas']),
-                            $this->formatAnalysisBlockText($swot['ameacas']),
+                            $this->buildAnalysisBlockCellXml($swot['fraquezas']),
+                            $this->buildAnalysisBlockCellXml($swot['ameacas']),
                         ],
                     ],
                     [$wMeio, $larguraUtil - $wMeio],
-                    true
+                    true,
+                    [],
+                    false // SWOT pode ter muitos itens, permite quebra de página se necessário
                 );
                 $xml .= $this->sourceParagraph($fonteRodape);
             } else {
@@ -552,10 +675,21 @@ class DocumentoPlanejamentoDocxExporter
                 $xml .= $this->captionParagraph("Quadro {$quadroNum} – Diagnóstico Macroambiental (PESTAL)");
                 $pestalRows = [];
                 foreach ($secoes['analises']['pestal'] as $dim) {
-                    $texto = !empty($dim['itens']) ? '• ' . implode("\n• ", $dim['itens']) : 'Não informado.';
-                    $pestalRows[] = [$dim['titulo'], $texto];
+                    $itensXml = !empty($dim['itens'])
+                        ? $this->buildCellBulletListXml($dim['itens'])
+                        : $this->cellParagraph('Não informado.');
+                    $pestalRows[] = [
+                        $this->cellParagraph((string) $dim['titulo'], ['bold' => true]),
+                        $itensXml,
+                    ];
                 }
-                $xml .= $this->dataTable(['Dimensão', 'Análise Contextual'], $pestalRows, $this->scaleWidths([2200, self::LARGURA_UTIL_DXA - 2200], $larguraUtil), true);
+                $wDim = (int) round($larguraUtil * 0.24);
+                $xml .= $this->richDataTable(
+                    ['Dimensão', 'Análise Contextual'],
+                    $pestalRows,
+                    [$wDim, $larguraUtil - $wDim],
+                    true
+                );
                 $xml .= $this->sourceParagraph($fonteRodape);
             } else {
                 $xml .= $this->bodyParagraph('Diagnóstico PESTAL não registrado para este planejamento.');
@@ -588,25 +722,37 @@ class DocumentoPlanejamentoDocxExporter
             if (empty($secoes['plano_objetivos_metas'])) {
                 $xml .= $this->bodyParagraph('Sem objetivos e metas registrados.');
             } else {
+                $wEnt = (int) round($larguraUtil * 0.14);
+                $wUni = (int) round($larguraUtil * 0.14);
+                $widths = [$larguraUtil - $wEnt - $wUni, $wEnt, $wUni];
+
                 foreach ($secoes['plano_objetivos_metas'] as $eixo) {
                     $tabelaNum++;
                     $xml .= $this->captionParagraph("Tabela {$tabelaNum} – Objetivos Estratégicos e Metas (KRs): {$eixo['nome']}");
                     $rows = [];
                     foreach ($eixo['objetivos'] as $obj) {
-                        $textoObj = $obj['nome'];
+                        $cellObj = $this->cellParagraph((string) $obj['nome'], ['bold' => true]);
                         if (!empty($obj['fundamentacao'])) {
-                            $textoObj .= "\n{$obj['fundamentacao']}";
+                            $cellObj .= $this->cellDetailParagraph((string) $obj['fundamentacao']);
                         }
-                        $rows[] = [$textoObj, (string) $obj['qtd_entregas'], (string) $obj['qtd_unidades']];
+                        $rows[] = [
+                            $cellObj,
+                            $this->cellParagraph((string) $obj['qtd_entregas'], ['bold' => true, 'align' => 'right']),
+                            $this->cellParagraph((string) $obj['qtd_unidades'], ['align' => 'right']),
+                        ];
                         foreach ($obj['krs'] as $kr) {
-                            $textoKr = "Meta (KR): {$kr['nome']}";
+                            $cellKr = $this->cellParagraph("Meta (KR): {$kr['nome']}", ['leftIndent' => 240]);
                             if (!empty($kr['fundamentacao'])) {
-                                $textoKr .= "\n{$kr['fundamentacao']}";
+                                $cellKr .= $this->cellDetailParagraph((string) $kr['fundamentacao'], 240);
                             }
-                            $rows[] = [$textoKr, (string) $kr['qtd_entregas'], (string) $kr['qtd_unidades']];
+                            $rows[] = [
+                                $cellKr,
+                                $this->cellParagraph((string) $kr['qtd_entregas'], ['align' => 'right']),
+                                $this->cellParagraph((string) $kr['qtd_unidades'], ['align' => 'right']),
+                            ];
                         }
                     }
-                    $xml .= $this->dataTable(['Objetivo Estratégico / Meta (KR)', 'Entregas', 'Unidades'], $rows, $this->scaleWidths([6671, 1200, 1200], $larguraUtil), false, [1, 2]);
+                    $xml .= $this->richDataTable(['Objetivo Estratégico / Meta (KR)', 'Entregas', 'Unidades'], $rows, $widths, false, [1, 2]);
                     $xml .= $this->sourceParagraph($fonteRodape);
                 }
             }
@@ -642,23 +788,27 @@ class DocumentoPlanejamentoDocxExporter
                 $rows = [];
                 foreach ($planos as $pl) {
                     $rows[] = [
-                        $pl['unidade_sigla'],
-                        $pl['nome'],
-                        $pl['gestor'],
-                        "{$pl['data_inicio']} a {$pl['data_fim']}",
-                        (string) $pl['qtd_entregas'],
+                        $this->cellParagraph((string) $pl['unidade_sigla'], ['bold' => true]),
+                        $this->cellParagraph((string) $pl['nome']),
+                        $this->cellParagraph((string) $pl['gestor']),
+                        $this->cellParagraph("{$pl['data_inicio']} a {$pl['data_fim']}"),
+                        $this->cellParagraph((string) $pl['qtd_entregas'], ['align' => 'right']),
                     ];
                 }
-                $xml .= $this->dataTable(
+                $wUni = (int) round($larguraUtil * 0.12);
+                $wGest = (int) round($larguraUtil * 0.24);
+                $wVig = (int) round($larguraUtil * 0.18);
+                $wEnt = (int) round($larguraUtil * 0.10);
+                $xml .= $this->richDataTable(
                     ['Unidade', 'Plano de Ação Setorial', 'Gestor Responsável', 'Vigência', 'Entregas'],
                     $rows,
-                    $this->scaleWidths([1050, 3121, 2000, 1950, 950], $larguraUtil),
+                    [$wUni, $larguraUtil - $wUni - $wGest - $wVig - $wEnt, $wGest, $wVig, $wEnt],
                     false,
                     [4]
                 );
                 $xml .= $this->sourceParagraph($fonteRodape);
             } else {
-                $xml .= $this->bodyParagraph('Nenhum plano de ação setorial vinculado a este planejamento.');
+                $xml .= $this->bodyParagraph('Nenhum plano de ação setorial vinculado a este planejamento até o momento.');
             }
         }
 
@@ -676,18 +826,47 @@ class DocumentoPlanejamentoDocxExporter
                 $xml .= $this->captionParagraph("Quadro {$quadroNum} – Portfólio de Projetos Estruturantes e Grupos Transversais");
                 $rows = [];
                 foreach ($projSec['projetos'] as $pr) {
-                    $desc = "{$pr['titulo']}\n({$pr['tipo']})";
-                    if (!empty($pr['objetivo'])) {
-                        $desc .= "\n{$pr['objetivo']}";
+                    $colDesc = $this->cellParagraph((string) $pr['titulo'], ['bold' => true]);
+                    if (!empty($pr['tipo'])) {
+                        $colDesc .= $this->cellDetailParagraph((string) $pr['tipo']);
                     }
-                    $resp = "Líder: {$pr['lider']}\nParticipantes: {$pr['unidades_participantes']}";
-                    $krsPrazo = "KRs: {$pr['krs_vinculados']}\nHorizonte: {$pr['prazo']}";
-                    $rows[] = [$pr['codigo'], $desc, $resp, $krsPrazo];
+                    if (!empty($pr['objetivo'])) {
+                        $colDesc .= $this->cellDetailParagraph((string) $pr['objetivo']);
+                    }
+
+                    $colResp = $this->cellLabeledParagraph('Líder:', (string) $pr['lider']);
+                    if (!empty($pr['unidades_participantes'])) {
+                        $colResp .= $this->cellLabeledParagraph('Participantes:', (string) $pr['unidades_participantes'], true);
+                    }
+
+                    $colKrs = '';
+                    if (!empty($pr['krs_vinculados'])) {
+                        $colKrs .= $this->cellParagraph((string) $pr['krs_vinculados']);
+                    }
+                    if (!empty($pr['prazo'])) {
+                        $colKrs .= $this->cellDetailParagraph((string) $pr['prazo']);
+                    }
+                    if (!empty($pr['numero_processo_sei'])) {
+                        $colKrs .= $this->cellDetailParagraph("SEI {$pr['numero_processo_sei']}");
+                    }
+                    if ($colKrs === '') {
+                        $colKrs = $this->cellParagraph('—');
+                    }
+
+                    $rows[] = [
+                        $this->cellParagraph((string) $pr['codigo'], ['bold' => true]),
+                        $colDesc,
+                        $colResp,
+                        $colKrs,
+                    ];
                 }
-                $xml .= $this->dataTable(
-                    ['Código', 'Projeto / Objetivo', 'Líder e Participantes', 'KRs e Horizonte'],
+                $wCod = (int) round($larguraUtil * 0.11);
+                $wResp = (int) round($larguraUtil * 0.24);
+                $wKrs = (int) round($larguraUtil * 0.22);
+                $xml .= $this->richDataTable(
+                    ['Código', 'Projeto / Objetivo', 'Líder e Unidades Envolvidas', 'KRs Vinculados / Horizonte'],
                     $rows,
-                    $this->scaleWidths([900, 4071, 2150, 1950], $larguraUtil),
+                    [$wCod, $larguraUtil - $wCod - $wResp - $wKrs, $wResp, $wKrs],
                     true
                 );
                 $xml .= $this->sourceParagraph($fonteRodape);
@@ -722,16 +901,17 @@ class DocumentoPlanejamentoDocxExporter
 
         $tabelaNum++;
         $xml .= $this->captionParagraph("Tabela {$tabelaNum} – Indicadores Consolidados da Gestão de Riscos Estratégicos");
-        $xml .= $this->dataTable(
+        $wVal = (int) round($larguraUtil * 0.30);
+        $xml .= $this->richDataTable(
             ['Indicador', 'Valor Apurado'],
             [
-                ['Riscos estratégicos ativos monitorados', (string) $resRisco['total_riscos']],
-                ['Riscos classificados em nível crítico ou alto', (string) $resRisco['criticos_altos']],
-                ['Riscos em atuação máxima de governança', (string) $resRisco['atuacao_maxima']],
-                ['Mitigação média real apurada', $mitStr],
-                ['Contingências em alerta ou acionadas', (string) $resRisco['contingencias_alerta']],
+                [$this->cellParagraph('Riscos estratégicos ativos monitorados'), $this->cellParagraph((string) $resRisco['total_riscos'], ['align' => 'right'])],
+                [$this->cellParagraph('Riscos classificados em nível crítico ou alto'), $this->cellParagraph((string) $resRisco['criticos_altos'], ['align' => 'right'])],
+                [$this->cellParagraph('Riscos em atuação máxima de governança'), $this->cellParagraph((string) $resRisco['atuacao_maxima'], ['align' => 'right'])],
+                [$this->cellParagraph('Mitigação média real apurada'), $this->cellParagraph($mitStr, ['align' => 'right'])],
+                [$this->cellParagraph('Contingências em alerta ou acionadas'), $this->cellParagraph((string) $resRisco['contingencias_alerta'], ['align' => 'right'])],
             ],
-            $this->scaleWidths([6371, 2700], $larguraUtil),
+            [$larguraUtil - $wVal, $wVal],
             false,
             [1]
         );
@@ -743,20 +923,40 @@ class DocumentoPlanejamentoDocxExporter
             $xml .= $this->captionParagraph("Quadro {$quadroNum} – Matriz de Riscos Estratégicos, Classificação e Mitigação");
             $rows = [];
             foreach ($riscosSec['riscos'] as $rk) {
-                $desc = "{$rk['titulo']}\n{$rk['descricao_evento']}";
-                if ($rk['krs_vinculados'] !== '—') {
-                    $desc .= "\nKRs/Objetivos: {$rk['krs_vinculados']}";
+                $colRisco = $this->cellParagraph((string) $rk['titulo'], ['bold' => true])
+                    . $this->cellDetailParagraph((string) $rk['descricao_evento']);
+                if (!empty($rk['krs_vinculados']) && $rk['krs_vinculados'] !== '—') {
+                    $colRisco .= $this->cellLabeledParagraph('KRs/Objetivos:', (string) $rk['krs_vinculados'], true);
                 }
-                $classif = "{$rk['nivel_inerente']} (Res.: {$rk['nivel_residual']})\nRel.: {$rk['relevancia']} · At.: {$rk['atuacao']}";
+
+                $colClass = $this->cellLabeledParagraph((string) $rk['nivel_inerente'], "(Res.: {$rk['nivel_residual']})")
+                    . $this->cellDetailParagraph("Rel.: {$rk['relevancia']} · At.: {$rk['atuacao']}");
+
+                $colResp = $this->cellParagraph((string) $rk['responsaveis'])
+                    . $this->cellDetailParagraph((string) $rk['status']);
+
                 $mitVal = $rk['indice_mitigacao_pct'] !== null
-                    ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . "% ({$rk['qtd_acoes']} ações)"
-                    : "— ({$rk['qtd_acoes']} ações)";
-                $rows[] = [$rk['codigo'], $desc, $classif, "{$rk['responsaveis']}\n{$rk['status']}", $mitVal];
+                    ? number_format((float) $rk['indice_mitigacao_pct'], 1, ',', '.') . '%'
+                    : '—';
+                $colMit = $this->cellParagraph($mitVal, ['align' => 'right'])
+                    . $this->cellDetailParagraph("{$rk['qtd_acoes']} ação(ões)", 0, 'right');
+
+                $rows[] = [
+                    $this->cellParagraph((string) $rk['codigo'], ['bold' => true]),
+                    $colRisco,
+                    $colClass,
+                    $colResp,
+                    $colMit,
+                ];
             }
-            $xml .= $this->dataTable(
-                ['Código', 'Risco / KRs Expostos', 'Classificação', 'Responsáveis / Status', 'Mitigação'],
+            $wCod = (int) round($larguraUtil * 0.10);
+            $wClass = (int) round($larguraUtil * 0.19);
+            $wResp = (int) round($larguraUtil * 0.15);
+            $wMit = (int) round($larguraUtil * 0.13);
+            $xml .= $this->richDataTable(
+                ['Código', 'Risco / Evento e KRs Expostos', 'Classificação', 'Responsáveis / Status', 'Mitigação'],
                 $rows,
-                $this->scaleWidths([800, 3671, 1850, 1500, 1250], $larguraUtil),
+                [$wCod, $larguraUtil - $wCod - $wClass - $wResp - $wMit, $wClass, $wResp, $wMit],
                 true,
                 [4]
             );
@@ -768,32 +968,59 @@ class DocumentoPlanejamentoDocxExporter
         return $xml;
     }
 
-    private function formatAnalysisBlockText(array $bloco): string
+    private function buildAnalysisBlockCellXml(array $bloco): string
     {
-        $titulo = $bloco['titulo'];
+        $xml = $this->cellParagraph((string) $bloco['titulo'], ['bold' => true, 'spaceAfter' => 60]);
         if (empty($bloco['itens'])) {
-            return "{$titulo}\nNão informado.";
+            return $xml . $this->cellParagraph('Não informado.');
         }
-        return "{$titulo}\n• " . implode("\n• ", $bloco['itens']);
+
+        return $xml . $this->buildCellBulletListXml($bloco['itens']);
+    }
+
+    private function buildCellBulletListXml(array $items): string
+    {
+        $xml = '';
+        foreach ($items as $item) {
+            $xml .= $this->bulletParagraph((string) $item, 19, 240, 260, 180, 30);
+        }
+
+        return $xml;
     }
 
     private function renderBulletList(array $items, string $emptyText): string
     {
         if (empty($items)) {
-            return $this->bodyParagraph($emptyText);
+            return $emptyText !== '' ? $this->bodyParagraph($emptyText) : '';
         }
         $xml = '';
         foreach ($items as $item) {
-            $xml .= $this->paragraph("• {$item}", [
-                'leftIndent' => 709,
-                'align' => 'both',
-                'spaceBefore' => 0,
-                'spaceAfter' => 80,
-                'size' => 24,
-                'line' => 360,
-            ]);
+            $xml .= $this->bulletParagraph((string) $item, 24, 360, 1080, 280, 80);
         }
+
         return $xml;
+    }
+
+    private function bulletParagraph(
+        string $item,
+        int $size,
+        int $line,
+        int $leftIndent,
+        int $hanging,
+        int $spaceAfter
+    ): string {
+        $pPr = '<w:pPr>'
+            . "<w:tabs><w:tab w:val=\"left\" w:pos=\"{$leftIndent}\"/></w:tabs>"
+            . "<w:spacing w:before=\"0\" w:after=\"{$spaceAfter}\" w:line=\"{$line}\" w:lineRule=\"auto\"/>"
+            . "<w:ind w:left=\"{$leftIndent}\" w:hanging=\"{$hanging}\"/>"
+            . '<w:jc w:val="both"/>'
+            . '</w:pPr>';
+        $rPr = "<w:rPr><w:sz w:val=\"{$size}\"/><w:szCs w:val=\"{$size}\"/></w:rPr>";
+
+        return '<w:p>' . $pPr
+            . "<w:r>{$rPr}<w:t xml:space=\"preserve\">•</w:t><w:tab/></w:r>"
+            . $this->buildMultilineRuns($item, "<w:sz w:val=\"{$size}\"/><w:szCs w:val=\"{$size}\"/>")
+            . '</w:p>';
     }
 
     private function heading2(string $text, bool $primeiroNoCapitulo = false): string
@@ -865,16 +1092,56 @@ class DocumentoPlanejamentoDocxExporter
         ]);
     }
 
+    private function cellParagraph(string $text, array $opts = []): string
+    {
+        return $this->paragraph($text, array_merge([
+            'size' => 20, // 10 pt ABNT
+            'align' => 'left',
+            'spaceBefore' => 20,
+            'spaceAfter' => 30,
+            'line' => 240,
+        ], $opts));
+    }
+
+    private function cellDetailParagraph(string $text, int $leftIndent = 0, string $align = 'left'): string
+    {
+        return $this->paragraph($text, [
+            'size' => 18, // ~9pt (.abnt-detalhe)
+            'color' => '333333',
+            'align' => $align,
+            'leftIndent' => $leftIndent,
+            'spaceBefore' => 10,
+            'spaceAfter' => 25,
+            'line' => 230,
+        ]);
+    }
+
+    private function cellLabeledParagraph(string $label, string $value, bool $detail = false): string
+    {
+        $sz = $detail ? 18 : 20;
+        $color = $detail ? '333333' : '111111';
+        $pPr = '<w:pPr><w:spacing w:before="15" w:after="25" w:line="235" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr>';
+        $rBold = "<w:rPr><w:b/><w:color w:val=\"{$color}\"/><w:sz w:val=\"{$sz}\"/><w:szCs w:val=\"{$sz}\"/></w:rPr>";
+        $rReg = "<w:rPr><w:color w:val=\"{$color}\"/><w:sz w:val=\"{$sz}\"/><w:szCs w:val=\"{$sz}\"/></w:rPr>";
+
+        return '<w:p>' . $pPr
+            . "<w:r>{$rBold}<w:t xml:space=\"preserve\">" . $this->esc($label . ' ') . '</w:t></w:r>'
+            . "<w:r>{$rReg}<w:t xml:space=\"preserve\">" . $this->esc($value) . '</w:t></w:r>'
+            . '</w:p>';
+    }
+
     private function sectionBreakParagraph(string $sectPrXml): string
     {
         return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr>' . $sectPrXml . '</w:pPr></w:p>';
     }
 
-    private function sectPrAbntSemNumero(array $layout, ?int $pgNumStart = null): string
+    private function sectPrAbntSemNumero(array $layout, ?int $pgNumStart = null, bool $nextPage = true): string
     {
+        $typeTag = $nextPage ? '<w:type w:val="nextPage"/>' : '';
         $pgNumTag = $pgNumStart !== null ? "<w:pgNumType w:start=\"{$pgNumStart}\"/>" : '';
+
         return '<w:sectPr>'
-            . '<w:type w:val="nextPage"/>'
+            . $typeTag
             . '<w:headerReference w:type="default" r:id="rId5"/>'
             . '<w:pgSz w:w="' . $layout['pgW'] . '" w:h="' . $layout['pgH'] . '"' . $layout['orientAttr'] . '/>'
             . '<w:pgMar w:top="' . self::MARGEM_3CM_DXA . '" w:right="' . self::MARGEM_2CM_DXA . '" w:bottom="' . self::MARGEM_2CM_DXA . '" w:left="' . self::MARGEM_3CM_DXA . '" w:header="1134" w:footer="567" w:gutter="0"/>'
@@ -911,6 +1178,9 @@ class DocumentoPlanejamentoDocxExporter
         if (!empty($opts['keepNext'])) {
             $pPr .= '<w:keepNext/>';
         }
+        if (!empty($opts['pBdrXml'])) {
+            $pPr .= $opts['pBdrXml'];
+        }
         if (isset($opts['spaceBefore']) || isset($opts['spaceAfter']) || isset($opts['line'])) {
             $before = (int) ($opts['spaceBefore'] ?? 0);
             $after = (int) ($opts['spaceAfter'] ?? 120);
@@ -936,6 +1206,10 @@ class DocumentoPlanejamentoDocxExporter
         }
         if (!empty($opts['color'])) {
             $rPr .= '<w:color w:val="' . $this->esc($opts['color']) . '"/>';
+        }
+        if (!empty($opts['letterSpacing'])) {
+            $ls = (int) $opts['letterSpacing'];
+            $rPr .= "<w:spacing w:val=\"{$ls}\"/>";
         }
         if (!empty($opts['size'])) {
             $sz = (int) $opts['size'];
@@ -966,56 +1240,82 @@ class DocumentoPlanejamentoDocxExporter
         return $xml;
     }
 
-    private function keyValueTable(array $rows, array $widths): string
+    private function keyValueTable(array $rows, array $widths, bool $compact = false): string
     {
+        $sz = $compact ? 19 : 20;
         $trs = '';
         foreach ($rows as $row) {
-            $trs .= '<w:tr>'
-                . $this->tableCell((string) $row[0], $widths[0], true, 'EFEFEF')
-                . $this->tableCell((string) $row[1], $widths[1], false, null)
+            $pKey = $this->paragraph((string) $row[0], [
+                'bold' => true,
+                'size' => $sz,
+                'align' => 'left',
+                'spaceBefore' => 20,
+                'spaceAfter' => 20,
+                'line' => 230,
+            ]);
+            $pVal = $this->paragraph((string) $row[1], [
+                'size' => $sz,
+                'align' => 'left',
+                'spaceBefore' => 20,
+                'spaceAfter' => 20,
+                'line' => 230,
+            ]);
+            $trs .= '<w:tr><w:trPr><w:cantSplit/></w:trPr>'
+                . $this->richTableCell($pKey, $widths[0], 'EFEFEF')
+                . $this->richTableCell($pVal, $widths[1], null)
                 . '</w:tr>';
         }
-        return $this->wrapTable($trs, $widths, true);
+
+        return $this->wrapTable($trs, $widths, true, $compact);
     }
 
-    private function dataTable(array $headers, array $rows, array $widths, bool $quadroFechado = false, array $numericCols = []): string
-    {
-        $hdrBg = $quadroFechado ? 'EFEFEF' : null;
+    /**
+     * @param string[] $headers
+     * @param array<int, string[]> $richRows Cada célula já contém XML de parágrafos (`<w:p>...</w:p>`)
+     * @param int[] $widths
+     * @param int[] $numericCols
+     */
+    private function richDataTable(
+        array $headers,
+        array $richRows,
+        array $widths,
+        bool $quadroFechado = false,
+        array $numericCols = [],
+        bool $cantSplitRows = true
+    ): string {
+        $hdrBg = $quadroFechado ? 'EFEFEF' : 'FFFFFF';
+        $hdrBottomBorder = !$quadroFechado; // IBGE/ABNT: linha horizontal escura sob o cabeçalho
         $headerCells = '';
         foreach ($headers as $i => $h) {
             $align = in_array($i, $numericCols, true) ? 'right' : 'left';
-            $headerCells .= $this->tableCell((string) $h, $widths[$i] ?? 2000, true, $hdrBg, $align);
+            $pHdr = $this->cellParagraph((string) $h, ['bold' => true, 'align' => $align]);
+            $headerCells .= $this->richTableCell($pHdr, $widths[$i] ?? 2000, $hdrBg, $hdrBottomBorder);
         }
-        $trs = "<w:tr><w:trPr><w:tblHeader/></w:trPr>{$headerCells}</w:tr>";
+        $trs = "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>{$headerCells}</w:tr>";
 
-        foreach ($rows as $row) {
+        $rowPr = $cantSplitRows ? '<w:trPr><w:cantSplit/></w:trPr>' : '';
+        foreach ($richRows as $row) {
             $cells = '';
-            foreach ($row as $i => $val) {
-                $align = in_array($i, $numericCols, true) ? 'right' : 'left';
-                $cells .= $this->tableCell((string) $val, $widths[$i] ?? 2000, false, null, $align);
+            foreach ($row as $i => $cellContentXml) {
+                $cells .= $this->richTableCell($cellContentXml, $widths[$i] ?? 2000, null);
             }
-            $trs .= "<w:tr>{$cells}</w:tr>";
+            $trs .= "<w:tr>{$rowPr}{$cells}</w:tr>";
         }
 
         return $this->wrapTable($trs, $widths, $quadroFechado);
     }
 
-    private function tableCell(string $text, int $width, bool $bold, ?string $shading, string $align = 'left'): string
+    private function richTableCell(string $contentXml, int $width, ?string $shading, bool $darkBottomBorder = false): string
     {
         $shd = $shading ? "<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{$shading}\"/>" : '';
-        $p = $this->paragraph($text, [
-            'bold' => $bold,
-            'size' => 20, // 10 pt ABNT em tabelas/quadros
-            'align' => $align,
-            'spaceBefore' => 40,
-            'spaceAfter' => 40,
-            'line' => 240,
-        ]);
+        $tcBorders = $darkBottomBorder
+            ? '<w:tcBorders><w:bottom w:val="single" w:sz="10" w:space="0" w:color="111111"/></w:tcBorders>'
+            : '';
 
-        return "<w:tc><w:tcPr><w:tcW w:w=\"{$width}\" w:type=\"dxa\"/>{$shd}</w:tcPr>{$p}</w:tc>";
+        return "<w:tc><w:tcPr><w:tcW w:w=\"{$width}\" w:type=\"dxa\"/>{$tcBorders}{$shd}<w:vAlign w:val=\"top\"/></w:tcPr>{$contentXml}</w:tc>";
     }
 
-    private function wrapTable(string $rowsXml, array $widths, bool $quadroFechado): string
+    private function wrapTable(string $rowsXml, array $widths, bool $quadroFechado, bool $compact = false): string
     {
         $totalWidth = array_sum($widths);
         $grid = '';
@@ -1032,18 +1332,22 @@ class DocumentoPlanejamentoDocxExporter
                 . '<w:insideV w:val="single" w:sz="4" w:space="0" w:color="555555"/>';
         } else {
             // Padrão estatístico IBGE/ABNT: laterais abertas
-            $borders = '<w:top w:val="single" w:sz="10" w:space="0" w:color="111111"/>'
+            $borders = '<w:top w:val="single" w:sz="12" w:space="0" w:color="111111"/>'
                 . '<w:left w:val="none"/>'
-                . '<w:bottom w:val="single" w:sz="10" w:space="0" w:color="111111"/>'
+                . '<w:bottom w:val="single" w:sz="12" w:space="0" w:color="111111"/>'
                 . '<w:right w:val="none"/>'
                 . '<w:insideH w:val="single" w:sz="4" w:space="0" w:color="CCCCCC"/>'
                 . '<w:insideV w:val="none"/>';
         }
 
+        $padV = $compact ? 50 : 75;
+        $padH = $compact ? 85 : 95;
+
         return '<w:tbl><w:tblPr>'
             . "<w:tblW w:w=\"{$totalWidth}\" w:type=\"dxa\"/>"
             . "<w:tblBorders>{$borders}</w:tblBorders>"
-            . '<w:tblCellMar><w:top w:w="70" w:type="dxa"/><w:left w:w="90" w:type="dxa"/><w:bottom w:w="70" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar>'
+            . '<w:tblLayout w:type="fixed"/>'
+            . "<w:tblCellMar><w:top w:w=\"{$padV}\" w:type=\"dxa\"/><w:left w:w=\"{$padH}\" w:type=\"dxa\"/><w:bottom w:w=\"{$padV}\" w:type=\"dxa\"/><w:right w:w=\"{$padH}\" w:type=\"dxa\"/></w:tblCellMar>"
             . "</w:tblPr><w:tblGrid>{$grid}</w:tblGrid>{$rowsXml}</w:tbl>";
     }
 
@@ -1063,7 +1367,9 @@ class DocumentoPlanejamentoDocxExporter
     private function buildHeaderVazioXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<w:hdr xmlns:w="' . self::NS_W . '"><w:p/></w:hdr>';
+            . '<w:hdr xmlns:w="' . self::NS_W . '">'
+            . '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>'
+            . '</w:hdr>';
     }
 
     private function buildSettingsXml(): string
@@ -1074,8 +1380,10 @@ class DocumentoPlanejamentoDocxExporter
             . '</w:settings>';
     }
 
-    private function buildStylesXml(): string
+    private function buildStylesXml(array $layout): string
     {
+        $larg = $layout['larguraUtil'];
+
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<w:styles xmlns:w="' . self::NS_W . '">'
             . '<w:docDefaults><w:rPrDefault><w:rPr>'
@@ -1086,6 +1394,8 @@ class DocumentoPlanejamentoDocxExporter
             . '<w:style w:type="paragraph" w:styleId="ChapterDividerTitle"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="FFFFFF"/><w:sz w:val="48"/><w:szCs w:val="48"/></w:rPr></w:style>'
             . '<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="111111"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
             . '<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:color w:val="222222"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
+            . '<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' . $larg . '"/></w:tabs><w:spacing w:before="110" w:after="40" w:line="280" w:lineRule="auto"/></w:pPr><w:rPr><w:b/><w:color w:val="111111"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
+            . '<w:style w:type="paragraph" w:styleId="TOC2"><w:name w:val="toc 2"/><w:basedOn w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="dot" w:pos="' . $larg . '"/></w:tabs><w:spacing w:before="30" w:after="40" w:line="280" w:lineRule="auto"/><w:ind w:left="450"/></w:pPr><w:rPr><w:color w:val="111111"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>'
             . '</w:styles>';
     }
 
@@ -1114,7 +1424,7 @@ class DocumentoPlanejamentoDocxExporter
     private function buildDocumentRelsXml(): string
     {
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
             . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header_abnt.xml"/>'
             . '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
