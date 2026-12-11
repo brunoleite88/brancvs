@@ -1,551 +1,386 @@
 <app-breadcrumb></app-breadcrumb>
 
-<div class="container-fluid px-4 py-3">
-  <!-- Cabeçalho Institucional -->
-  <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+<div class="sigma-list-page">
+  <!-- Cabeçalho sóbrio -->
+  <div class="sigma-list-header">
     <div>
-      <h2 class="mb-1 fw-bold text-dark">
-        <i class="bi bi-kanban text-primary me-2"></i>Projetos Estruturantes da PGE-MA
-      </h2>
-      <p class="text-muted small mb-0">
-        Monitoramento executivo dos 10 Grupos de Trabalho (GTs), iniciativas estratégicas e financiamento BID / PROFISCO III
+      <h2 class="sigma-list-title">Projetos Estruturantes da PGE-MA</h2>
+      <p class="sigma-list-subtitle">
+        Portfólio integrado dos Grupos de Trabalho (GTs) e iniciativas estratégicas cadastrados no módulo de Projetos
       </p>
     </div>
-    <div class="d-flex gap-2">
-      <button class="btn btn-sm btn-outline-secondary" (click)="imprimir()" [disabled]="carregando()">
-        <i class="bi bi-printer me-1"></i> Imprimir Relatório
+    <div class="sigma-toolbar-right">
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="imprimir()" [disabled]="carregando()">
+        <i class="bi bi-printer me-1"></i> Imprimir
       </button>
-      <button class="btn btn-sm btn-outline-primary" (click)="carregarDados()" [disabled]="carregando()">
+      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="carregarDados()" [disabled]="carregando()">
         <i class="bi bi-arrow-clockwise me-1" [class.spin]="carregando()"></i> Atualizar
       </button>
     </div>
   </div>
 
-  <!-- Cards de Totais / Indicadores de Cabeçalho -->
-  <div class="row g-3 mb-4">
-    <div class="col-6 col-md-3">
-      <div class="card h-100 summary-card border-primary shadow-sm">
-        <div class="card-body py-3">
-          <div class="text-muted small fw-semibold text-uppercase">Total de Projetos</div>
-          <div class="fs-2 fw-bold text-primary mt-1">
-            {{ dados()?.totais?.total ?? 10 }}
-          </div>
-          <div class="small text-muted">10 Grupos de Trabalho (GTs)</div>
-        </div>
+  <!-- KPIs reais -->
+  <div class="proj-kpi-strip mb-3">
+    <div class="proj-kpi-card">
+      <div class="proj-kpi-label">Total de Projetos</div>
+      <div class="proj-kpi-value">{{ dados()?.totais?.total ?? 0 }}</div>
+      <div class="proj-kpi-meta">
+        {{ dados()?.totais?.concluidos ?? 0 }} concluído(s) · {{ dados()?.totais?.planejados ?? 0 }} planejado(s)
       </div>
     </div>
 
-    <div class="col-6 col-md-3">
-      <div class="card h-100 summary-card border-success shadow-sm">
-        <div class="card-body py-3">
-          <div class="text-muted small fw-semibold text-uppercase">Execução Prioritária</div>
-          <div class="fs-2 fw-bold text-success mt-1">
-            {{ dados()?.totais?.em_execucao ?? 3 }}
-          </div>
-          <div class="small text-muted">GT-01 (BID), GT-04 (IA), GT-08</div>
-        </div>
+    <div class="proj-kpi-card">
+      <div class="proj-kpi-label">Em Execução</div>
+      <div class="proj-kpi-value">{{ dados()?.totais?.em_execucao ?? 0 }}</div>
+      <div class="proj-kpi-meta">Projetos com status iniciado no módulo</div>
+    </div>
+
+    <div class="proj-kpi-card">
+      <div class="proj-kpi-label">Marcos Mapeados</div>
+      <div class="proj-kpi-value">{{ dados()?.totais?.total_marcos ?? 0 }}</div>
+      <div class="proj-kpi-meta">
+        {{ dados()?.totais?.marcos_concluidos ?? 0 }} concluído(s) · {{ marcosEmAberto() }} em aberto
       </div>
     </div>
 
-    <div class="col-6 col-md-3">
-      <div class="card h-100 summary-card border-warning shadow-sm">
-        <div class="card-body py-3">
-          <div class="text-muted small fw-semibold text-uppercase">Marcos Mapeados</div>
-          <div class="fs-2 fw-bold text-warning-emphasis mt-1">
-            {{ dados()?.totais?.total_marcos ?? 35 }}
-          </div>
-          <div class="small text-muted">
-            <span class="text-success fw-semibold">{{ dados()?.totais?.marcos_concluidos ?? 3 }} concluídos</span> | 32 em ciclo
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="col-6 col-md-3">
-      <div class="card h-100 summary-card border-info shadow-sm">
-        <div class="card-body py-3">
-          <div class="text-muted small fw-semibold text-uppercase">Progresso Médio</div>
-          <div class="fs-2 fw-bold text-info-emphasis mt-1">
-            {{ dados()?.totais?.media_progresso ?? 30.3 }}%
-          </div>
-          <div class="small text-muted">Avanço geral das entregas</div>
-        </div>
-      </div>
+    <div class="proj-kpi-card">
+      <div class="proj-kpi-label">Progresso Médio</div>
+      <div class="proj-kpi-value">{{ dados()?.totais?.media_progresso ?? 0 }}%</div>
+      <div class="proj-kpi-meta">Média registrada na tabela de projetos</div>
     </div>
   </div>
 
-  <!-- Barra de Modos de Visualização & Filtros -->
-  <div class="card mb-4 border-0 shadow-sm">
-    <div class="card-body py-3">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-3">
-        <!-- Seletor de Modo -->
-        <div class="btn-group btn-group-sm" role="group">
-          <button
-            type="button"
-            class="btn"
-            [class.btn-primary]="modoVisualizacao() === 'CARDS'"
-            [class.btn-outline-primary]="modoVisualizacao() !== 'CARDS'"
-            (click)="modoVisualizacao.set('CARDS')"
-          >
-            <i class="bi bi-grid-fill me-1"></i>Visão Portfólio
-          </button>
-          <button
-            type="button"
-            class="btn"
-            [class.btn-primary]="modoVisualizacao() === 'CRONOGRAMA'"
-            [class.btn-outline-primary]="modoVisualizacao() !== 'CRONOGRAMA'"
-            (click)="modoVisualizacao.set('CRONOGRAMA')"
-          >
-            <i class="bi bi-calendar-range-fill me-1"></i>Cronograma & Marcos (Gantt)
-          </button>
-          <button
-            type="button"
-            class="btn"
-            [class.btn-primary]="modoVisualizacao() === 'MATRIZ'"
-            [class.btn-outline-primary]="modoVisualizacao() !== 'MATRIZ'"
-            (click)="modoVisualizacao.set('MATRIZ')"
-          >
-            <i class="bi bi-table me-1"></i>Matriz de KRs & Setores
-          </button>
-        </div>
-
-        <!-- Filtros de Status -->
-        <div class="d-flex gap-1 flex-wrap">
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-primary]="filtroStatus() === 'TODOS'"
-            [class.btn-outline-secondary]="filtroStatus() !== 'TODOS'"
-            (click)="filtroStatus.set('TODOS')"
-          >
-            Todos ({{ dados()?.projetos?.length ?? 0 }})
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-success]="filtroStatus() === 'EXECUCAO'"
-            [class.btn-outline-secondary]="filtroStatus() !== 'EXECUCAO'"
-            (click)="filtroStatus.set('EXECUCAO')"
-          >
-            Em Execução ({{ dados()?.totais?.em_execucao ?? 0 }})
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-warning]="filtroStatus() === 'IMPLANTACAO'"
-            [class.btn-outline-secondary]="filtroStatus() !== 'IMPLANTACAO'"
-            (click)="filtroStatus.set('IMPLANTACAO')"
-          >
-            Implantação ({{ dados()?.totais?.em_implantacao ?? 0 }})
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm"
-            [class.btn-secondary]="filtroStatus() === 'ELABORACAO'"
-            [class.btn-outline-secondary]="filtroStatus() !== 'ELABORACAO'"
-            (click)="filtroStatus.set('ELABORACAO')"
-          >
-            Elaboração ({{ dados()?.totais?.em_elaboracao ?? 0 }})
-          </button>
-        </div>
+  <!-- Barra de Modos & Filtros -->
+  <div class="sigma-filter-box mb-3">
+    <div class="proj-controls-row">
+      <div class="proj-tab-group" role="tablist">
+        <button
+          type="button"
+          class="proj-tab-btn"
+          [class.is-active]="modoVisualizacao() === 'CARDS'"
+          (click)="modoVisualizacao.set('CARDS')"
+        >
+          <i class="bi bi-grid me-1"></i>Portfólio
+        </button>
+        <button
+          type="button"
+          class="proj-tab-btn"
+          [class.is-active]="modoVisualizacao() === 'CRONOGRAMA'"
+          (click)="modoVisualizacao.set('CRONOGRAMA')"
+        >
+          <i class="bi bi-calendar-range me-1"></i>Cronograma & Marcos
+        </button>
+        <button
+          type="button"
+          class="proj-tab-btn"
+          [class.is-active]="modoVisualizacao() === 'MATRIZ'"
+          (click)="modoVisualizacao.set('MATRIZ')"
+        >
+          <i class="bi bi-table me-1"></i>Matriz de KRs & Setores
+        </button>
       </div>
 
-      <!-- Campo de Busca Textual -->
-      <div class="input-group input-group-sm">
-        <span class="input-group-text bg-white border-end-0">
-          <i class="bi bi-search text-muted"></i>
-        </span>
-        <input
-          type="text"
-          class="form-control border-start-0"
-          placeholder="Buscar por código, título, líder, KR ou fonte de financiamento..."
-          [ngModel]="filtroTexto()"
-          (ngModelChange)="filtroTexto.set($event)"
-        />
+      <div class="proj-status-filters">
+        <button
+          type="button"
+          class="proj-filter-btn"
+          [class.is-active]="filtroStatus() === 'TODOS'"
+          (click)="filtroStatus.set('TODOS')"
+        >
+          Todos ({{ dados()?.totais?.total ?? 0 }})
+        </button>
+        <button
+          type="button"
+          class="proj-filter-btn"
+          [class.is-active]="filtroStatus() === 'EXECUCAO'"
+          (click)="filtroStatus.set('EXECUCAO')"
+        >
+          Em Execução ({{ dados()?.totais?.em_execucao ?? 0 }})
+        </button>
+        <button
+          type="button"
+          class="proj-filter-btn"
+          [class.is-active]="filtroStatus() === 'CONCLUIDO'"
+          (click)="filtroStatus.set('CONCLUIDO')"
+        >
+          Concluídos ({{ dados()?.totais?.concluidos ?? 0 }})
+        </button>
+        <button
+          type="button"
+          class="proj-filter-btn"
+          [class.is-active]="filtroStatus() === 'PLANEJADO'"
+          (click)="filtroStatus.set('PLANEJADO')"
+        >
+          Planejados ({{ dados()?.totais?.planejados ?? 0 }})
+        </button>
       </div>
+    </div>
+
+    <div class="input-group input-group-sm mt-2">
+      <span class="input-group-text bg-white border-end-0">
+        <i class="bi bi-search text-muted"></i>
+      </span>
+      <input
+        type="text"
+        class="form-control border-start-0"
+        placeholder="Buscar por código, título, líder, unidade participante, KR ou SEI..."
+        [ngModel]="filtroTexto()"
+        (ngModelChange)="filtroTexto.set($event)"
+      />
     </div>
   </div>
 
-  <!-- Loading State -->
+  <!-- Loading -->
   @if (carregando()) {
-    <div class="text-center py-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Carregando projetos...</span>
-      </div>
-      <div class="text-muted mt-2 small">Carregando portfólio de projetos estruturantes...</div>
+    <div class="text-center py-5 text-muted small">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Carregando portfólio de projetos estruturantes...
     </div>
   }
 
-  <!-- ═══ MODO 1: CARDS DE PORTFÓLIO ═══ -->
+  <!-- MODO 1: PORTFÓLIO -->
   @if (!carregando() && modoVisualizacao() === 'CARDS') {
     <div class="row g-3">
       @for (proj of projetosFiltrados(); track proj.codigo) {
         <div class="col-12 col-lg-6">
-          <div class="card h-100 project-card shadow-sm border-0">
-            <div class="card-body d-flex flex-column">
-              <!-- Top Badges -->
-              <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-1">
-                <div class="d-flex align-items-center gap-1">
-                  <span class="badge bg-primary text-white fw-bold">{{ proj.codigo }}</span>
-                  <span class="badge bg-light text-dark border">{{ proj.tipo }}</span>
-                  @if (proj.fonte_financiamento) {
-                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle small">
-                      <i class="bi bi-cash-coin me-1"></i>{{ proj.fonte_financiamento }}
-                    </span>
-                  }
-                  @if (proj.numero_processo_sei) {
-                    <span class="badge bg-primary-subtle text-primary border small" title="Processo Administrativo SEI-MA">
-                      <i class="bi bi-folder2-open me-1"></i>{{ proj.numero_processo_sei }}
-                    </span>
-                  }
-                </div>
-                <span class="badge" [ngClass]="getStatusClass(proj.status)">
-                  {{ proj.status }}
-                </span>
-              </div>
-
-              <!-- Título do Projeto -->
-              <h5 class="card-title fw-bold text-dark mb-2">
-                {{ proj.titulo }}
-              </h5>
-
-              <!-- Objetivo -->
-              <p class="text-muted small flex-grow-1 mb-3">
-                {{ proj.objetivo }}
-              </p>
-
-              <!-- Barra de Progresso do Projeto -->
-              <div class="mb-3">
-                <div class="d-flex justify-content-between small mb-1">
-                  <span class="fw-semibold text-dark">Progresso Geral</span>
-                  <span class="fw-bold text-primary">{{ proj.progresso }}%</span>
-                </div>
-                <div class="progress" style="height: 8px;">
-                  <div
-                    class="progress-bar bg-primary"
-                    role="progressbar"
-                    [style.width.%]="proj.progresso"
-                    [attr.aria-valuenow]="proj.progresso"
-                    aria-valuemin="0"
-                    aria-valuemax="100"
-                  ></div>
-                </div>
-              </div>
-
-              <!-- Metadados (Líder, Participantes, Prazo, Risco) -->
-              <div class="metadata-box p-2 rounded mb-3 bg-light small">
-                <div class="d-flex align-items-center mb-1 text-truncate">
-                  <i class="bi bi-person-badge text-primary me-2"></i>
-                  <strong>Líder:</strong>&nbsp;<span class="text-truncate">{{ proj.lider }}</span>
-                </div>
-                <div class="d-flex align-items-center mb-1 text-truncate">
-                  <i class="bi bi-people text-secondary me-2"></i>
-                  <strong>Participantes:</strong>&nbsp;<span class="text-truncate">{{ proj.unidades_participantes }}</span>
-                </div>
-                <div class="d-flex align-items-center mb-1 text-truncate">
-                  <i class="bi bi-calendar3 text-danger me-2"></i>
-                  <strong>Prazo:</strong>&nbsp;<span class="text-truncate">{{ proj.prazo }}</span>
-                </div>
-                @if (proj.risco_principal) {
-                  <div class="d-flex align-items-center text-truncate text-warning-emphasis">
-                    <i class="bi bi-shield-exclamation text-warning me-2"></i>
-                    <strong>Ponto de Atenção:</strong>&nbsp;<span class="text-truncate">{{ proj.risco_principal }}</span>
-                  </div>
+          <div class="proj-card h-100 d-flex flex-column">
+            <div class="proj-card-head">
+              <div class="proj-card-tags">
+                <span class="proj-code-chip">{{ proj.codigo }}</span>
+                @if (proj.tipo) {
+                  <span class="proj-meta-chip">{{ proj.tipo }}</span>
                 }
-              </div>
-
-              <!-- Rodapé do Card: KRs e Ação -->
-              <div class="d-flex justify-content-between align-items-center pt-2 border-top mt-auto flex-wrap gap-2">
-                <div class="small text-muted">
-                  <span class="fw-semibold">KRs:</span>
-                  <span class="badge bg-secondary-subtle text-secondary ms-1">{{ proj.krs_vinculados }}</span>
-                  @if (proj.marcos && proj.marcos.length > 0) {
-                    <span class="badge bg-light text-dark border ms-1">
-                      <i class="bi bi-flag-fill me-1 text-primary"></i>{{ proj.marcos.length }} marcos
-                    </span>
-                  }
-                </div>
-
-                <div class="d-flex gap-1">
-                  <button class="btn btn-sm btn-primary" (click)="abrirDetalhes(proj)">
-                    <i class="bi bi-list-check me-1"></i> Marcos & Detalhes
-                  </button>
-                  <button class="btn btn-sm btn-outline-secondary" (click)="acessarProjeto(proj)" title="Acessar projeto completo">
-                    <i class="bi bi-arrow-up-right-square"></i>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      }
-
-      @if (projetosFiltrados().length === 0) {
-        <div class="col-12">
-          <div class="text-center py-5 text-muted">
-            <i class="bi bi-folder-x fs-1 d-block mb-2"></i>
-            Nenhum projeto estruturante localizado para os filtros informados.
-          </div>
-        </div>
-      }
-    </div>
-  }
-
-  <!-- ═══ MODO 2: CRONOGRAMA & MARCOS CRÍTICOS (GANTT) ═══ -->
-  @if (!carregando() && modoVisualizacao() === 'CRONOGRAMA') {
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body p-3">
-        <h5 class="fw-bold text-dark mb-3">
-          <i class="bi bi-calendar-range text-primary me-2"></i>Linha do Tempo dos 10 Projetos Estruturantes (2026–2030)
-        </h5>
-
-        <div class="timeline-container">
-          <!-- Cabeçalho de Anos -->
-          <div class="row g-0 timeline-header mb-3 pb-2 border-bottom text-muted small fw-bold text-center">
-            <div class="col-3 text-start ps-2">PROJETO / GT</div>
-            <div class="col-1">STATUS</div>
-            <div class="col-1">PROG.</div>
-            <div class="col-7">
-              <div class="row g-0 text-center">
-                <div class="col-2 border-start">2026</div>
-                <div class="col-2 border-start">2027</div>
-                <div class="col-2 border-start">2028</div>
-                <div class="col-3 border-start">2029</div>
-                <div class="col-3 border-start">2030</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Linhas de Cada Projeto -->
-          @for (proj of projetosFiltrados(); track proj.codigo) {
-            <div class="row g-0 align-items-center py-2 border-bottom hover-row">
-              <div class="col-3 pe-2">
-                <div class="d-flex align-items-center gap-1">
-                  <span class="badge bg-primary text-white fw-bold">{{ proj.codigo }}</span>
-                  <span class="small fw-semibold text-dark text-truncate" [title]="proj.titulo">
-                    {{ proj.titulo }}
+                @if (proj.numero_processo_sei) {
+                  <span class="proj-meta-chip" title="Processo SEI-MA">
+                    <i class="bi bi-folder2-open me-1"></i>{{ proj.numero_processo_sei }}
                   </span>
-                </div>
-                <div class="text-muted" style="font-size: 0.75rem;">
-                  {{ proj.lider }} | {{ proj.fonte_financiamento }}
-                </div>
-              </div>
-
-              <div class="col-1">
-                <span class="badge" [ngClass]="getStatusClass(proj.status)" style="font-size: 0.7rem;">
-                  {{ proj.status }}
-                </span>
-              </div>
-
-              <div class="col-1 text-center small fw-bold text-primary">
-                {{ proj.progresso }}%
-              </div>
-
-              <div class="col-7 position-relative">
-                <!-- Barra Gantt Representativa do Ciclo -->
-                <div class="progress gantt-bar-bg" style="height: 22px;">
-                  <div
-                    class="progress-bar bg-primary-subtle text-primary fw-semibold small d-flex align-items-center justify-content-between px-2"
-                    role="progressbar"
-                    style="width: 100%; border: 1px solid #CBD5E1;"
-                  >
-                    <span style="font-size: 0.75rem;">{{ proj.prazo }}</span>
-                    <span class="badge bg-primary text-white" style="font-size: 0.7rem;">
-                      {{ proj.marcos?.length ?? 0 }} marcos
-                    </span>
-                  </div>
-                </div>
-
-                <!-- Mini Marcos Críticos -->
-                @if (proj.marcos && proj.marcos.length > 0) {
-                  <div class="d-flex gap-1 mt-1 flex-wrap">
-                    @for (m of proj.marcos; track m.id) {
-                      <span
-                        class="badge"
-                        [ngClass]="getMarcoStatusClass(m.status)"
-                        style="font-size: 0.68rem;"
-                        [title]="m.nome + ' (' + (m.data_fim || 'Sem prazo') + ') - ' + m.progresso + '%'"
-                      >
-                        <i class="bi bi-flag-fill me-1"></i>{{ m.nome }}
-                      </span>
-                    }
-                  </div>
+                }
+                @if (proj.fonte_financiamento) {
+                  <span class="proj-meta-chip">{{ proj.fonte_financiamento }}</span>
                 }
               </div>
+              <span [ngClass]="getStatusChipClass(proj)">{{ proj.status }}</span>
             </div>
-          }
-        </div>
-      </div>
-    </div>
-  }
 
-  <!-- ═══ MODO 3: MATRIZ DE KRS & SETORES ═══ -->
-  @if (!carregando() && modoVisualizacao() === 'MATRIZ') {
-    <div class="card border-0 shadow-sm mb-4">
-      <div class="card-body p-3">
-        <h5 class="fw-bold text-dark mb-3">
-          <i class="bi bi-diagram-2 text-primary me-2"></i>Matriz de Vinculação com o Planejamento Estratégico (KRs & Setores)
-        </h5>
+            <div class="proj-card-title">{{ proj.titulo }}</div>
+            <p class="proj-card-desc flex-grow-1">{{ proj.objetivo }}</p>
 
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr class="small text-uppercase text-muted">
-                <th style="width: 90px;">Código</th>
-                <th>Projeto Estruturante (GT)</th>
-                <th>KRs do PEI</th>
-                <th>Líder</th>
-                <th>Unidades Participantes</th>
-                <th>Fonte de Recursos</th>
-                <th class="text-center" style="width: 120px;">Ações</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (proj of projetosFiltrados(); track proj.codigo) {
-                <tr>
-                  <td>
-                    <span class="badge bg-primary text-white fw-bold">{{ proj.codigo }}</span>
-                  </td>
-                  <td>
-                    <div class="fw-semibold text-dark">{{ proj.titulo }}</div>
-                    <div class="small text-muted">{{ proj.tipo }}</div>
-                  </td>
-                  <td>
-                    <span class="badge bg-secondary-subtle text-secondary fw-semibold">
-                      {{ proj.krs_vinculados }}
-                    </span>
-                  </td>
-                  <td>
-                    <span class="fw-semibold text-dark small">{{ proj.lider }}</span>
-                  </td>
-                  <td>
-                    <span class="small text-secondary">{{ proj.unidades_participantes }}</span>
-                  </td>
-                  <td>
-                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle small">
-                      {{ proj.fonte_financiamento }}
-                    </span>
-                  </td>
-                  <td class="text-center">
-                    <button class="btn btn-sm btn-outline-primary" (click)="abrirDetalhes(proj)">
-                      <i class="bi bi-list-check me-1"></i>Marcos
-                    </button>
-                  </td>
-                </tr>
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="text-muted">Progresso registrado</span>
+                <span class="fw-semibold" style="color: #0f172a;">{{ proj.progresso }}%</span>
+              </div>
+              <div class="proj-progress-track">
+                <div class="proj-progress-fill" [style.width.%]="proj.progresso"></div>
+              </div>
+            </div>
+
+            <div class="proj-meta-box mb-3">
+              <div class="text-truncate"><strong>Líder:</strong> {{ proj.lider || '—' }}</div>
+              <div class="text-truncate"><strong>Participantes:</strong> {{ proj.unidades_participantes || '—' }}</div>
+              <div class="text-truncate"><strong>Prazo:</strong> {{ proj.prazo || '—' }}</div>
+              @if (proj.risco_principal) {
+                <div class="text-truncate"><strong>Ponto de atenção:</strong> {{ proj.risco_principal }}</div>
               }
-            </tbody>
-          </table>
+            </div>
+
+            <div class="proj-card-foot mt-auto">
+              <div class="small text-muted">
+                <span>KRs: <strong style="color: #334155;">{{ proj.krs_vinculados || '—' }}</strong></span>
+                <span class="ms-2">· {{ proj.marcos?.length ?? 0 }} marco(s)</span>
+              </div>
+              <div class="proj-card-actions">
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirDetalhes(proj)">
+                  <i class="bi bi-list-check me-1"></i>Detalhes
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" (click)="acessarProjeto(proj)" title="Abrir no módulo Projetos">
+                  <i class="bi bi-arrow-up-right-square"></i>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
+      } @empty {
+        <div class="col-12">
+          <div class="proj-empty">Nenhum projeto encontrado para os filtros informados.</div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- MODO 2: CRONOGRAMA & MARCOS -->
+  @if (!carregando() && modoVisualizacao() === 'CRONOGRAMA') {
+    <div class="proj-section-card mb-3">
+      <div class="proj-section-title">Linha do Tempo dos Projetos Estruturantes</div>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 proj-table">
+          <thead>
+            <tr>
+              <th style="width: 34%;">Projeto / GT</th>
+              <th style="width: 12%;">Status</th>
+              <th class="text-center" style="width: 9%;">Progresso</th>
+              <th style="width: 20%;">Prazo</th>
+              <th style="width: 25%;">Marcos Cadastrados</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (proj of projetosFiltrados(); track proj.codigo) {
+              <tr>
+                <td>
+                  <div class="d-flex align-items-center gap-2">
+                    <span class="proj-code-chip">{{ proj.codigo }}</span>
+                    <span class="fw-semibold text-dark small">{{ proj.titulo }}</span>
+                  </div>
+                  <div class="small text-muted mt-1">{{ proj.lider }}</div>
+                </td>
+                <td><span [ngClass]="getStatusChipClass(proj)">{{ proj.status }}</span></td>
+                <td class="text-center fw-semibold small">{{ proj.progresso }}%</td>
+                <td class="small text-muted">{{ proj.prazo || '—' }}</td>
+                <td>
+                  @if (proj.marcos && proj.marcos.length > 0) {
+                    <div class="d-flex flex-wrap gap-1">
+                      @for (m of proj.marcos; track m.id) {
+                        <span [ngClass]="getMarcoStatusClass(m.status)" [title]="(m.data_fim || 'Sem prazo') + ' · ' + m.progresso + '%'">
+                          {{ m.nome }}
+                        </span>
+                      }
+                    </div>
+                  } @else {
+                    <span class="small text-muted">Sem marcos cadastrados</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="text-center py-4 text-muted small">Nenhum projeto encontrado.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     </div>
   }
 
-  <div class="text-muted small mt-4 text-end">
-    {{ origemDados }}
-  </div>
+  <!-- MODO 3: MATRIZ DE KRs & SETORES -->
+  @if (!carregando() && modoVisualizacao() === 'MATRIZ') {
+    <div class="proj-section-card mb-3">
+      <div class="proj-section-title">Matriz de Vinculação com o Planejamento Estratégico (KRs & Setores)</div>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 proj-table">
+          <thead>
+            <tr>
+              <th style="width: 85px;">Código</th>
+              <th>Projeto Estruturante (GT)</th>
+              <th>KRs do PEI</th>
+              <th>Líder</th>
+              <th>Unidades Participantes</th>
+              <th>Status</th>
+              <th class="text-center" style="width: 100px;">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (proj of projetosFiltrados(); track proj.codigo) {
+              <tr>
+                <td><span class="proj-code-chip">{{ proj.codigo }}</span></td>
+                <td>
+                  <div class="fw-semibold text-dark small">{{ proj.titulo }}</div>
+                  <div class="small text-muted">{{ proj.tipo }}</div>
+                </td>
+                <td class="small">{{ proj.krs_vinculados || '—' }}</td>
+                <td class="small fw-semibold">{{ proj.lider || '—' }}</td>
+                <td class="small text-muted">{{ proj.unidades_participantes || '—' }}</td>
+                <td><span [ngClass]="getStatusChipClass(proj)">{{ proj.status }}</span></td>
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirDetalhes(proj)">
+                    Detalhes
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="text-center py-4 text-muted small">Nenhum projeto encontrado.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+
+  <div class="text-muted small mt-3 text-end">{{ origemDados }}</div>
 </div>
 
-<!-- ═══ MODAL DE MARCOS CRÍTICOS & DETALHES DO PROJETO ═══ -->
-@if (projetoSelecionado()) {
-  <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+<!-- MODAL DE DETALHES & MARCOS -->
+@if (projetoSelecionado(); as sel) {
+  <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(15, 23, 42, 0.45);">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
-      <div class="modal-content border-0 shadow">
-        <div class="modal-header bg-light">
+      <div class="modal-content sigma-modal-card">
+        <div class="modal-header border-bottom">
           <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-primary text-white fs-6">{{ projetoSelecionado()?.codigo }}</span>
-            <h5 class="modal-title fw-bold text-dark mb-0">{{ projetoSelecionado()?.titulo }}</h5>
+            <span class="proj-code-chip">{{ sel.codigo }}</span>
+            <div class="fw-bold text-dark" style="font-size: 1rem;">{{ sel.titulo }}</div>
           </div>
-          <button type="button" class="btn-close" (click)="fecharDetalhes()" aria-label="Close"></button>
+          <button type="button" class="btn-close" (click)="fecharDetalhes()" aria-label="Fechar"></button>
         </div>
 
         <div class="modal-body p-4">
-          <!-- Resumo Executivo -->
-          <div class="mb-4">
-            <h6 class="fw-bold text-primary mb-2">Objetivo Estratégico</h6>
-            <p class="text-muted small mb-3">
-              {{ projetoSelecionado()?.objetivo }}
-            </p>
+          <div class="mb-3">
+            <div class="fw-semibold small text-muted text-uppercase mb-1">Objetivo Estratégico</div>
+            <p class="small text-dark mb-3">{{ sel.objetivo || '—' }}</p>
 
             <div class="row g-2 small">
-              <div class="col-md-6">
-                <strong>Líder Institucional:</strong> {{ projetoSelecionado()?.lider }}
-              </div>
-              <div class="col-md-6">
-                <strong>Fonte de Recursos:</strong> {{ projetoSelecionado()?.fonte_financiamento }}
-              </div>
-              <div class="col-md-6">
-                <strong>KRs Vinculados:</strong> {{ projetoSelecionado()?.krs_vinculados }}
-              </div>
-              <div class="col-md-6">
-                <strong>Prazo Global:</strong> {{ projetoSelecionado()?.prazo }}
-              </div>
-              <div class="col-12 mt-2">
-                <strong>Processo Administrativo SEI-MA:</strong>
-                <span class="badge bg-primary-subtle text-primary border ms-1">
-                  <i class="bi bi-folder2-open me-1"></i>{{ projetoSelecionado()?.numero_processo_sei || 'PGE-PRO-2026/00010' }}
-                </span>
-              </div>
-              <div class="col-12 mt-2">
-                <strong>Unidades Participantes:</strong> {{ projetoSelecionado()?.unidades_participantes }}
-              </div>
+              <div class="col-md-6"><strong>Líder:</strong> {{ sel.lider || '—' }}</div>
+              <div class="col-md-6"><strong>Status:</strong> {{ sel.status }}</div>
+              <div class="col-md-6"><strong>KRs Vinculados:</strong> {{ sel.krs_vinculados || '—' }}</div>
+              <div class="col-md-6"><strong>Prazo:</strong> {{ sel.prazo || '—' }}</div>
+              <div class="col-md-6"><strong>Fonte de Recursos:</strong> {{ sel.fonte_financiamento || 'Não informada' }}</div>
+              <div class="col-md-6"><strong>Processo SEI-MA:</strong> {{ sel.numero_processo_sei || 'Não vinculado' }}</div>
+              <div class="col-12 mt-1"><strong>Unidades Participantes:</strong> {{ sel.unidades_participantes || '—' }}</div>
             </div>
           </div>
 
-          <!-- Matriz de Risco / Ponto de Atenção -->
-          @if (projetoSelecionado()?.risco_principal) {
-            <div class="alert alert-warning d-flex align-items-center gap-2 small py-2 mb-4">
-              <i class="bi bi-shield-exclamation fs-5 text-warning"></i>
-              <div>
-                <strong>Ponto de Atenção / Dependência Crítica:</strong>
-                {{ projetoSelecionado()?.risco_principal }}
-              </div>
+          @if (sel.risco_principal) {
+            <div class="proj-meta-box mb-3">
+              <strong>Ponto de atenção:</strong> {{ sel.risco_principal }}
             </div>
           }
 
-          <!-- Lista de Marcos Críticos (Timeline / Checklist) -->
-          <h6 class="fw-bold text-dark mb-3">
-            <i class="bi bi-flag-fill text-primary me-2"></i>Marcos Críticos e Entregáveis
-          </h6>
-
-          @if (projetoSelecionado()?.marcos && (projetoSelecionado()?.marcos)!.length > 0) {
-            <div class="list-group list-group-flush border-top border-bottom mb-3">
-              @for (marco of projetoSelecionado()?.marcos; track marco.id) {
+          <div class="fw-semibold small text-muted text-uppercase mb-2">Marcos e Entregáveis Cadastrados</div>
+          @if (sel.marcos && sel.marcos.length > 0) {
+            <div class="list-group list-group-flush border-top border-bottom">
+              @for (marco of sel.marcos; track marco.id) {
                 <div class="list-group-item px-0 py-3">
-                  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
-                    <div>
-                      <span class="badge me-2" [ngClass]="getMarcoStatusClass(marco.status)">
-                        {{ marco.status }}
-                      </span>
-                      <strong class="text-dark">{{ marco.nome }}</strong>
+                  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-1">
+                    <div class="d-flex align-items-center gap-2">
+                      <span [ngClass]="getMarcoStatusClass(marco.status)">{{ marco.status }}</span>
+                      <strong class="small text-dark">{{ marco.nome }}</strong>
                     </div>
                     <div class="small text-muted">
-                      <i class="bi bi-calendar3 me-1"></i>{{ marco.data_inicio }} a {{ marco.data_fim }}
+                      {{ marco.data_inicio || '—' }} a {{ marco.data_fim || '—' }}
                     </div>
                   </div>
-
-                  <p class="text-muted small mb-2">{{ marco.descricao }}</p>
-
+                  @if (marco.descricao) {
+                    <p class="text-muted small mb-2">{{ marco.descricao }}</p>
+                  }
                   <div class="d-flex align-items-center gap-2">
-                    <div class="progress flex-grow-1" style="height: 6px;">
-                      <div
-                        class="progress-bar bg-success"
-                        role="progressbar"
-                        [style.width.%]="marco.progresso"
-                      ></div>
+                    <div class="proj-progress-track flex-grow-1">
+                      <div class="proj-progress-fill" [style.width.%]="marco.progresso"></div>
                     </div>
-                    <span class="small fw-bold text-muted">{{ marco.progresso }}%</span>
+                    <span class="small fw-semibold text-muted">{{ marco.progresso }}%</span>
                   </div>
                 </div>
               }
             </div>
           } @else {
-            <p class="text-muted small">Nenhum marco crítico cadastrado para este projeto.</p>
+            <p class="text-muted small mb-0">Nenhum marco cadastrado na tabela de tarefas deste projeto.</p>
           }
         </div>
 
-        <div class="modal-footer bg-light">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fecharDetalhes()">Fechar</button>
-          <button type="button" class="btn btn-sm btn-primary" (click)="acessarProjeto(projetoSelecionado()!)">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="acessarProjeto(sel)">
             <i class="bi bi-arrow-up-right-square me-1"></i> Abrir no Módulo Projetos
           </button>
         </div>

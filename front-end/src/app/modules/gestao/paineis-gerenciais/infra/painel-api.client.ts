@@ -71,13 +71,17 @@ export interface ProjetoResumoItem {
   lider: string;
   unidades_participantes: string;
   status: string;
+  status_codigo?: 'EXECUCAO' | 'CONCLUIDO' | 'PLANEJADO';
+  status_sgpe?: string;
   prazo: string;
+  data_inicio?: string | null;
+  data_fim?: string | null;
   objetivo: string;
   krs_vinculados: string;
   progresso: number;
-  numero_processo_sei?: string;
-  fonte_financiamento?: string;
-  risco_principal?: string;
+  numero_processo_sei?: string | null;
+  fonte_financiamento?: string | null;
+  risco_principal?: string | null;
   marcos?: ProjetoMarcoItem[];
 }
 
@@ -85,6 +89,8 @@ export interface ProjetosPainelResponse {
   totais: {
     total: number;
     em_execucao: number;
+    concluidos?: number;
+    planejados?: number;
     em_implantacao: number;
     em_elaboracao: number;
     media_progresso: number;
@@ -345,7 +351,7 @@ export interface RepactuacaoItem {
   unidade_sigla: string;
   unidade_nome: string;
   ciclo: string;
-  numero_processo_sei?: string;
+  numero_processo_sei?: string | null;
   tipo: 'PRAZO' | 'META' | 'ESCOPO' | 'OUTRO';
   motivo: string;
   descricao_ajuste: string;
@@ -387,7 +393,7 @@ export interface RepactuacaoTotais {
   homologadas: number;
   rejeitadas: number;
   unidades_impactadas: number;
-  taxa_homologacao: number;
+  taxa_homologacao: number | null;
 }
 
 export interface RepactuacoesResponse {

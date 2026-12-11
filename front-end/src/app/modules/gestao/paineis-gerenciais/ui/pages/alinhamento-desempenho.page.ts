@@ -31,18 +31,22 @@ export class AlinhamentoDesempenhoPage implements OnInit {
 
   readonly origemDados = ORIGEM_DADOS;
 
+  readonly coresAlinhamento = ['#1e293b', '#64748b', '#475569', '#cbd5e1'];
+  readonly coresExecucao = ['#15803d', '#334155', '#cbd5e1'];
+  readonly coresDelegacao = ['#1e293b', '#cbd5e1'];
+
   readonly textos = {
     alinhamento: {
       titulo: 'Alinhamento Institucional das Ações por Unidade',
-      info: 'Apresenta a distribuição percentual das ações e entregas de acordo com seu nível de alinhamento institucional, considerando ações vinculadas aos Objetivos Estratégicos Institucionais da PGE-MA (Ciclo 2026–2030), à Cadeia de Valor ou demandas rotineiras da própria unidade. A primeira linha do gráfico apresenta os dados da unidade selecionada, e as seguintes detalham suas subordinadas.',
+      info: 'Distribuição real das ações setoriais conforme vinculação aos Objetivos Estratégicos / KRs do PEI (Ciclo 2026–2030) ou à Cadeia de Valor. A primeira linha consolida a unidade selecionada e as seguintes detalham as subordinadas.',
     },
     avaliacoesPE: {
       titulo: 'Execução das Ações nos Planos de Ação Setoriais',
-      info: 'Apresenta a distribuição percentual da execução e cumprimento das ações previstas nos Planos Setoriais por unidade organizacional. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      info: 'Distribuição real das ações setoriais por estágio de progresso físico registrado (Concluída 100%, Em andamento 1%–99% ou Não iniciada 0%).',
     },
     avaliacoesPT: {
-      titulo: 'Execução das Atividades e Demandas Setoriais por Unidade',
-      info: 'Apresenta a distribuição percentual da execução das atividades programadas por unidade organizacional. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Delegação das Ações Setoriais por Unidade',
+      info: 'Distribuição real das ações setoriais com responsável individual designado em relação às ações mantidas sob gestão geral da unidade.',
     },
   };
 

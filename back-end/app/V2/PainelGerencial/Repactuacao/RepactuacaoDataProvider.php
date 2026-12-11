@@ -111,8 +111,18 @@ class RepactuacaoDataProvider
             ];
         }
 
-        // Breakdown por Ciclo
-        $ciclos = ['2026-T1', '2026-T2', '2026-T3', '2026-T4', '2026-S1', '2026-S2'];
+        // Breakdown por Ciclo (ano corrente + eventuais ciclos existentes na tabela)
+        $anoAtual = Carbon::now()->year;
+        $ciclosBase = [
+            "{$anoAtual}-T1",
+            "{$anoAtual}-T2",
+            "{$anoAtual}-T3",
+            "{$anoAtual}-T4",
+            "{$anoAtual}-S1",
+            "{$anoAtual}-S2",
+        ];
+        $ciclosExistentes = $allRecords->pluck('ciclo')->filter()->unique()->values()->all();
+        $ciclos = array_values(array_unique(array_merge($ciclosBase, $ciclosExistentes)));
         $ciclosSummary = [];
         foreach ($ciclos as $c) {
             $recCiclo = $allRecords->where('ciclo', $c);
@@ -138,14 +148,18 @@ class RepactuacaoDataProvider
                 'homologadas' => $homologadas,
                 'rejeitadas' => $rejeitadas,
                 'unidades_impactadas' => $unidadesImpactadas,
-                'taxa_homologacao' => ($homologadas + $rejeitadas) > 0 
-                    ? round(($homologadas / ($homologadas + $rejeitadas)) * 100, 1) 
-                    : 100.0,
+                'taxa_homologacao' => ($homologadas + $rejeitadas) > 0
+                    ? round(($homologadas / ($homologadas + $rejeitadas)) * 100, 1)
+                    : null,
             ],
             'por_motivo' => $motivosCount,
             'por_ciclo' => $ciclosSummary,
             'unidades' => $unidadesDisponiveis,
             'repactuacoes' => $repactuacoes->map(function ($r) {
+                $seiReal = !empty(trim((string) ($r->numero_processo_sei ?? '')))
+                    ? trim((string) $r->numero_processo_sei)
+                    : null;
+
                 return [
                     'id' => $r->id,
                     'plano_entrega_id' => $r->plano_entrega_id,
@@ -154,7 +168,7 @@ class RepactuacaoDataProvider
                     'unidade_sigla' => $r->unidade_sigla,
                     'unidade_nome' => $r->unidade_nome,
                     'ciclo' => $r->ciclo,
-                    'numero_processo_sei' => $r->numero_processo_sei ?? ('PGE-PRO-2026/' . str_pad((string) substr(crc32($r->id), 0, 5), 5, '0', STR_PAD_LEFT)),
+                    'numero_processo_sei' => $seiReal,
                     'tipo' => $r->tipo,
                     'motivo' => $r->motivo,
                     'descricao_ajuste' => $r->descricao_ajuste,
@@ -272,13 +286,19 @@ class RepactuacaoDataProvider
             }
         }
 
+        $seiInformado = isset($dados['numero_processo_sei']) && trim((string) $dados['numero_processo_sei']) !== ''
+            ? trim((string) $dados['numero_processo_sei'])
+            : null;
+        $anoAtual = Carbon::now()->year;
+        $trimestreAtual = (int) ceil(Carbon::now()->month / 3);
+
         DB::connection('tenant')->table('planos_entregas_repactuacoes')->insert([
             'id' => $id,
             'plano_entrega_id' => $dados['plano_entrega_id'],
             'plano_entrega_entrega_id' => $dados['plano_entrega_entrega_id'] ?? null,
             'unidade_id' => $dados['unidade_id'],
-            'ciclo' => $dados['ciclo'] ?? '2026-T1',
-            'numero_processo_sei' => $dados['numero_processo_sei'] ?? ('PGE-PRO-2026/' . str_pad((string) rand(100, 999), 5, '0', STR_PAD_LEFT)),
+            'ciclo' => $dados['ciclo'] ?? "{$anoAtual}-T{$trimestreAtual}",
+            'numero_processo_sei' => $seiInformado,
             'tipo' => $dados['tipo'] ?? 'PRAZO',
             'motivo' => $dados['motivo'] ?? 'OUTRO',
             'descricao_ajuste' => $dados['descricao_ajuste'],

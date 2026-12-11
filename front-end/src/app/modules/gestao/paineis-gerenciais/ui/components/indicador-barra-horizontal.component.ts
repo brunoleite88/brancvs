@@ -53,7 +53,7 @@ export class IndicadorBarraHorizontalComponent {
   @Input() informacaoAdicional = '';
   @Input() origemDados = '';
   @Input() carregando = false;
-  @Input() cores: string[] = CHART_COLORS;
+  @Input() cores: string[] = ['#1e293b', '#475569', '#94a3b8', '#cbd5e1', '#64748b'];
   @Input() saibaMaisRoute: string[] = [];
   @Input() saibaMaisQueryParams: Record<string, string> = {};
   @Input() siglaPai = '';
@@ -113,7 +113,7 @@ export class IndicadorBarraHorizontalComponent {
         y: {
           grid: { display: false },
           ticks: {
-            color: '#1351b4',
+            color: '#1e293b',
             font: { weight: 'bold' },
             callback: (_: string | number, index: number) => {
               if (!dados) return '';

@@ -37,7 +37,6 @@ export class RepactuacoesPainelPage implements OnInit {
 
   readonly abaAtiva = signal<'FILA_GABINETE' | 'QUADRO_GERAL' | 'MOTIVOS'>('FILA_GABINETE');
 
-  // Modais de Auditoria e Ação
   readonly repactuacaoSelecionada = signal<RepactuacaoItem | null>(null);
   readonly modalNovaAberta = signal(false);
   readonly modalParecerAberta = signal(false);
@@ -47,10 +46,9 @@ export class RepactuacoesPainelPage implements OnInit {
   readonly parecerAcao = signal<'HOMOLOGAR' | 'REJEITAR'>('HOMOLOGAR');
   parecerTexto = '';
 
-  // Form de Nova Repactuação
   novaUnidadeId = '';
   novaEntregaId = '';
-  novoCiclo = '2026-T1';
+  novoCiclo = this.cicloAtualPadrao();
   novoNumeroSei = '';
   novoTipo: 'PRAZO' | 'META' | 'ESCOPO' | 'OUTRO' = 'PRAZO';
   novoMotivo = 'IMPEDIMENTO_ORCAMENTARIO';
@@ -61,6 +59,20 @@ export class RepactuacoesPainelPage implements OnInit {
 
   readonly entregasUnidade = signal<any[]>([]);
   readonly carregandoEntregas = signal(false);
+
+  readonly ciclosDisponiveis = computed(() => {
+    const daApi = (this.dados()?.por_ciclo ?? []).map(c => c.ciclo);
+    if (daApi.length > 0) {
+      return daApi;
+    }
+    const ano = new Date().getFullYear();
+    return [`${ano}-T1`, `${ano}-T2`, `${ano}-T3`, `${ano}-T4`, `${ano}-S1`, `${ano}-S2`];
+  });
+
+  readonly taxaHomologacaoLabel = computed(() => {
+    const taxa = this.dados()?.totais?.taxa_homologacao;
+    return taxa === null || taxa === undefined ? '—' : `${taxa}%`;
+  });
 
   readonly pendentesGabinete = computed(() => {
     return (this.dados()?.repactuacoes ?? []).filter(r => r.status === 'PENDENTE');
@@ -86,6 +98,12 @@ export class RepactuacoesPainelPage implements OnInit {
 
   ngOnInit(): void {
     this.carregarDados();
+  }
+
+  private cicloAtualPadrao(): string {
+    const hoje = new Date();
+    const trimestre = Math.ceil((hoje.getMonth() + 1) / 3);
+    return `${hoje.getFullYear()}-T${trimestre}`;
   }
 
   carregarDados(): void {
@@ -162,7 +180,7 @@ export class RepactuacoesPainelPage implements OnInit {
   abrirModalNova(): void {
     this.novaUnidadeId = '';
     this.novaEntregaId = '';
-    this.novoCiclo = '2026-T1';
+    this.novoCiclo = this.cicloAtualPadrao();
     this.novoNumeroSei = '';
     this.novoTipo = 'PRAZO';
     this.novoMotivo = 'IMPEDIMENTO_ORCAMENTARIO';
@@ -207,7 +225,7 @@ export class RepactuacoesPainelPage implements OnInit {
       unidade_id: this.novaUnidadeId,
       plano_entrega_entrega_id: this.novaEntregaId,
       ciclo: this.novoCiclo,
-      numero_processo_sei: this.novoNumeroSei || null,
+      numero_processo_sei: this.novoNumeroSei.trim() || null,
       tipo: this.novoTipo,
       motivo: this.novoMotivo,
       descricao_ajuste: this.novaDescricaoAjuste,
