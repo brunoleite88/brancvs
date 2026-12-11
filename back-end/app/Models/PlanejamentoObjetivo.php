@@ -42,11 +42,34 @@ class PlanejamentoObjetivo extends ModelBase
     //'deleted_at', /* timestamp; */
     'objetivo_superior_id', /* char(36); */
     'tipo_objetivo_id', /* char(36); */
+    'unidade_medida',
+    'polaridade',
+    'baseline',
+    'meta_final',
+    'ano_meta_final',
+    'metas_anuais',
+    'valor_apurado',
+    'data_ultima_apuracao',
+    'periodicidade',
+    'formula_calculo',
+    'fonte_verificacao',
+  ];
+
+  protected $casts = [
+    'baseline' => 'decimal:2',
+    'meta_final' => 'decimal:2',
+    'valor_apurado' => 'decimal:2',
+    'metas_anuais' => 'array',
+    'data_ultima_apuracao' => 'date:Y-m-d',
   ];
 
   public $delete_cascade = ["objetivos"];
 
   // Has
+  public function medicoes(): HasMany
+  {
+    return $this->hasMany(PlanejamentoObjetivoMedicao::class, 'planejamento_objetivo_id');
+  }
   public function objetivos(): HasMany
   {
     return $this->hasMany(PlanejamentoObjetivo::class, 'objetivo_superior_id');

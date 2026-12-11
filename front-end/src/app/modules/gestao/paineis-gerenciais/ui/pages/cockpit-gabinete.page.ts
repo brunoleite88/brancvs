@@ -13,6 +13,7 @@ import {
 } from '../../infra/painel-api.client';
 import { CockpitConfigModalComponent } from '../components/cockpit-config-modal.component';
 import { CockpitSetorModalComponent } from '../components/cockpit-setor-modal.component';
+import { KpisEstrategicosPanelComponent } from 'src/app/modules/gestao/planejamento-kpis/ui/kpis-estrategicos-panel.component';
 
 @Component({
   selector: 'cockpit-gabinete-page',
@@ -24,6 +25,7 @@ import { CockpitSetorModalComponent } from '../components/cockpit-setor-modal.co
     BreadcrumbComponent,
     CockpitConfigModalComponent,
     CockpitSetorModalComponent,
+    KpisEstrategicosPanelComponent,
   ],
   templateUrl: './cockpit-gabinete.page.html',
   styleUrls: ['./cockpit-gabinete.page.scss'],
@@ -46,7 +48,7 @@ export class CockpitGabinetePage implements OnInit {
   readonly filtroTexto = signal('');
   readonly filtroMacroArea = signal<string>('TODAS');
   readonly filtroFarol = signal<'TODOS' | 'VERDE' | 'AMARELO' | 'VERMELHO'>('TODOS');
-  readonly abaEstrategica = signal<'eixos' | 'pilares'>('eixos');
+  readonly abaEstrategica = signal<'eixos' | 'pilares' | 'kpis'>('eixos');
 
   // Modais
   readonly setorSelecionado = signal<CockpitUnidadeDetalhe | null>(null);

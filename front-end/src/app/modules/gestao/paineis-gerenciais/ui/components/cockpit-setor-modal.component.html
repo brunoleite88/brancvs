@@ -20,15 +20,14 @@
         <!-- Resumo do Farol -->
         <div class="bg-light py-2 px-3 small mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
           <div class="d-flex align-items-center gap-2 flex-wrap">
-            <span class="badge"
-              [class.bg-success]="unidadeResumo.farol === 'VERDE'"
-              [class.bg-warning]="unidadeResumo.farol === 'AMARELO'"
-              [class.text-dark]="unidadeResumo.farol === 'AMARELO'"
-              [class.bg-danger]="unidadeResumo.farol === 'VERMELHO'">
+            <span class="fw-semibold"
+              [class.text-success]="unidadeResumo.farol === 'VERDE'"
+              [class.text-warning]="unidadeResumo.farol === 'AMARELO'"
+              [class.text-danger]="unidadeResumo.farol === 'VERMELHO'">
               {{ unidadeResumo.situacao }}
             </span>
             @if (unidadeResumo.farol_motivos.length > 0) {
-              <span class="text-muted">{{ unidadeResumo.farol_motivos.join('; ') }}</span>
+              <span class="text-muted">· {{ unidadeResumo.farol_motivos.join('; ') }}</span>
             }
           </div>
           <span class="fw-semibold text-dark">Execução Média: {{ unidadeResumo.progresso_medio }}%</span>
@@ -81,14 +80,14 @@
                     <div class="fw-semibold text-dark small">{{ ent.titulo }}</div>
                     <div class="d-flex align-items-center gap-2 flex-shrink-0 small">
                       @if (ent.atrasada) {
-                        <span class="badge bg-danger">Em atraso</span>
+                        <span class="text-danger fw-semibold">Em atraso</span>
                       } @else if (ent.vencendo) {
-                        <span class="badge bg-warning text-dark">Vence em breve</span>
+                        <span class="text-dark fw-semibold">Vence em breve</span>
                       }
                       @if (ent.repactuacao_pendente) {
-                        <span class="badge bg-warning text-dark">Repactuação pendente</span>
+                        <span class="text-muted fw-semibold">Repactuação pendente</span>
                       }
-                      <span class="fw-semibold text-primary">{{ ent.progresso_realizado }}%</span>
+                      <span class="fw-semibold text-dark">{{ ent.progresso_realizado }}%</span>
                     </div>
                   </div>
                   @if (ent.detalhamento && ent.detalhamento !== ent.titulo) {
@@ -208,8 +207,8 @@
 
       <div class="modal-footer bg-light">
         <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fechar.emit()">Fechar</button>
-        <button type="button" class="btn btn-sm btn-primary" (click)="abrirPlano.emit(unidadeResumo)">
-          Abrir Plano de Ação Setorial
+        <button type="button" class="btn btn-sm btn-outline-primary" (click)="abrirPlano.emit(unidadeResumo)">
+          Abrir Execução da Unidade
         </button>
       </div>
     </div>

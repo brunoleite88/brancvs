@@ -47,6 +47,7 @@
                 <label class="form-label small fw-bold">Visão Estratégica Padrão</label>
                 <select class="form-select form-select-sm" [ngModel]="cfg.opcoes.aba_estrategica_padrao" (ngModelChange)="atualizarOpcao('aba_estrategica_padrao', $event)">
                   <option value="eixos">9 Eixos Estratégicos (PEI Real)</option>
+                  <option value="kpis">KPIs &amp; KRs (Previsto × Realizado)</option>
                   <option value="pilares">Pilares 3 Ps e Governança</option>
                 </select>
               </div>
@@ -237,6 +238,10 @@
               <div class="col-12 mt-3">
                 <div class="p-3 bg-light d-flex flex-column gap-2 small">
                   <label class="form-check form-switch mb-0">
+                    <input type="checkbox" class="form-check-input" [ngModel]="cfg.regras_farol.exigir_checkin_mensal_farol ?? true" (ngModelChange)="atualizarRegra('exigir_checkin_mensal_farol', $event)" />
+                    <span class="form-check-label fw-semibold">Unidade com plano ativo sem check-in mensal registrado sinaliza Atenção (Amarelo)</span>
+                  </label>
+                  <label class="form-check form-switch mb-0">
                     <input type="checkbox" class="form-check-input" [ngModel]="cfg.regras_farol.repactuacao_pendente_alerta" (ngModelChange)="atualizarRegra('repactuacao_pendente_alerta', $event)" />
                     <span class="form-check-label fw-semibold">Repactuação pendente de deliberação sinaliza Farol Amarelo (Atenção)</span>
                   </label>
@@ -272,7 +277,7 @@
           </button>
           <div class="d-flex gap-2">
             <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="salvando()" (click)="fechar.emit()">Cancelar</button>
-            <button type="button" class="btn btn-sm btn-primary" [disabled]="salvando()" (click)="salvar()">
+            <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="salvando()" (click)="salvar()">
               {{ salvando() ? 'Salvando...' : 'Salvar e Aplicar' }}
             </button>
           </div>

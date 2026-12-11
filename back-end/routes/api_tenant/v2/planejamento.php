@@ -1,9 +1,17 @@
 <?php
 
 use App\V2\Planejamento\JanelaElaboracao\PlanejamentoJanelaController;
+use App\V2\Planejamento\Kpi\KpiEstrategicoController;
 use App\V2\Planejamento\Objetivo\PlanejamentoObjetivoController as PlanejamentoObjetivoV2;
 use App\V2\Planejamento\TipoObjetivo\TipoPlanejamentoObjetivoController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('planejamento/kpis', [KpiEstrategicoController::class, 'index']);
+Route::get('planejamento/kpis/{objetivoId}', [KpiEstrategicoController::class, 'show'])->whereUuid('objetivoId');
+Route::put('planejamento/kpis/{objetivoId}/ficha', [KpiEstrategicoController::class, 'atualizarFicha'])->whereUuid('objetivoId');
+Route::post('planejamento/kpis/{objetivoId}/medicoes', [KpiEstrategicoController::class, 'registrarMedicao'])->whereUuid('objetivoId');
+Route::delete('planejamento/kpis/medicoes/{medicaoId}', [KpiEstrategicoController::class, 'excluirMedicao'])->whereUuid('medicaoId');
+Route::patch('planejamento/kpis/{objetivoId}/pesos', [KpiEstrategicoController::class, 'atualizarPesos'])->whereUuid('objetivoId');
 
 Route::get('planejamento/janelas', [PlanejamentoJanelaController::class, 'index']);
 Route::get('planejamento/{planejamentoId}/janelas-ativas', [PlanejamentoJanelaController::class, 'ativasPorPlanejamento'])->whereUuid('planejamentoId');

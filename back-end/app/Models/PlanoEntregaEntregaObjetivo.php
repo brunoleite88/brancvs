@@ -19,7 +19,12 @@ class PlanoEntregaEntregaObjetivo extends ModelBase
   public $fillable = [ /* TYPE; NULL?; DEFAULT?; */ // COMMENT
     'planejamento_objetivo_id', /* char(36); NOT NULL; */
     'entrega_id', /* char(36); NOT NULL; */
+    'peso', /* decimal(6,2); NOT NULL; DEFAULT: 1.00; */
     //'deleted_at', /* timestamp; */
+  ];
+
+  protected $casts = [
+    'peso' => 'decimal:2',
   ];
 
   public $fillable_changes = [];

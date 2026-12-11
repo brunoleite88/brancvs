@@ -269,6 +269,12 @@ export class AppComponent implements IAppComponent {
         route: ['gestao', 'planejamento'],
         icon: this.entity.getIcon('Planejamento'),
       },
+      INDICADORES_KPIS: {
+        name: "Indicadores e KPIs",
+        permition: 'MOD_PLANEJAMENTO_CONSULTA',
+        route: ['gestao', 'planejamento-kpis'],
+        icon: 'bi bi-graph-up-arrow',
+      },
       GESTAO_RISCOS: {
         name: this.lex.translate("Gestão de Riscos"),
         permition: 'MOD_PLANEJAMENTO_CONSULTA',
@@ -658,6 +664,7 @@ export class AppComponent implements IAppComponent {
         id: "navbarDropdownGestaoPlanejamento",
         menu: [
           this.menuSchema.PLANEJAMENTOS_INSTITUCIONAIS,
+          this.menuSchema.INDICADORES_KPIS,
           this.menuSchema.GESTAO_RISCOS,
           this.menuSchema.CADEIAS_VALORES,
           this.menuSchema.PROGRAMAS_GESTAO,

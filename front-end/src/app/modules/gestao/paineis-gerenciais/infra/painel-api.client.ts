@@ -114,6 +114,7 @@ export interface CockpitRegrasFarol {
   dias_alerta_vencimento: number;
   limite_vermelho_atrasos: number;
   repactuacao_pendente_alerta: boolean;
+  exigir_checkin_mensal_farol?: boolean;
   incluir_planos_nao_ativos: boolean;
   contabilizar_etiquetas_sgpe_prazo: boolean;
   unidades_consolidadoras: string[];
@@ -138,7 +139,7 @@ export interface CockpitConfig {
   macro_areas: CockpitMacroAreaConfig[];
   regras_farol: CockpitRegrasFarol;
   opcoes: {
-    aba_estrategica_padrao: 'eixos' | 'pilares';
+    aba_estrategica_padrao: 'eixos' | 'kpis' | 'pilares';
     status_planos_padrao: 'VALIDOS' | 'ATIVO' | 'HOMOLOGANDO' | 'CONCLUIDO';
   };
 }
@@ -233,9 +234,12 @@ export interface CockpitUnidadeDetalhe {
   total_entregas: number;
   entregas_atrasadas: number;
   entregas_vencendo: number;
+  entregas_com_checkin_mes?: number;
+  entregas_sem_checkin_mes?: number;
   progresso_medio: number;
   farol: 'VERDE' | 'AMARELO' | 'VERMELHO';
   situacao: string;
+  farol_detalhe?: string;
   farol_motivos: string[];
   pilar_predominante: string;
   repactuacoes_pendentes: number;
