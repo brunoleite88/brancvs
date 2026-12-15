@@ -24,7 +24,6 @@ import { PaginationV2Component } from 'src/app/v2/components/pagination/paginati
 import { PlanoTrabalhoLogsModalComponent } from './components/plano-trabalho-logs-modal.component';
 import { TipoModalidadeService, ModalidadePgdOption } from 'src/app/v2/services/tipo-modalidade.service';
 import { SelectOption, TODOS_SENTINEL } from 'src/app/v2/domain/select-option';
-import { SelectTodosSentinelDirective } from 'src/app/v2/domain/select-todos-sentinel.directive';
 import { MessageService } from 'src/app/v2/services/message.service';
 
 @Component({
@@ -37,7 +36,6 @@ import { MessageService } from 'src/app/v2/services/message.service';
     WebcomponentsAngularModule,
     BreadcrumbComponent,
     PaginationV2Component,
-    SelectTodosSentinelDirective,
   ],
   templateUrl: './list.page.html'
 })
@@ -344,16 +342,17 @@ export class PlanoTrabalhoV2ListPage implements OnInit, OnDestroy {
     this.facade.load();
   }
 
-  statusClass(value: PlanoTrabalhoStatus | undefined): string {
-    const cores: Partial<Record<PlanoTrabalhoStatus, string>> = {
-      ATIVO: '#2a9c2a',
-      INCLUIDO: '#686868',
-      AGUARDANDO_ASSINATURA: '#cac704',
-      SUSPENSO: '#df8e32',
-      CANCELADO: '#c92c2c',
-      CONCLUIDO: '#28128a',
-    };
-    return value ? (cores[value] ?? 'secondary') : 'secondary';
+  statusTextClass(value: PlanoTrabalhoStatus | undefined): string {
+    switch (value) {
+      case PlanoTrabalhoStatus.ATIVO:
+        return 'text-success fw-semibold';
+      case PlanoTrabalhoStatus.CANCELADO:
+        return 'text-danger fw-semibold';
+      case PlanoTrabalhoStatus.INCLUIDO:
+        return 'text-secondary';
+      default:
+        return 'text-dark fw-semibold';
+    }
   }
 
   statusLabel(value: PlanoTrabalhoStatus | undefined, plano?: PlanoTrabalho): string {

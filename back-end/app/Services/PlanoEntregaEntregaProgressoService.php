@@ -8,6 +8,7 @@ use App\Models\PlanoEntregaEntrega;
 use App\Models\PlanoEntregaEntregaProgresso;
 use App\Repository\PlanoEntregaEntregaProgressoRepository;
 use App\Repository\PlanoEntregaEntregaRepository;
+use App\V2\PlanoEntrega\Execucao\ProgressoEntregaHelper;
 
 class PlanoEntregaEntregaProgressoService extends ServiceBase
 {
@@ -27,17 +28,33 @@ class PlanoEntregaEntregaProgressoService extends ServiceBase
   public function validateStore($data, $unidade, $action)
   {
     $this->validatePlanoEntregaAtivo($data['plano_entrega_entrega_id']);
+    if (array_key_exists('link_evidencia', $data)) {
+      ProgressoEntregaHelper::normalizarLinkEvidencia($data['link_evidencia']);
+    }
+  }
+
+  public function proxyStore(&$data, $unidade, $action)
+  {
+    if (array_key_exists('link_evidencia', $data)) {
+      $data['link_evidencia'] = ProgressoEntregaHelper::normalizarLinkEvidencia($data['link_evidencia']);
+    }
+    if (isset($data['processo_sei'])) {
+      $sei = trim((string) $data['processo_sei']);
+      $data['processo_sei'] = $sei !== '' ? $sei : null;
+    }
+
+    return $data;
   }
 
   public function extraStore($entity, $unidade, $action)
   {
-    $this->updateEntrega($entity);
+    $this->updateEntrega($entity, true);
   }
 
   public function extraUpdate($entity, $unidade)
   {
     $this->validatePlanoEntregaAtivo($entity['plano_entrega_entrega_id']);
-    $this->updateEntrega($entity);
+    $this->updateEntrega($entity, true);
   }
 
   public function extraDestroy($data){
@@ -64,17 +81,12 @@ class PlanoEntregaEntregaProgressoService extends ServiceBase
     return $this->entregaRepository->findById($id);
   }
 
-  /** Período e expectativa do histórico; não inclui meta/realizado da tela principal. */
-  protected function dadosSincronizacaoEntrega(PlanoEntregaEntregaProgresso $progresso): array
+  protected function dadosSincronizacaoEntrega(PlanoEntregaEntregaProgresso $progresso, bool $incluirRealizado = false): array
   {
-    return [
-      'progresso_esperado' => $progresso->progresso_esperado,
-      'data_inicio' => $progresso->data_inicio,
-      'data_fim' => $progresso->data_fim,
-    ];
+    return ProgressoEntregaHelper::dadosSincronizacaoEntrega($progresso, $incluirRealizado);
   }
 
-  protected function updateEntrega($data)
+  protected function updateEntrega($data, bool $incluirRealizado = false)
   {
     $entrega = $this->findEntrega($data["plano_entrega_entrega_id"]);
     if ($entrega === null) {
@@ -86,7 +98,7 @@ class PlanoEntregaEntregaProgressoService extends ServiceBase
       return;
     }
 
-    $this->entregaRepository->update($entrega->id, $this->dadosSincronizacaoEntrega($progresso));
+    $this->entregaRepository->update($entrega->id, $this->dadosSincronizacaoEntrega($progresso, $incluirRealizado));
   }
 
 }

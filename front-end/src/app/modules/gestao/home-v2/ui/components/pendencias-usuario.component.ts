@@ -72,12 +72,20 @@ export class PendenciasUsuarioComponent implements OnInit {
     this.router.navigate(['gestao', 'corregedoria', 'painel']);
   }
 
+  irParaCalendarioIndividual(): void {
+    this.router.navigate(['gestao', 'calendario', 'individual']);
+  }
+
+  irParaMinhasAcoes(): void {
+    this.router.navigate(['gestao', 'plano-entrega', 'minhas-acoes']);
+  }
+
   irParaAgendaTarefas(): void {
-    this.router.navigate(['gestao', 'atividade']);
+    this.router.navigate(['gestao', 'calendario', 'individual']);
   }
 
   irParaMeusPlanos(): void {
-    this.router.navigate(['gestao', 'plano-trabalho-v2']);
+    this.router.navigate(['gestao', 'plano-entrega', 'minhas-acoes']);
   }
 
   nomeMes(mes: number): string {
@@ -119,15 +127,8 @@ export class PendenciasUsuarioComponent implements OnInit {
   }
 
   irParaRegistrosExecucaoPE(): void {
-    this.homeApi.getPlanosEntregaRegistroExecucaoAtrasoIds().subscribe((ids) => {
-      const filter: Record<string, unknown> = { meus_planos: false };
-      if (ids.length) {
-        filter['id'] = ids;
-      }
-      this.go.navigate({
-        route: ['execucao', 'plano-entrega'],
-        params: { execucao: true, filter },
-      });
+    this.router.navigate(['gestao', 'plano-entrega', 'minha-unidade'], {
+      queryParams: { filtro_situacao: 'SEM_CHECKIN' },
     });
   }
 

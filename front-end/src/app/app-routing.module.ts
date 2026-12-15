@@ -47,6 +47,7 @@ const routes: Routes = [
   { path: 'gestao/cadeia-valor', loadChildren: () => import('./modules/gestao/cadeia-valor/cadeia-valor.module').then(m => m.CadeiaValorModule), canActivate: [AuthGuard] },
   { path: 'gestao/atividade', loadChildren: () => import('./modules/gestao/atividade/atividade.module').then(m => m.AtividadeModule), canActivate: [AuthGuard] },
   { path: 'gestao/planejamento', loadChildren: () => import('./modules/gestao/planejamento-institucional/planejamento.module').then(m => m.PlanejamentoModule), canActivate: [AuthGuard] },
+  { path: 'gestao/planejamento-kpis', loadChildren: () => import('./modules/gestao/planejamento-kpis/routes').then(m => m.routes), canActivate: [AuthGuard, planejamentoConsultaGuard] },
   /** @deprecated */
   /** Rotas antigas de Plano de Trabalho, serão removidas em breve */
   { path: 'gestao/plano-trabalho', loadChildren: () => import('./modules/gestao/plano-trabalho-v2/routes').then(m => m.routes), canActivate: [AuthGuard] },
@@ -58,6 +59,7 @@ const routes: Routes = [
   { path: 'gestao/ocorrencia-v2', loadChildren: () => import('./modules/gestao/ocorrencia-v2/routes').then(m => m.routes), canActivate: [AuthGuard] },
   { path: 'gestao/paineis-gerenciais', loadChildren: () => import('./modules/gestao/paineis-gerenciais/routes').then(m => m.routes), canActivate: [AuthGuard, painelGerencialGuard] },
   { path: 'gestao/plano-entrega', loadChildren: () => import('./modules/gestao/plano-entrega/plano-entrega.module').then(m => m.PlanoEntregaModule), canActivate: [AuthGuard] },
+  { path: 'gestao/calendario', loadChildren: () => import('./modules/gestao/calendario/routes').then(m => m.routes), canActivate: [AuthGuard] },
   { path: 'gestao/projeto', loadChildren: () => import('./modules/gestao/projeto/projeto.module').then(m => m.ProjetoModule), canActivate: [AuthGuard] },
   { path: 'gestao/corregedoria', loadChildren: () => import('./modules/gestao/corregedoria/routes').then(m => m.routes), canActivate: [AuthGuard] },
   { path: 'gestao/riscos', loadChildren: () => import('./modules/gestao/gestao-riscos/routes').then(m => m.routes), canActivate: [AuthGuard, planejamentoConsultaGuard] },

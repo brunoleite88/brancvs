@@ -102,6 +102,7 @@ export interface DocumentoRiscoEstrategicoItem {
   responsaveis: string;
   krs_vinculados: string;
   qtd_acoes: number;
+  grau_mitigacao?: string | null;
   indice_mitigacao_pct: number | null;
 }
 
@@ -206,6 +207,10 @@ export interface DocumentoPlanejamentoPayload {
         atuacao_maxima: number;
         contingencias_alerta: number;
         mitigacao_media_pct: number | null;
+        riscos_com_acoes?: number;
+        mitigacao_integral?: number;
+        mitigacao_parcial?: number;
+        total_acoes_vinculadas?: number;
       };
       riscos: DocumentoRiscoEstrategicoItem[];
     };

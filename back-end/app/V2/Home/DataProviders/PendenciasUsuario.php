@@ -206,12 +206,52 @@ class PendenciasUsuario
                 ->count();
         }
 
+        $acoesDelegadasTotal = 0;
+        $acoesDelegadasSemCheckin = 0;
+        $acoesDelegadasConcluidas = 0;
+        $acoesDelegadasProgressoMedio = 0.0;
+
+        if (
+            Schema::hasTable('planos_entregas_entregas')
+            && Schema::hasTable('planos_entregas')
+            && Schema::hasColumn('planos_entregas_entregas', 'responsavel_id')
+        ) {
+            $inicioMes = now()->startOfMonth();
+            $delegadas = DB::table('planos_entregas_entregas as pee')
+                ->join('planos_entregas as pe', 'pe.id', '=', 'pee.plano_entrega_id')
+                ->where('pee.responsavel_id', $usuarioId)
+                ->whereNull('pee.deleted_at')
+                ->whereNull('pe.deleted_at')
+                ->whereNull('pe.data_arquivamento')
+                ->where('pe.status', 'ATIVO')
+                ->get(['pee.progresso_realizado', 'pee.ultimo_progresso_at']);
+
+            $acoesDelegadasTotal = $delegadas->count();
+            $somaProg = 0.0;
+            foreach ($delegadas as $row) {
+                $prog = round((float) ($row->progresso_realizado ?? 0), 1);
+                $somaProg += $prog;
+                if ($prog >= 100.0) {
+                    $acoesDelegadasConcluidas++;
+                } elseif (empty($row->ultimo_progresso_at) || \Carbon\Carbon::parse($row->ultimo_progresso_at)->lt($inicioMes)) {
+                    $acoesDelegadasSemCheckin++;
+                }
+            }
+            $acoesDelegadasProgressoMedio = $acoesDelegadasTotal > 0
+                ? round($somaProg / $acoesDelegadasTotal, 1)
+                : 0.0;
+        }
+
         return [
             'plano_numero' => $planoNumero,
             'plano_status' => $planoStatus,
             'total_entregas_plano' => $totalEntregasPlano,
             'atividades_andamento' => $atividadesAndamento,
             'atividades_concluidas' => $atividadesConcluidas,
+            'acoes_delegadas_total' => $acoesDelegadasTotal,
+            'acoes_delegadas_sem_checkin' => $acoesDelegadasSemCheckin,
+            'acoes_delegadas_concluidas' => $acoesDelegadasConcluidas,
+            'acoes_delegadas_progresso_medio' => $acoesDelegadasProgressoMedio,
         ];
     }
 }

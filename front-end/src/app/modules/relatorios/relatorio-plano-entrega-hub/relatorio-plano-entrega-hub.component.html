@@ -1,25 +1,27 @@
 <div class="br-mainpanel">
   <app-breadcrumb />
 
-  <p class="text-secondary">Escolha abaixo o relatório de Ações Setoriais que deseja consultar.</p>
+  <p class="text-secondary">
+    Escolha abaixo o relatório de Ações Setoriais que deseja consultar ou exportar.
+  </p>
 
   <div class="row mt-4">
-    <div class="col-6 col-sm-4 mb-3">
+    <div class="col-12 col-sm-6 col-md-4 mb-3">
       <app-button-dashboard
-        [title]="'Ações Setoriais Cadastradas'"
-        iconClass="bi bi-box-seam"
-        textColor="#1369f0"
-        borderColor="#1369f0"
-        [route]="{ route: ['relatorios', 'planos-entrega', 'cadastrados'] }"
+        [title]="'Cartilha de Ações Setoriais'"
+        iconClass="bi bi-journal-bookmark"
+        textColor="#0f2b4c"
+        borderColor="#cbd5e1"
+        [route]="cartilhaRoute"
       ></app-button-dashboard>
     </div>
 
-    <div class="col-6 col-sm-4 mb-3">
+    <div class="col-12 col-sm-6 col-md-4 mb-3">
       <app-button-dashboard
         [title]="'Lacunas de Ações Setoriais'"
         iconClass="bi bi-calendar-x"
-        textColor="#1369f0"
-        borderColor="#1369f0"
+        textColor="#334155"
+        borderColor="#cbd5e1"
         [route]="{ route: ['relatorios', 'planos-entrega', 'lacunas'] }"
       ></app-button-dashboard>
     </div>

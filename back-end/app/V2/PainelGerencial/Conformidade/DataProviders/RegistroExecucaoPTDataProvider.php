@@ -4,22 +4,29 @@ declare(strict_types=1);
 
 namespace App\V2\PainelGerencial\Conformidade\DataProviders;
 
-use App\Enums\StatusEnum;
-use App\Models\PlanoTrabalhoConsolidacao;
 use App\Models\Unidade;
 use App\Repository\UnidadeRepository;
 use App\V2\PainelGerencial\DTOs\DistribuicaoUnidadeDTO;
 use App\V2\PainelGerencial\DTOs\FiltrosPainelDTO;
 use App\V2\PainelGerencial\DTOs\IndicadorDTO;
 use App\V2\PainelGerencial\Traits\ResolveHierarquiaPainel;
-use Illuminate\Database\Eloquent\Builder;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
+/**
+ * Regularidade real dos Relatórios Mensais de Atividades (Corregedoria)
+ * a partir da tabela `relatorios_corregedoria`.
+ */
 class RegistroExecucaoPTDataProvider
 {
     use ResolveHierarquiaPainel;
 
-    private const SEGMENTOS = ['Concluído', 'Aguardando'];
+    private const SEGMENTOS = [
+        'Assinado / Homologado',
+        'Em Rascunho',
+    ];
 
     public function __construct(
         private readonly UnidadeRepository $unidadeRepository,
@@ -51,67 +58,47 @@ class RegistroExecucaoPTDataProvider
         ))->ordenarSubordinadasPorTotal();
     }
 
-    /**
-     */
     private function calcularDistribuicao(Unidade $unidade, FiltrosPainelDTO $filtros): DistribuicaoUnidadeDTO
     {
+        if (!Schema::connection('tenant')->hasTable('relatorios_corregedoria')) {
+            return new DistribuicaoUnidadeDTO($unidade->id, $unidade->sigla, [0, 0], 0);
+        }
+
         $unidadeIds = $this->idsComTodasSubordinadas($unidade);
-        $hoje = now()->toDateString();
+        $query = DB::connection('tenant')->table('relatorios_corregedoria')
+            ->whereNull('deleted_at')
+            ->whereIn('unidade_id', $unidadeIds);
 
-        $baseQuery = $this->buildBaseQuery($unidadeIds, $filtros);
+        if ($filtros->isHistorico() && $filtros->dataInicio && $filtros->dataFim) {
+            $ini = Carbon::parse($filtros->dataInicio);
+            $fim = Carbon::parse($filtros->dataFim);
+            $iniYm = ($ini->year * 100) + $ini->month;
+            $fimYm = ($fim->year * 100) + $fim->month;
+            $query->whereRaw('(ano * 100 + mes) BETWEEN ? AND ?', [$iniYm, $fimYm]);
+        } else {
+            $hoje = now();
+            $query->where('ano', $hoje->year)->where('mes', $hoje->month);
+        }
 
-        // Concluídos: consolidações com status CONCLUIDO ou AVALIADO e período encerrado
-        $concluidos = (clone $baseQuery)
-            ->where('planos_trabalhos_consolidacoes.data_fim', '<', $hoje)
-            ->whereIn('planos_trabalhos_consolidacoes.status', [StatusEnum::CONCLUIDO->value, StatusEnum::AVALIADO->value])
-            ->count();
+        $row = $query->selectRaw("
+                COUNT(*) as total,
+                SUM(CASE WHEN status IN ('CONCLUIDO_ASSINADO', 'HOMOLOGADO', 'ASSINADO') OR data_assinatura IS NOT NULL THEN 1 ELSE 0 END) as assinados
+            ")
+            ->first();
 
-        // Aguardando: consolidações INCLUIDO cujo período venceu há <= 10 dias (sem conclusão, dentro do prazo)
-        $aguardando = (clone $baseQuery)
-            ->where('planos_trabalhos_consolidacoes.data_fim', '<', $hoje)
-            ->where('planos_trabalhos_consolidacoes.status', StatusEnum::INCLUIDO->value)
-            ->whereRaw('CURDATE() <= DATE_ADD(CAST(planos_trabalhos_consolidacoes.data_fim AS DATE), INTERVAL 10 DAY)')
-            ->count();
-
-        $total = $concluidos + $aguardando;
-
+        $total = (int) ($row->total ?? 0);
         if ($total === 0) {
             return new DistribuicaoUnidadeDTO($unidade->id, $unidade->sigla, [0, 0], 0);
         }
 
+        $assinados = (int) ($row->assinados ?? 0);
+        $rascunhos = max(0, $total - $assinados);
+
         return new DistribuicaoUnidadeDTO(
             unidadeId: $unidade->id,
             unidadeSigla: $unidade->sigla,
-            valores: [$concluidos, $aguardando],
+            valores: [$assinados, $rascunhos],
             total: $total,
         );
-    }
-
-    /**
-     * @param string[] $unidadeIds
-     */
-    private function buildBaseQuery(array $unidadeIds, FiltrosPainelDTO $filtros): Builder
-    {
-        $hoje = now()->toDateString();
-
-        $query = PlanoTrabalhoConsolidacao::query()
-            ->whereNull('planos_trabalhos_consolidacoes.deleted_at')
-            ->whereHas('planoTrabalho', function (Builder $pt) use ($unidadeIds, $filtros, $hoje) {
-                $pt->whereIn('unidade_id', $unidadeIds)
-                    ->whereNull('deleted_at')
-                    ->whereIn('status', [StatusEnum::ATIVO->value, StatusEnum::CONCLUIDO->value, StatusEnum::AVALIADO->value]);
-
-                if ($filtros->isSituacaoAtual()) {
-                    $pt->where('data_inicio', '<=', $hoje)
-                        ->where('data_fim', '>=', $hoje);
-                }
-
-                if ($filtros->isHistorico()) {
-                    $pt->where('data_inicio', '<=', $filtros->dataFim)
-                        ->where('data_fim', '>=', $filtros->dataInicio);
-                }
-            });
-
-        return $query;
     }
 }

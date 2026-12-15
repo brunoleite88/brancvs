@@ -58,24 +58,45 @@ class CockpitGabineteDataProvider
             $planoIds[] = $p->id;
         }
 
+        $temUltimoProgressoAt = Schema::connection('tenant')->hasColumn('planos_entregas_entregas', 'ultimo_progresso_at');
+        $colunasEntregas = [
+            'id',
+            'plano_entrega_id',
+            'unidade_id',
+            'descricao',
+            'descricao_entrega',
+            'progresso_esperado',
+            'progresso_realizado',
+            'homologado',
+            'data_inicio',
+            'data_fim',
+            'etiquetas',
+        ];
+        if ($temUltimoProgressoAt) {
+            $colunasEntregas[] = 'ultimo_progresso_at';
+        }
+
         $entregas = empty($planoIds)
             ? collect()
             : DB::connection('tenant')->table('planos_entregas_entregas')
                 ->whereNull('deleted_at')
                 ->whereIn('plano_entrega_id', $planoIds)
-                ->get([
-                    'id',
-                    'plano_entrega_id',
-                    'unidade_id',
-                    'descricao',
-                    'descricao_entrega',
-                    'progresso_esperado',
-                    'progresso_realizado',
-                    'homologado',
-                    'data_inicio',
-                    'data_fim',
-                    'etiquetas',
-                ]);
+                ->get($colunasEntregas);
+
+        $inicioMes = $hoje->copy()->startOfMonth();
+        $entregasComCheckinMesSet = [];
+        $entregasIdsLista = $entregas->pluck('id')->all();
+        if (!empty($entregasIdsLista) && Schema::connection('tenant')->hasTable('planos_entregas_entregas_progressos')) {
+            $idsProgressoMes = DB::connection('tenant')->table('planos_entregas_entregas_progressos')
+                ->whereNull('deleted_at')
+                ->whereIn('plano_entrega_entrega_id', $entregasIdsLista)
+                ->where('data_progresso', '>=', $inicioMes)
+                ->distinct()
+                ->pluck('plano_entrega_entrega_id');
+            foreach ($idsProgressoMes as $eid) {
+                $entregasComCheckinMesSet[(string) $eid] = true;
+            }
+        }
 
         $planoParaUnidade = [];
         foreach ($planos as $p) {
@@ -208,11 +229,30 @@ class CockpitGabineteDataProvider
             $atrasadas = 0;
             $vencendoBreve = 0;
             $naoHomologadas = 0;
+            $concluidasSetor = 0;
+            $comCheckinMes = 0;
+            $semCheckinMes = 0;
             $pilaresSetor = [];
 
             foreach ($listaEntregas as $e) {
                 $prog = (float) ($e->progresso_realizado ?? 0);
                 $progressoTotal += $prog;
+
+                if ($prog >= 100.0) {
+                    $concluidasSetor++;
+                }
+
+                $ultProgAt = $temUltimoProgressoAt && !empty($e->ultimo_progresso_at)
+                    ? Carbon::parse($e->ultimo_progresso_at)
+                    : null;
+                $temCheckinNoMes = isset($entregasComCheckinMesSet[(string) $e->id])
+                    || ($ultProgAt !== null && $ultProgAt->gte($inicioMes));
+
+                if ($temCheckinNoMes || $prog >= 100.0) {
+                    $comCheckinMes++;
+                } else {
+                    $semCheckinMes++;
+                }
 
                 if ((int) ($e->homologado ?? 1) === 0) {
                     $naoHomologadas++;
@@ -244,7 +284,7 @@ class CockpitGabineteDataProvider
             $corregUnidade = $dadosIntegrados['corregedoria_unidade'][$u->id] ?? ['enviados' => 0, 'rascunhos' => 0, 'total' => 0];
             $ocorrenciasUnidade = $dadosIntegrados['ocorrencias_unidade'][$u->id] ?? 0;
 
-            [$farol, $situacao, $motivos] = $this->avaliarFarolUnidade(
+            [$farol, $situacao, $farolDetalhe, $motivos] = $this->avaliarFarolUnidade(
                 ehConsolidadora: $ehConsolidadora,
                 planoPrincipal: $planoPrincipal,
                 totalEntregas: $totalEntregas,
@@ -253,6 +293,9 @@ class CockpitGabineteDataProvider
                 vencendoBreve: $vencendoBreve,
                 naoHomologadas: $naoHomologadas,
                 repPendentes: $repPendentes,
+                comCheckinMes: $comCheckinMes,
+                semCheckinMes: $semCheckinMes,
+                concluidasSetor: $concluidasSetor,
                 regras: $regras
             );
 
@@ -310,9 +353,12 @@ class CockpitGabineteDataProvider
                 'total_entregas' => $totalEntregas,
                 'entregas_atrasadas' => $atrasadas,
                 'entregas_vencendo' => $vencendoBreve,
+                'entregas_com_checkin_mes' => $comCheckinMes,
+                'entregas_sem_checkin_mes' => $semCheckinMes,
                 'progresso_medio' => $progressoMedio,
                 'farol' => $farol,
                 'situacao' => $situacao,
+                'farol_detalhe' => $farolDetalhe,
                 'farol_motivos' => $motivos,
                 'pilar_predominante' => $pilarPredominante,
                 'repactuacoes_pendentes' => $repPendentes,
@@ -605,32 +651,47 @@ class CockpitGabineteDataProvider
                 'cor' => $ex->cor ?: '#1351b4',
                 'entregas_ids' => [],
                 'soma_progresso' => 0.0,
+                'soma_pesos' => 0.0,
                 'concluidas' => 0,
             ];
         }
 
+        $temPeso = Schema::connection('tenant')->hasColumn('planos_entregas_entregas_objetivos', 'peso');
+
         if (!empty($entregaIds)) {
+            $selectCols = ['peo.entrega_id', 'po.eixo_tematico_id'];
+            if ($temPeso) {
+                $selectCols[] = 'peo.peso';
+            }
+
             $links = DB::connection('tenant')->table('planos_entregas_entregas_objetivos as peo')
                 ->join('planejamentos_objetivos as po', 'po.id', '=', 'peo.planejamento_objetivo_id')
                 ->whereNull('peo.deleted_at')
                 ->whereNull('po.deleted_at')
                 ->whereIn('peo.entrega_id', $entregaIds)
                 ->whereNotNull('po.eixo_tematico_id')
-                ->select(['peo.entrega_id', 'po.eixo_tematico_id'])
-                ->distinct()
-                ->get();
+                ->get($selectCols);
 
             foreach ($links as $lk) {
                 if (!isset($eixosStats[$lk->eixo_tematico_id])) {
                     continue;
                 }
+                $pesoLink = $temPeso ? max(0.01, (float) ($lk->peso ?? 1.0)) : 1.0;
+                $prog = $entregaParaProg[$lk->entrega_id] ?? 0.0;
+
                 if (!isset($eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id])) {
-                    $eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id] = true;
-                    $prog = $entregaParaProg[$lk->entrega_id] ?? 0.0;
-                    $eixosStats[$lk->eixo_tematico_id]['soma_progresso'] += $prog;
+                    $eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id] = $pesoLink;
+                    $eixosStats[$lk->eixo_tematico_id]['soma_progresso'] += ($prog * $pesoLink);
+                    $eixosStats[$lk->eixo_tematico_id]['soma_pesos'] += $pesoLink;
                     if ($prog >= 100.0) {
                         $eixosStats[$lk->eixo_tematico_id]['concluidas']++;
                     }
+                } elseif ($pesoLink > $eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id]) {
+                    // Se a mesma ação vincula a mais de um KR no mesmo eixo, prevalece o maior peso estratégico
+                    $diff = $pesoLink - $eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id];
+                    $eixosStats[$lk->eixo_tematico_id]['entregas_ids'][$lk->entrega_id] = $pesoLink;
+                    $eixosStats[$lk->eixo_tematico_id]['soma_progresso'] += ($prog * $diff);
+                    $eixosStats[$lk->eixo_tematico_id]['soma_pesos'] += $diff;
                 }
             }
         }
@@ -646,7 +707,7 @@ class CockpitGabineteDataProvider
                 'cor' => $st['cor'],
                 'total_entregas' => $qtd,
                 'percentual' => $totalEntregas > 0 ? round(($qtd / $totalEntregas) * 100, 1) : 0.0,
-                'progresso_medio' => $qtd > 0 ? round($st['soma_progresso'] / $qtd, 1) : 0.0,
+                'progresso_medio' => $st['soma_pesos'] > 0 ? round($st['soma_progresso'] / $st['soma_pesos'], 1) : 0.0,
                 'concluidas' => $st['concluidas'],
             ];
         }
@@ -980,9 +1041,9 @@ class CockpitGabineteDataProvider
     }
 
     /**
-     * Avalia o Farol real da unidade combinando existência de plano, atrasos, repactuações, homologação e execução.
+     * Avalia o Farol real da unidade combinando existência de plano, atrasos, check-ins mensais, repactuações, homologação e execução.
      *
-     * @return array{0: string, 1: string, 2: string[]}
+     * @return array{0: string, 1: string, 2: string, 3: string[]}
      */
     private function avaliarFarolUnidade(
         bool $ehConsolidadora,
@@ -993,64 +1054,100 @@ class CockpitGabineteDataProvider
         int $vencendoBreve,
         int $naoHomologadas,
         int $repPendentes,
+        int $comCheckinMes,
+        int $semCheckinMes,
+        int $concluidasSetor,
         array $regras
     ): array {
         if ($ehConsolidadora && !$planoPrincipal) {
-            return ['VERDE', 'Unidade Consolidadora', ['Unidade configurada como consolidadora institucional']];
+            return ['VERDE', 'Consolidadora', 'Isenta de plano próprio', ['Unidade configurada como consolidadora institucional']];
         }
 
         if (!$planoPrincipal) {
-            return ['VERMELHO', 'Sem Plano Setorial Válido', ['Nenhum Plano de Ação Setorial ativo ou vigente encontrado']];
+            return ['VERMELHO', 'Sem plano ativo', '0 planos vigentes', ['Nenhum Plano de Ação Setorial ativo ou vigente encontrado em planos_entregas']];
         }
 
         $motivos = [];
         $limiteVermelhoAtrasos = max(1, (int) ($regras['limite_vermelho_atrasos'] ?? 1));
         $progVerdeMin = (float) ($regras['progresso_verde_min'] ?? 0);
         $progAmareloMin = (float) ($regras['progresso_amarelo_min'] ?? 0);
+        $exigirCheckinMensal = (bool) ($regras['exigir_checkin_mensal_farol'] ?? true);
 
         if ($atrasadas >= $limiteVermelhoAtrasos) {
             $motivos[] = "{$atrasadas} entrega(s) com prazo vencido e conclusão < 100%";
         }
 
         if ($totalEntregas > 0 && $progAmareloMin > 0 && $progressoMedio < $progAmareloMin) {
-            $motivos[] = "Execução média ({$progressoMedio}%) abaixo do mínimo crítico ({$progAmareloMin}%)";
+            $motivos[] = "Execução ({$progressoMedio}%) abaixo do mínimo crítico ({$progAmareloMin}%)";
         }
 
         if (!empty($motivos)) {
-            return ['VERMELHO', 'Alerta de Prazo / Execução', $motivos];
+            $detalheCrit = $atrasadas > 0
+                ? "{$atrasadas} atrasada(s) de {$totalEntregas}"
+                : "Execução {$progressoMedio}% (< {$progAmareloMin}%)";
+            return ['VERMELHO', 'Alerta crítico', $detalheCrit, $motivos];
         }
 
         if ($totalEntregas === 0) {
-            return ['AMARELO', 'Plano sem Entregas', ["Plano ({$planoPrincipal->status}) cadastrado sem entregas vinculadas"]];
+            return ['AMARELO', 'Sem entregas', "Plano #{$planoPrincipal->numero} vazio", ["Plano ({$planoPrincipal->status}) cadastrado sem entregas vinculadas"]];
         }
+
+        $tituloAmarelo = null;
+        $detalheAmarelo = null;
 
         if ($planoPrincipal->status === 'HOMOLOGANDO') {
             $motivos[] = 'Plano aguardando homologação';
+            $tituloAmarelo ??= 'Aguardando homologação';
+            $detalheAmarelo ??= "Plano #{$planoPrincipal->numero} ({$totalEntregas} ações)";
         }
         if ($atrasadas > 0) {
             $motivos[] = "{$atrasadas} entrega(s) em atraso";
+            $tituloAmarelo ??= 'Atraso parcial';
+            $detalheAmarelo ??= "{$atrasadas} de {$totalEntregas} atrasada(s)";
         }
         if ($vencendoBreve > 0) {
             $motivos[] = "{$vencendoBreve} entrega(s) vencendo nos próximos {$regras['dias_alerta_vencimento']} dias";
+            $tituloAmarelo ??= 'Prazo próximo';
+            $detalheAmarelo ??= "{$vencendoBreve} vence(m) em {$regras['dias_alerta_vencimento']}d";
         }
         if ($naoHomologadas > 0) {
             $motivos[] = "{$naoHomologadas} entrega(s) pendente(s) de homologação";
+            $tituloAmarelo ??= 'Homologação pendente';
+            $detalheAmarelo ??= "{$naoHomologadas} de {$totalEntregas} pendente(s)";
         }
         if (!empty($regras['repactuacao_pendente_alerta']) && $repPendentes > 0) {
             $motivos[] = "{$repPendentes} repactuação(ões) aguardando deliberação";
+            $tituloAmarelo ??= 'Repactuação pendente';
+            $detalheAmarelo ??= "{$repPendentes} solicitação(ões)";
         }
         if ($progVerdeMin > 0 && $progressoMedio < $progVerdeMin) {
-            $motivos[] = "Execução média ({$progressoMedio}%) abaixo da meta esperada ({$progVerdeMin}%)";
+            $motivos[] = "Execução ({$progressoMedio}%) abaixo da meta esperada ({$progVerdeMin}%)";
+            $tituloAmarelo ??= 'Abaixo da meta';
+            $detalheAmarelo ??= "{$progressoMedio}% (meta {$progVerdeMin}%)";
+        }
+        if ($exigirCheckinMensal && $planoPrincipal->status === 'ATIVO' && $semCheckinMes > 0) {
+            $motivos[] = "{$semCheckinMes} de {$totalEntregas} entrega(s) sem registro de check-in no mês atual";
+            if ($tituloAmarelo === null) {
+                $tituloAmarelo = $comCheckinMes === 0 && $concluidasSetor === 0
+                    ? 'Sem check-in no mês'
+                    : 'Check-in parcial';
+                $detalheAmarelo = "{$comCheckinMes}/{$totalEntregas} no mês";
+            }
         }
 
         if (!empty($motivos)) {
-            return ['AMARELO', 'Atenção / Pendência', $motivos];
+            return ['AMARELO', $tituloAmarelo ?: 'Atenção', $detalheAmarelo ?: "{$comCheckinMes}/{$totalEntregas} no mês", $motivos];
         }
+
+        $detalheVerde = $progressoMedio >= 100
+            ? "{$concluidasSetor}/{$totalEntregas} concluída(s)"
+            : "{$comCheckinMes}/{$totalEntregas} no mês · {$progressoMedio}%";
 
         return [
             'VERDE',
-            $progressoMedio >= 100 ? 'Concluído / Meta Atingida' : 'Regular / No Prazo',
-            ["Plano {$planoPrincipal->status} com {$totalEntregas} entrega(s) e execução média de {$progressoMedio}%"],
+            $progressoMedio >= 100 ? 'Concluído' : 'Em dia',
+            $detalheVerde,
+            ["Plano {$planoPrincipal->status} com {$totalEntregas} entrega(s), {$comCheckinMes} atualizada(s) no mês e execução de {$progressoMedio}%"],
         ];
     }
 }

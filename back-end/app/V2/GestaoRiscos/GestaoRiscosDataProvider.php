@@ -38,12 +38,19 @@ class GestaoRiscosDataProvider
         })->values();
 
         $matriz = $this->montarMatriz($baseMatriz);
+        $matrizProbabilidadeImpacto = $this->montarMatrizProbabilidadeImpacto($baseMatriz);
 
         $filtrados = $baseMatriz->filter(function ($r) use ($filtros) {
             if (!empty($filtros['relevancia']) && $r->relevancia !== $filtros['relevancia']) {
                 return false;
             }
             if (!empty($filtros['necessidade_atuacao']) && $r->necessidade_atuacao !== $filtros['necessidade_atuacao']) {
+                return false;
+            }
+            if (!empty($filtros['probabilidade']) && (int) $r->probabilidade !== (int) $filtros['probabilidade']) {
+                return false;
+            }
+            if (!empty($filtros['impacto']) && (int) $r->impacto !== (int) $filtros['impacto']) {
                 return false;
             }
             if (!empty($filtros['nivel_inerente']) && $r->nivel_inerente !== $filtros['nivel_inerente']) {
@@ -71,6 +78,7 @@ class GestaoRiscosDataProvider
             'gerado_em' => now()->format('d/m/Y H:i'),
             'resumo' => $resumo,
             'matriz' => $matriz,
+            'matriz_probabilidade_impacto' => $matrizProbabilidadeImpacto,
             'exposicao_por_eixo' => $exposicaoPorEixo,
             'riscos' => $itens,
             'catalogos' => array_merge(GestaoRiscosCatalogos::catalogosParaFrontEnd(), [
@@ -632,6 +640,18 @@ class GestaoRiscosDataProvider
         foreach ($projetos as $pr) {
             $progressos[] = (float) $pr['progresso'];
         }
+        $grauIntegral = false;
+        $grauParcial = false;
+        foreach ($entregas as $en) {
+            $catMed = mb_strtolower(trim((string) ($en['categoria_medida'] ?? '')), 'UTF-8');
+            if (str_contains($catMed, 'integral')) {
+                $grauIntegral = true;
+            } elseif (str_contains($catMed, 'parcial')) {
+                $grauParcial = true;
+            }
+        }
+        $grauMitigacao = $grauIntegral ? 'Integral' : ($grauParcial ? 'Parcial' : null);
+
         $indiceMitigacaoPct = !empty($progressos)
             ? round(array_sum($progressos) / count($progressos), 1)
             : null;
@@ -692,6 +712,7 @@ class GestaoRiscosDataProvider
             'responsavel_usuario_id' => $r->responsavel_usuario_id,
             'responsavel_usuario_nome' => $r->responsavel_usuario_nome,
             'responsaveis_siglas' => implode(', ', $responsaveisTexto),
+            'grau_mitigacao' => $grauMitigacao,
             'indice_mitigacao_pct' => $indiceMitigacaoPct,
             'qtd_acoes_atrasadas' => $qtdAcoesAtrasadas,
             'alertas_dinamicos' => $alertasDinamicos,
@@ -761,18 +782,24 @@ class GestaoRiscosDataProvider
             $key = "{$r->relevancia}|{$r->necessidade_atuacao}";
             $contagem[$key] = ($contagem[$key] ?? 0) + 1;
         }
+        $maxTotal = !empty($contagem) ? max($contagem) : 0;
 
         $grade = [];
         foreach ($linhas as $rel) {
             $celulas = [];
             foreach ($colunas as $atu) {
-                $nivel = GestaoRiscosCatalogos::calcularNivelInerente($rel['value'], $atu['value'], 3, 3);
+                $nivel = GestaoRiscosCatalogos::nivelPorRelevanciaAtuacao($rel['value'], $atu['value']);
+                $score = GestaoRiscosCatalogos::pesoRelevancia($rel['value']) * GestaoRiscosCatalogos::pesoAtuacao($atu['value']);
                 $key = "{$rel['value']}|{$atu['value']}";
+                $total = $contagem[$key] ?? 0;
                 $celulas[] = [
                     'relevancia' => $rel['value'],
                     'necessidade_atuacao' => $atu['value'],
+                    'score' => $score,
                     'nivel' => $nivel,
-                    'total' => $contagem[$key] ?? 0,
+                    'nivel_label' => GestaoRiscosCatalogos::NIVEIS_LABELS[$nivel] ?? $nivel,
+                    'total' => $total,
+                    'intensidade' => GestaoRiscosCatalogos::intensidadeHeatmap($total, $maxTotal),
                 ];
             }
             $grade[] = [
@@ -783,7 +810,57 @@ class GestaoRiscosDataProvider
         }
 
         return [
+            'max_total' => $maxTotal,
             'colunas' => array_map(fn($c) => ['value' => $c['value'], 'label' => $c['label']], $colunas),
+            'linhas' => $grade,
+        ];
+    }
+
+    private function montarMatrizProbabilidadeImpacto($riscos): array
+    {
+        $linhas = GestaoRiscosCatalogos::PROBABILIDADES;
+        $colunas = GestaoRiscosCatalogos::IMPACTOS;
+
+        $contagem = [];
+        foreach ($riscos as $r) {
+            $p = max(1, min(5, (int) ($r->probabilidade ?? 3)));
+            $i = max(1, min(5, (int) ($r->impacto ?? 3)));
+            $key = "{$p}|{$i}";
+            $contagem[$key] = ($contagem[$key] ?? 0) + 1;
+        }
+        $maxTotal = !empty($contagem) ? max($contagem) : 0;
+
+        $grade = [];
+        foreach ($linhas as $prob) {
+            $celulas = [];
+            foreach ($colunas as $imp) {
+                $pVal = (int) $prob['value'];
+                $iVal = (int) $imp['value'];
+                $score = $pVal * $iVal;
+                $nivel = GestaoRiscosCatalogos::nivelPorProbabilidadeImpacto($pVal, $iVal);
+                $key = "{$pVal}|{$iVal}";
+                $total = $contagem[$key] ?? 0;
+                $celulas[] = [
+                    'probabilidade' => $pVal,
+                    'impacto' => $iVal,
+                    'score' => $score,
+                    'nivel' => $nivel,
+                    'nivel_label' => GestaoRiscosCatalogos::NIVEIS_LABELS[$nivel] ?? $nivel,
+                    'total' => $total,
+                    'intensidade' => GestaoRiscosCatalogos::intensidadeHeatmap($total, $maxTotal),
+                ];
+            }
+            $grade[] = [
+                'probabilidade' => (int) $prob['value'],
+                'probabilidade_label' => $prob['label'],
+                'probabilidade_sigla' => $prob['sigla'],
+                'celulas' => $celulas,
+            ];
+        }
+
+        return [
+            'max_total' => $maxTotal,
+            'colunas' => array_map(fn($c) => ['value' => (int) $c['value'], 'label' => $c['label'], 'sigla' => $c['sigla']], $colunas),
             'linhas' => $grade,
         ];
     }
@@ -1049,13 +1126,20 @@ class GestaoRiscosDataProvider
     private function montarEscopoDocumento(array $filtros, array $gestoresPorUnidade): array
     {
         $db = DB::connection('tenant');
-        $entidade = $db->table('entidades')
-            ->whereNull('deleted_at')
-            ->orderBy('created_at')
-            ->first(['nome', 'sigla']);
+        $entidade = $db->table('entidades as e')
+            ->leftJoin('cidades as cid', 'cid.id', '=', 'e.cidade_id')
+            ->whereNull('e.deleted_at')
+            ->orderBy('e.created_at')
+            ->first(['e.nome', 'e.sigla', 'e.uf as entidade_uf', 'cid.nome as cidade_nome', 'cid.uf as cidade_uf']);
 
         $entidadeNome = trim((string) ($entidade->nome ?? 'Instituição'));
         $entidadeSigla = trim((string) ($entidade->sigla ?? ''));
+        $cidade = trim((string) ($entidade->cidade_nome ?? ''));
+        $uf = trim((string) ($entidade->cidade_uf ?? $entidade->entidade_uf ?? ''));
+        $localEmissao = $cidade !== ''
+            ? ($uf !== '' ? "{$cidade} – {$uf}" : $cidade)
+            : ($uf !== '' ? $uf : 'Brasil');
+        $anoEmissao = now()->format('Y');
 
         $unidade = null;
         if (!empty($filtros['unidade_id'])) {
@@ -1132,6 +1216,12 @@ class GestaoRiscosDataProvider
         if (!empty($filtros['necessidade_atuacao'])) {
             $filtrosAplicados[] = 'Necessidade de Atuação: ' . GestaoRiscosCatalogos::labelDe(GestaoRiscosCatalogos::ATUACOES, (string) $filtros['necessidade_atuacao']);
         }
+        if (!empty($filtros['probabilidade'])) {
+            $filtrosAplicados[] = 'Probabilidade: ' . (int) $filtros['probabilidade'];
+        }
+        if (!empty($filtros['impacto'])) {
+            $filtrosAplicados[] = 'Impacto: ' . (int) $filtros['impacto'];
+        }
         if (!empty($filtros['busca'])) {
             $filtrosAplicados[] = "Termo: \"{$filtros['busca']}\"";
         }
@@ -1143,6 +1233,8 @@ class GestaoRiscosDataProvider
             'entidade_nome' => $entidadeNome,
             'entidade_sigla' => $entidadeSigla,
             'cabecalho_orgao' => $entidadeSigla !== '' ? "{$entidadeNome} — {$entidadeSigla}" : $entidadeNome,
+            'local_emissao' => $localEmissao,
+            'ano_emissao' => $anoEmissao,
             'abrangencia' => $abrangencia,
             'abrangencia_label' => $unidade !== null
                 ? "Unidade Setorial ({$unidade['sigla']} — {$unidade['nome']})"

@@ -23,6 +23,7 @@ import { PlanoEntregaEntregasVinculadasComponent } from './plano-entrega-entrega
 import { PlanoEntregaEntregaDetalhesComponent } from './plano-entrega-entrega-detalhes/plano-entrega-entrega-detalhes.component';
 import { PlanoEntregaListProdutoComponent } from './plano-entrega-list-produto/plano-entrega-list-produto.component';
 import { PlanoEntregaComissaoComponent } from './plano-entrega-comissao/plano-entrega-comissao.component';
+import { ExecucaoUnidadeComponent } from './execucao-unidade/execucao-unidade.component';
 
 
 @NgModule({
@@ -44,7 +45,8 @@ import { PlanoEntregaComissaoComponent } from './plano-entrega-comissao/plano-en
     PlanoEntregaEntregasVinculadasComponent,
     PlanoEntregaEntregaDetalhesComponent,
     PlanoEntregaListProdutoComponent,
-    PlanoEntregaComissaoComponent
+    PlanoEntregaComissaoComponent,
+    ExecucaoUnidadeComponent
   ],
   imports: [
     CommonModule,

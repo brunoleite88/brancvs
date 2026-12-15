@@ -94,6 +94,7 @@ class RepactuacaoController extends Controller
                 'plano_entrega_entrega_id' => 'required|string',
                 'unidade_id' => 'required|string',
                 'ciclo' => 'required|string',
+                'numero_processo_sei' => 'nullable|string|max:100',
                 'tipo' => 'required|string|in:PRAZO,META,ESCOPO,OUTRO',
                 'motivo' => 'required|string',
                 'descricao_ajuste' => 'required|string',

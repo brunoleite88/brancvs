@@ -1,0 +1,527 @@
+<div class="d-print-none">
+  <app-breadcrumb></app-breadcrumb>
+</div>
+
+<div
+  class="container-fluid px-4 py-3 doc-plan-container"
+  [class.is-paisagem]="orientacao() === 'paisagem'"
+  [class.is-retrato]="orientacao() === 'retrato'"
+>
+  <!-- Cabeçalho e Ações -->
+  <div class="cartilha-header-bar mb-3 d-print-none">
+    <div class="cartilha-header-title">
+      <h2 class="mb-1 fw-semibold text-dark">Cartilha de Ações Setoriais</h2>
+      <p class="text-muted small mb-0">
+        Caderno operacional em padrão ABNT com metas pactuadas (KRs) e matriz de execução (o quê, como, quando e com quem).
+      </p>
+    </div>
+
+    <div class="cartilha-header-actions">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="imprimir()"
+        [disabled]="!cartilha() || carregando()"
+      >
+        <i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-primary"
+        (click)="exportar('docx')"
+        [disabled]="!cartilha() || carregando() || exportando() !== null"
+      >
+        <i class="bi bi-file-earmark-word me-1" aria-hidden="true"></i>
+        {{ exportando() === 'docx' ? 'Gerando DOCX...' : 'Exportar DOCX' }}
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-primary"
+        (click)="exportar('pdf')"
+        [disabled]="!cartilha() || carregando() || exportando() !== null"
+      >
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>
+        {{ exportando() === 'pdf' ? 'Gerando PDF...' : 'Exportar PDF' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Barra de Filtros Sóbria -->
+  <div class="doc-toolbar-card mb-4 d-print-none">
+    <div class="row g-3 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label for="selectUnidadeCartilha" class="form-label small fw-semibold text-secondary mb-1">
+          Unidade Organizacional
+        </label>
+        <select
+          id="selectUnidadeCartilha"
+          class="form-select form-select-sm"
+          [ngModel]="unidadeId()"
+          (ngModelChange)="unidadeId.set($event); onFiltroChange()"
+          [disabled]="carregandoOpcoes() || carregando()"
+        >
+          @if (escopoTotal()) {
+            <option value="">Todas as Unidades (Consolidado Institucional)</option>
+          }
+          @for (u of unidadesOpcoes(); track u.id) {
+            <option [value]="u.id">
+              {{ u.sigla }} – {{ u.nome }}{{ u.qtd_planos > 0 ? ' (' + plural(u.qtd_planos, 'plano', 'planos') + ')' : '' }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <label for="selectEixoCartilha" class="form-label small fw-semibold text-secondary mb-1">
+          Eixo Temático Estratégico
+        </label>
+        <select
+          id="selectEixoCartilha"
+          class="form-select form-select-sm"
+          [ngModel]="eixoTematicoId()"
+          (ngModelChange)="eixoTematicoId.set($event); onFiltroChange()"
+          [disabled]="carregandoOpcoes() || carregando()"
+        >
+          <option value="">Todos os eixos temáticos</option>
+          @for (e of eixosOpcoes(); track e.id) {
+            <option [value]="e.id">{{ e.nome }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="col-12 col-md-6 col-lg-3">
+        <label for="inputBuscaCartilha" class="form-label small fw-semibold text-secondary mb-1">
+          Buscar ação, meta (KR), coexecutor ou SEI
+        </label>
+        <input
+          id="inputBuscaCartilha"
+          type="text"
+          class="form-control form-control-sm"
+          placeholder="Ex.: D-3, E5.O6, PGAAJ..."
+          [ngModel]="busca()"
+          (ngModelChange)="busca.set($event)"
+          (keyup.enter)="carregar()"
+          [disabled]="carregando()"
+        />
+      </div>
+
+      <div class="col-12 col-md-4 col-lg-2">
+        <label for="selectOrientacaoCartilha" class="form-label small fw-semibold text-secondary mb-1">
+          Orientação (Web/PDF/DOCX)
+        </label>
+        <select
+          id="selectOrientacaoCartilha"
+          class="form-select form-select-sm"
+          [ngModel]="orientacao()"
+          (ngModelChange)="orientacao.set($event)"
+          [disabled]="carregando()"
+        >
+          <option value="paisagem">Paisagem (Web)</option>
+          <option value="retrato">Retrato (ABNT)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cartilha-filter-footer mt-3 pt-2 border-top">
+      <div class="cartilha-filter-checks">
+        @if (unidadeId()) {
+          <label class="form-check form-check-inline mb-0 small text-dark">
+            <input
+              type="checkbox"
+              class="form-check-input"
+              [ngModel]="incluirSubordinadas()"
+              (ngModelChange)="incluirSubordinadas.set($event); onFiltroChange()"
+              [disabled]="carregando()"
+            />
+            <span class="form-check-label">Incluir unidades subordinadas</span>
+          </label>
+        }
+        <label class="form-check form-check-inline mb-0 small text-dark">
+          <input
+            type="checkbox"
+            class="form-check-input"
+            [ngModel]="somenteVigentes()"
+            (ngModelChange)="somenteVigentes.set($event); onFiltroChange()"
+            [disabled]="carregando()"
+          />
+          <span class="form-check-label">Somente planos vigentes na data atual</span>
+        </label>
+      </div>
+
+      <div class="cartilha-filter-actions">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          (click)="limparFiltros()"
+          [disabled]="carregando()"
+        >
+          Limpar
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-dark"
+          (click)="carregar()"
+          [disabled]="carregando()"
+        >
+          <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Atualizar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Estados de carregamento / erro -->
+  @if (carregando()) {
+    <div class="abnt-folha text-center py-5 text-muted">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Montando Cartilha de Ações Setoriais...
+    </div>
+  } @else if (erro()) {
+    <div class="alert alert-danger d-print-none" role="alert">
+      {{ erro() }}
+    </div>
+  } @else if (cartilha(); as doc) {
+    <article
+      class="abnt-documento"
+      [class.is-paisagem]="orientacao() === 'paisagem'"
+      [class.is-retrato]="orientacao() === 'retrato'"
+    >
+      <!-- CAPA ABNT -->
+      <section class="abnt-folha abnt-capa">
+        <div class="abnt-pre-topo">
+          <div class="abnt-orgao-upper">{{ orgaoComSigla() }}</div>
+          @if (doc.unidade_raiz) {
+            <div class="abnt-unidade-capa">{{ doc.unidade_raiz.sigla }} – {{ doc.unidade_raiz.nome }}</div>
+          }
+        </div>
+
+        <div class="abnt-pre-centro">
+          <h1 class="abnt-titulo-capa">{{ doc.titulo }}</h1>
+          <div class="abnt-subtitulo-capa">{{ doc.subtitulo }}</div>
+        </div>
+
+        <div class="abnt-pre-rodape">
+          <div>{{ doc.local_emissao }}</div>
+          <div>{{ doc.ano_emissao }}</div>
+        </div>
+      </section>
+
+      <!-- FOLHA DE ROSTO / FICHA TÉCNICA ABNT -->
+      <section class="abnt-folha abnt-folha-rosto">
+        <div class="abnt-pre-topo">
+          <div class="abnt-orgao-upper">{{ orgaoComSigla() }}</div>
+        </div>
+
+        <div class="abnt-rosto-miolo">
+          <div class="abnt-titulo-rosto">{{ doc.titulo }}</div>
+          <div class="abnt-subtitulo-rosto">{{ doc.subtitulo }}</div>
+
+          <p class="abnt-natureza">{{ doc.apresentacao }}</p>
+
+          <div class="abnt-ficha-titulo">Ficha Técnica da Cartilha de Ações Setoriais</div>
+          <table class="abnt-quadro">
+            <tbody>
+              <tr>
+                <th style="width: 32%;">Abrangência / Escopo</th>
+                <td>{{ doc.abrangencia_label }}</td>
+              </tr>
+              @if (doc.unidade_raiz) {
+                <tr>
+                  <th>Gestor Titular</th>
+                  <td>{{ doc.unidade_raiz.gestor }}</td>
+                </tr>
+              }
+              <tr>
+                <th>Vigência dos Planos</th>
+                <td>{{ doc.periodo }} ({{ plural(doc.totais.planos, 'plano', 'planos') }} em {{ plural(doc.totais.unidades, 'unidade', 'unidades') }})</td>
+              </tr>
+              <tr>
+                <th>Síntese Quantitativa</th>
+                <td>
+                  {{ plural(doc.totais.eixos, 'eixo temático', 'eixos temáticos') }} · {{ plural(doc.totais.metas, 'meta pactuada', 'metas pactuadas') }} (KRs) · {{ plural(doc.totais.acoes, 'ação setorial', 'ações setoriais') }} · Execução média: {{ progressoGeralFmt() }}
+                </td>
+              </tr>
+              @if (doc.filtros_aplicados.length > 0) {
+                <tr>
+                  <th>Parâmetros e Filtros</th>
+                  <td>{{ doc.filtros_aplicados.join(' | ') }}</td>
+                </tr>
+              }
+              <tr>
+                <th>Data e Hora de Emissão</th>
+                <td>{{ doc.gerado_em }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="abnt-pre-rodape">
+          <div>{{ doc.local_emissao }}</div>
+          <div>{{ doc.ano_emissao }}</div>
+        </div>
+      </section>
+
+      <!-- SUMÁRIO ABNT (NBR 6027) -->
+      <section class="abnt-folha abnt-sumario">
+        <h2 class="abnt-sumario-titulo">SUMÁRIO</h2>
+        <div class="abnt-sumario-nota d-print-none">
+          Clique em um capítulo ou seção para navegar. Na exportação em PDF e DOCX, a paginação real é calculada automaticamente.
+        </div>
+
+        <div class="abnt-sumario-lista">
+          @for (cap of doc.capitulos; track cap.id) {
+            <button
+              type="button"
+              class="abnt-sumario-item abnt-sumario-cap"
+              (click)="irPara(cap.id)"
+            >
+              <span class="abnt-sumario-label">{{ cap.codigo }} {{ cap.titulo | uppercase }}</span>
+              <span class="abnt-sumario-dots"></span>
+              <span class="abnt-sumario-ref">{{ cap.rotulo }}</span>
+            </button>
+
+            @for (sub of cap.subsecoes; track sub.id) {
+              <button
+                type="button"
+                class="abnt-sumario-item abnt-sumario-sub"
+                (click)="irPara(sub.id)"
+              >
+                <span class="abnt-sumario-label">{{ sub.codigo }} {{ sub.titulo }}</span>
+                <span class="abnt-sumario-dots"></span>
+                <span class="abnt-sumario-ref">{{ sub.codigo }}</span>
+              </button>
+            }
+          }
+        </div>
+      </section>
+
+      <!-- ================= CAPÍTULO 01 — METAS PACTUADAS ================= -->
+      @if (doc.capitulos[0]; as cap1) {
+        <section class="abnt-divisoria" [id]="cap1.id">
+          <div>
+            <div class="abnt-divisoria-entidade">{{ orgaoComSigla() }}</div>
+            <div class="abnt-divisoria-rotulo">{{ cap1.rotulo }}</div>
+            <div class="abnt-divisoria-fio"></div>
+          </div>
+
+          <div class="abnt-divisoria-centro">
+            <h2 class="abnt-divisoria-titulo">{{ cap1.codigo }} {{ cap1.titulo | uppercase }}</h2>
+            <div class="abnt-divisoria-roteiro">
+              <div class="abnt-divisoria-roteiro-label">SEÇÕES DO CAPÍTULO</div>
+              @for (sub of cap1.subsecoes; track sub.id) {
+                <div class="abnt-divisoria-roteiro-item">{{ sub.codigo }} {{ sub.titulo }}</div>
+              }
+            </div>
+          </div>
+
+          <div class="abnt-divisoria-rodape">{{ doc.titulo }} — {{ doc.subtitulo }}</div>
+        </section>
+
+        <section class="abnt-folha abnt-capitulo-corpo">
+          <h3 class="abnt-sec2 mt-0" id="sec-1-1">1.1 Panorama Consolidado das Metas Pactuadas</h3>
+          <p class="abnt-texto">
+            Este capítulo consolida as metas estratégicas (Resultados-Chave / KRs) formalmente vinculadas aos Planos de Ação Setorial do escopo selecionado, organizadas por Eixo Temático e Objetivo Estratégico. A visão consolidada permite aos gestores e equipes acompanhar o alinhamento entre a estratégia institucional e os compromissos operacionais da unidade.
+          </p>
+
+          <div class="abnt-legenda">Tabela 1 – Indicadores consolidados da Cartilha de Ações Setoriais</div>
+          <table class="abnt-tabela">
+            <thead>
+              <tr>
+                <th style="width: 68%;">Indicador de Monitoramento Setorial</th>
+                <th class="num" style="width: 32%;">Valor Apurado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Unidades Organizacionais Abrangidas</td><td class="num doc-tabular"><strong>{{ doc.totais.unidades }}</strong></td></tr>
+              <tr><td>Planos de Ação Setorial Considerados</td><td class="num doc-tabular"><strong>{{ doc.totais.planos }}</strong></td></tr>
+              <tr><td>Eixos Temáticos Estratégicos Mobilizados</td><td class="num doc-tabular">{{ doc.totais.eixos }}</td></tr>
+              <tr><td>Metas Pactuadas (Resultados-Chave / KRs)</td><td class="num doc-tabular"><strong>{{ doc.totais.metas }}</strong></td></tr>
+              <tr><td>Ações Setoriais Desdobradas</td><td class="num doc-tabular"><strong>{{ doc.totais.acoes }}</strong></td></tr>
+              <tr><td>Detalhamentos Metodológicos / Subações Operacionais</td><td class="num doc-tabular">{{ doc.totais.subacoes }}</td></tr>
+              <tr><td>Progresso Médio de Execução Apurado</td><td class="num doc-tabular"><strong>{{ progressoGeralFmt() }}</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="abnt-fonte">{{ doc.fonte }}</div>
+
+          <h3 class="abnt-sec2" id="sec-1-2">1.2 Detalhamento das Metas (KRs) por Eixo Temático</h3>
+          @if (doc.metas_por_eixo.length > 0) {
+            @for (eixo of doc.metas_por_eixo; track eixo.id; let ei = $index) {
+              <div class="abnt-eixo-bloco">
+                <h4 class="abnt-sec3">{{ eixo.nome }} ({{ plural(eixo.qtd_metas, 'meta', 'metas') }} · {{ plural(eixo.qtd_acoes, 'ação', 'ações') }})</h4>
+                <div class="abnt-legenda">Tabela {{ ei + 2 }} – Metas pactuadas vinculadas ao {{ eixo.nome }}</div>
+                <table class="abnt-tabela">
+                  <thead>
+                    <tr>
+                      <th style="width: 13%;">Código</th>
+                      <th [style.width]="doc.totais.unidades > 1 ? '24%' : '28%'">Objetivo Estratégico</th>
+                      <th [style.width]="doc.totais.unidades > 1 ? '37%' : '44%'">Meta Pactuada (KR)</th>
+                      <th class="num" style="width: 7%;">Ações</th>
+                      @if (doc.totais.unidades > 1) {
+                        <th style="width: 11%;">Unidades</th>
+                      }
+                      <th class="num" style="width: 8%;">Execução</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (meta of eixo.metas; track meta.id) {
+                      <tr>
+                        <td class="abnt-center"><strong>{{ meta.codigo }}</strong></td>
+                        <td>{{ meta.objetivo_nome }}</td>
+                        <td>{{ meta.nome }}</td>
+                        <td class="num doc-tabular">{{ meta.qtd_acoes }}</td>
+                        @if (doc.totais.unidades > 1) {
+                          <td class="abnt-center">{{ meta.unidades_siglas }}</td>
+                        }
+                        <td class="num doc-tabular">{{ formatarPercentual(meta.progresso_medio) }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="abnt-fonte">{{ doc.fonte }}</div>
+              </div>
+            }
+          } @else {
+            <p class="abnt-nota">Nenhuma meta pactuada encontrada para os filtros selecionados.</p>
+          }
+        </section>
+      }
+
+      <!-- ================= CAPÍTULO 02 — AÇÕES E SUBAÇÕES SUGERIDAS ================= -->
+      @if (doc.capitulos[1]; as cap2) {
+        <section class="abnt-divisoria" [id]="cap2.id">
+          <div>
+            <div class="abnt-divisoria-entidade">{{ orgaoComSigla() }}</div>
+            <div class="abnt-divisoria-rotulo">{{ cap2.rotulo }}</div>
+            <div class="abnt-divisoria-fio"></div>
+          </div>
+
+          <div class="abnt-divisoria-centro">
+            <h2 class="abnt-divisoria-titulo">{{ cap2.codigo }} {{ cap2.titulo | uppercase }}</h2>
+            <div class="abnt-divisoria-roteiro">
+              <div class="abnt-divisoria-roteiro-label">SEÇÕES DO CAPÍTULO</div>
+              @for (sub of cap2.subsecoes; track sub.id) {
+                <div class="abnt-divisoria-roteiro-item">{{ sub.codigo }} {{ sub.titulo }}</div>
+              }
+            </div>
+          </div>
+
+          <div class="abnt-divisoria-rodape">{{ doc.titulo }} — {{ doc.subtitulo }}</div>
+        </section>
+
+        <section class="abnt-folha abnt-capitulo-corpo">
+          <h3 class="abnt-sec2 mt-0" id="sec-2-1">2.1 Matriz Operacional de Execução (O Quê, Como, Quando e Com Quem)</h3>
+          <p class="abnt-texto">
+            Este capítulo detalha o caderno prático de execução de cada unidade, relacionando as ações setoriais, suas subações ou diretrizes metodológicas (como fazer), os prazos e marcos de cumprimento (quando fazer) e a estrutura de governança, papéis e coexecutores envolvidos (com quem fazer).
+          </p>
+
+          @if (doc.unidades.length > 0) {
+            @for (unidade of doc.unidades; track unidade.id; let ui = $index) {
+              @for (plano of unidade.planos; track plano.id; let pi = $index) {
+                <h4 class="abnt-sec3">{{ unidade.sigla }} – {{ unidade.nome }} · Plano #{{ plano.numero }}</h4>
+                <p class="abnt-nota">
+                  <strong>Plano:</strong> {{ plano.nome }} · <strong>Vigência:</strong> {{ plano.vigencia }} · <strong>Gestor Titular:</strong> {{ unidade.gestor }} · <strong>Total:</strong> {{ plural(plano.qtd_acoes, 'ação', 'ações') }}
+                </p>
+
+                <div class="abnt-legenda">
+                  Quadro {{ numeroQuadroPlano(ui, pi) }} – Matriz operacional de ações e subações da unidade {{ unidade.sigla }} (Plano #{{ plano.numero }})
+                </div>
+                <table class="abnt-quadro">
+                  <thead>
+                    <tr>
+                      <th style="width: 9%;">Meta (KR)</th>
+                      <th style="width: 22%;">Ação (O Quê)</th>
+                      <th style="width: 40%;">Subação / Metodologia (Como)</th>
+                      <th style="width: 12%;">Quando (Prazo)</th>
+                      <th style="width: 17%;">Com Quem (Responsáveis)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (acao of plano.acoes; track acao.id) {
+                      <tr>
+                        <td class="abnt-center">
+                          <strong>{{ acao.kr_codigo }}</strong>
+                          @if (acao.pilar) {
+                            <div class="abnt-detalhe">{{ acao.pilar }}</div>
+                          }
+                        </td>
+                        <td>
+                          <strong>{{ acao.acao }}</strong>
+                          @if (acao.processo_sei) {
+                            <div class="abnt-detalhe">Processo SEI: {{ acao.processo_sei }}</div>
+                          }
+                        </td>
+                        <td>
+                          @if (acao.como) {
+                            <div>{{ acao.como }}</div>
+                          } @else {
+                            <div class="abnt-detalhe">Execução conforme diretriz da ação principal.</div>
+                          }
+                          @if (acao.subacoes.length > 0) {
+                            <ul class="abnt-lista-celula">
+                              @for (sub of acao.subacoes; track sub.id) {
+                                <li>
+                                  <strong>{{ sub.acao }}</strong>
+                                  @if (sub.como) { — {{ sub.como }} }
+                                  @if (sub.quando) { ({{ sub.quando }}) }
+                                </li>
+                              }
+                            </ul>
+                          }
+                        </td>
+                        <td class="abnt-center">
+                          <div>{{ acao.quando }}</div>
+                          @if (acao.status_execucao) {
+                            <div class="abnt-detalhe">{{ acao.status_execucao }}</div>
+                          }
+                        </td>
+                        <td class="abnt-center">{{ acao.com_quem }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <div class="abnt-fonte">{{ doc.fonte }}</div>
+              }
+            }
+          } @else {
+            <p class="abnt-nota">Nenhuma ação setorial localizada para os critérios informados.</p>
+          }
+
+          <h3 class="abnt-sec2" id="sec-2-2">2.2 Governança e Articulação entre Unidades</h3>
+          @if (doc.governanca_unidades.length > 0) {
+            <div class="abnt-legenda">
+              Quadro {{ numeroQuadroGovernanca() }} – Síntese de governança setorial, gestores titulares e unidades parceiras
+            </div>
+            <table class="abnt-quadro">
+              <thead>
+                <tr>
+                  <th style="width: 10%;">Sigla</th>
+                  <th style="width: 24%;">Unidade Organizacional</th>
+                  <th style="width: 20%;">Gestor Titular</th>
+                  <th class="num" style="width: 8%;">Metas</th>
+                  <th class="num" style="width: 8%;">Ações</th>
+                  <th style="width: 30%;">Principais Parceiros / Coexecutores</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (g of doc.governanca_unidades; track g.id) {
+                  <tr>
+                    <td class="abnt-center"><strong>{{ g.sigla }}</strong></td>
+                    <td>{{ g.nome }}</td>
+                    <td class="abnt-center">{{ g.gestor }}</td>
+                    <td class="num doc-tabular">{{ g.qtd_metas }}</td>
+                    <td class="num doc-tabular">{{ g.qtd_acoes }}</td>
+                    <td class="abnt-center">{{ g.coexecutores }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <div class="abnt-fonte">{{ doc.fonte }}</div>
+          } @else {
+            <p class="abnt-nota">Nenhuma unidade com registros de governança no escopo consultado.</p>
+          }
+
+          <p class="abnt-nota">{{ doc.orientacao }}</p>
+        </section>
+      }
+    </article>
+  }
+</div>

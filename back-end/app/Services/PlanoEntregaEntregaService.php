@@ -141,16 +141,28 @@ class PlanoEntregaEntregaService extends ServiceBase
         }
 
         if ($dadosAlterados) {
+            $agora = Carbon::now();
+            $registroExecucao = trim((string) ($dataRequest['registro_execucao'] ?? $data['registro_execucao'] ?? ''));
+            if ($registroExecucao === '') {
+                $registroExecucao = 'Atualização de execução registrada na tabela de entregas.';
+            }
+
             $dadosProgresso = collect($entrega->getAttributes())
                 ->only($atributosParaCopiar)
                 ->merge([
                     'usuario_id' => $usuario->id,
                     'plano_entrega_entrega_id' => $entrega->id,
-                    'data_progresso' => Carbon::now(),
+                    'data_progresso' => $agora,
+                    'registro_execucao' => $registroExecucao,
                 ])->toArray();
 
             $progresso = new PlanoEntregaEntregaProgresso($dadosProgresso);
             $progresso->save();
+
+            $entrega->forceFill([
+                'ultimo_progresso_at' => $agora,
+                'ultimo_registro_execucao' => $registroExecucao,
+            ])->saveQuietly();
         }
 
         return $entrega;

@@ -14,9 +14,12 @@ import { PlanoEntregaListProgressoComponent } from './plano-entrega-list-progres
 import { PlanoEntregaFormProgressoComponent } from './plano-entrega-form-progresso/plano-entrega-form-progresso.component';
 import { PlanoEntregaEntregaDetalhesComponent } from './plano-entrega-entrega-detalhes/plano-entrega-entrega-detalhes.component';
 import { PlanoEntregaComissaoComponent } from './plano-entrega-comissao/plano-entrega-comissao.component';
+import { ExecucaoUnidadeComponent } from './execucao-unidade/execucao-unidade.component';
 
 const routes: Routes = [
   { path: '', component: PlanoEntregaListComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Ações Setoriais" } },
+  { path: 'minha-unidade', component: ExecucaoUnidadeComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Execução de Ações Setoriais" } },
+  { path: 'minhas-acoes', component: ExecucaoUnidadeComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Minhas Ações", apenasMinhas: true } },
   { path: 'comissao', component: PlanoEntregaComissaoComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Validação da Comissão" } },
   { path: 'new', component: PlanoEntregaFormComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Inclusão de Plano de Ação Setorial", modal: true } },
   { path: ':id/edit', component: PlanoEntregaFormComponent, canActivate: [AuthGuard], resolve: { config: ConfigResolver }, runGuardsAndResolvers: 'always', data: { title: "Edição de Plano de Ação Setorial", modal: true } },

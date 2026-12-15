@@ -141,6 +141,62 @@ final class UnidadeVinculoChecker
             || self::possuiAlgumaCapacidade($usuario, ['MOD_PAINEL_COCKPIT']);
     }
 
+    /** @return list<string> */
+    public static function unidadesVinculadasIds(?Usuario $usuario): array
+    {
+        if ($usuario === null) {
+            return [];
+        }
+
+        $ids = [];
+        if ($usuario->relationLoaded('areasTrabalho')) {
+            foreach ($usuario->areasTrabalho as $area) {
+                $uid = (string) ($area->unidade_id ?? $area->unidade?->id ?? '');
+                if ($uid !== '') {
+                    $ids[] = $uid;
+                }
+            }
+        }
+
+        if (!$usuario->exists || !Schema::hasTable('unidades_integrantes') || !Schema::hasTable('unidades')) {
+            return array_values(array_unique($ids));
+        }
+
+        $usuarioIds = self::resolverUsuarioIds($usuario);
+        if (empty($usuarioIds)) {
+            return array_values(array_unique($ids));
+        }
+
+        $query = DB::table('unidades_integrantes as ui')
+            ->join('unidades as un', 'un.id', '=', 'ui.unidade_id')
+            ->whereIn('ui.usuario_id', $usuarioIds)
+            ->whereNull('ui.deleted_at')
+            ->whereNull('un.deleted_at')
+            ->whereNull('un.data_inativacao');
+
+        if (Schema::hasTable('unidades_integrantes_atribuicoes')) {
+            $query->whereExists(function (Builder $sub): void {
+                $sub->select(DB::raw(1))
+                    ->from('unidades_integrantes_atribuicoes as uia')
+                    ->whereColumn('uia.unidade_integrante_id', 'ui.id')
+                    ->whereNull('uia.deleted_at');
+            });
+        }
+
+        $dbIds = $query->pluck('un.id')->map(fn ($id) => (string) $id)->all();
+
+        return array_values(array_unique(array_merge($ids, $dbIds)));
+    }
+
+    public static function possuiVinculoUnidade(?Usuario $usuario, string $unidadeId): bool
+    {
+        if ($usuario === null || $unidadeId === '') {
+            return false;
+        }
+
+        return in_array($unidadeId, self::unidadesVinculadasIds($usuario), true);
+    }
+
     public static function possuiAlgumaCapacidade(?Usuario $usuario, array $capacidades): bool
     {
         if ($usuario === null || empty($capacidades)) {

@@ -1,72 +1,85 @@
 <app-breadcrumb></app-breadcrumb>
 
-<div class="container-fluid py-3 px-4 riscos-container">
-  <!-- Cabeçalho e Ações -->
-  <div class="riscos-toolbar-card mb-3">
-    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
-      <div>
-        <h2 class="h4 fw-bold text-dark mb-1">Gestão de Riscos Institucionais</h2>
-        <p class="text-secondary small mb-0">
-          Registro estruturado (fatores, evento, consequências, medidas, providências e contingências) integrado às unidades, KRs, entregas setoriais e projetos.
-        </p>
-      </div>
-      <div class="d-flex flex-wrap align-items-center gap-2">
-        @if (permissoes().contingencia) {
-          <button
-            type="button"
-            class="btn btn-outline-warning text-dark btn-sm"
-            [disabled]="sincronizandoAlertas()"
-            (click)="sincronizarAlertasAgora()"
-            title="Verifica atrasos de prazo e pedidos de repactuação pendentes nas entregas vinculadas"
-          >
-            <i class="bi bi-arrow-repeat me-1"></i>
-            {{ sincronizandoAlertas() ? 'Sincronizando...' : 'Sincronizar Alertas' }}
-          </button>
-        }
-        <div class="input-group input-group-sm" style="width: auto;">
-          <select
-            class="form-select form-select-sm"
-            aria-label="Tipo de documento para exportação"
-            [ngModel]="documentoSelecionado()"
-            (ngModelChange)="documentoSelecionado.set($event)"
-            [disabled]="exportando() !== null"
-          >
-            <option value="PLANO_RISCOS">Plano de Gestão de Riscos</option>
-            <option value="PLANO_CONTINGENCIAS">Plano de Contingências</option>
-          </select>
-          <button
-            type="button"
-            class="btn btn-outline-secondary"
-            [disabled]="exportando() !== null"
-            (click)="exportar('pdf')"
-            title="Exportar documento selecionado em PDF"
-          >
-            <i class="bi bi-file-earmark-pdf me-1"></i>
-            {{ exportando() === 'pdf' ? 'PDF...' : 'PDF' }}
-          </button>
-          <button
-            type="button"
-            class="btn btn-outline-primary"
-            [disabled]="exportando() !== null"
-            (click)="exportar('docx')"
-            title="Exportar documento selecionado em DOCX (Word editável)"
-          >
-            <i class="bi bi-file-earmark-word me-1"></i>
-            {{ exportando() === 'docx' ? 'DOCX...' : 'DOCX' }}
-          </button>
-        </div>
-        @if (permissoes().incluir) {
-          <button type="button" class="btn btn-primary btn-sm" (click)="abrirNovoRisco()">
-            <i class="bi bi-plus-lg me-1"></i>
-            Novo Risco
-          </button>
-        }
-      </div>
+<div class="sigma-list-page">
+  <!-- Cabeçalho sóbrio e ações alinhadas à direita -->
+  <div class="sigma-list-header">
+    <div>
+      <h2 class="sigma-list-title">Gestão de Riscos Institucionais</h2>
+      <p class="sigma-list-subtitle">
+        Registro estruturado (fatores, evento, consequências, medidas, providências e contingências) integrado às unidades, KRs, entregas setoriais e projetos.
+      </p>
     </div>
+    <div class="sigma-toolbar-right">
+      @if (permissoes().contingencia) {
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="sincronizandoAlertas()"
+          (click)="sincronizarAlertasAgora()"
+          title="Verifica atrasos de prazo e pedidos de repactuação pendentes nas entregas vinculadas"
+        >
+          <i class="bi bi-arrow-repeat me-1"></i>
+          {{ sincronizandoAlertas() ? 'Sincronizando...' : 'Sincronizar Alertas' }}
+        </button>
+      }
+      <div class="riscos-toolbar-export">
+        <select
+          class="form-select form-select-sm"
+          style="width: auto;"
+          aria-label="Tipo de documento para exportação"
+          [ngModel]="documentoSelecionado()"
+          (ngModelChange)="documentoSelecionado.set($event)"
+          [disabled]="exportando() !== null"
+        >
+          <option value="PLANO_RISCOS">Plano de Gestão de Riscos</option>
+          <option value="PLANO_CONTINGENCIAS">Plano de Contingências</option>
+        </select>
+        <select
+          class="form-select form-select-sm"
+          style="width: auto;"
+          aria-label="Orientação da página do relatório"
+          [ngModel]="orientacaoDocumento()"
+          (ngModelChange)="orientacaoDocumento.set($event)"
+          [disabled]="exportando() !== null"
+          title="Orientação da página (padrão ABNT do Documento Final)"
+        >
+          <option value="paisagem">Paisagem</option>
+          <option value="retrato">Retrato</option>
+        </select>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="exportando() !== null"
+          (click)="exportar('pdf')"
+          title="Exportar documento selecionado em PDF"
+        >
+          <i class="bi bi-file-earmark-pdf me-1"></i>
+          {{ exportando() === 'pdf' ? 'PDF...' : 'PDF' }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary btn-sm"
+          [disabled]="exportando() !== null"
+          (click)="exportar('docx')"
+          title="Exportar documento selecionado em DOCX (Word editável)"
+        >
+          <i class="bi bi-file-earmark-word me-1"></i>
+          {{ exportando() === 'docx' ? 'DOCX...' : 'DOCX' }}
+        </button>
+      </div>
+      @if (permissoes().incluir) {
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirNovoRisco()">
+          <i class="bi bi-plus-lg me-1"></i>
+          Novo Risco
+        </button>
+      }
+    </div>
+  </div>
 
-    <!-- Filtros -->
-    @if (painel(); as data) {
-      <div class="row g-2 mt-2 pt-2 border-top align-items-end">
+  <!-- Filtros -->
+  @if (painel(); as data) {
+    <div class="sigma-filter-box mb-3">
+      <div class="row g-2 align-items-end">
         <div class="col-12 col-md-4 col-xl-3">
           <label class="form-label form-label-sm mb-1 text-secondary">Buscar risco</label>
           <input
@@ -105,8 +118,8 @@
             }
           </select>
         </div>
-        <div class="col-12 col-md-4 col-xl-2 d-flex gap-1">
-          <button type="button" class="btn btn-outline-primary btn-sm flex-fill" title="Aplicar filtros" (click)="aplicarFiltros()">
+        <div class="col-12 col-md-4 col-xl-2 riscos-actions-row">
+          <button type="button" class="btn btn-outline-secondary btn-sm flex-fill" title="Aplicar filtros" (click)="aplicarFiltros()">
             <i class="bi bi-search me-1"></i>Filtrar
           </button>
           <button type="button" class="btn btn-outline-secondary btn-sm" title="Limpar filtros" (click)="limparFiltros()">
@@ -144,124 +157,241 @@
           </select>
         </div>
       </div>
-    }
-  </div>
+    </div>
+  }
 
   @if (erroMensagem()) {
     <div class="alert alert-danger py-2 small">{{ erroMensagem() }}</div>
   }
 
   @if (carregando() && !painel()) {
-    <div class="riscos-card p-5 text-center text-secondary">
-      <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+    <div class="riscos-card p-5 text-center text-secondary small">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
       Carregando Gestão de Riscos...
     </div>
   }
 
   @if (painel(); as data) {
-    <!-- KPIs -->
-    <div class="row g-2 mb-3">
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">Riscos Mapeados</div>
-          <div class="riscos-kpi-valor">{{ data.resumo.total_riscos }}</div>
-        </div>
+    <!-- KPIs sóbrios -->
+    <div class="riscos-kpi-strip mb-3">
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">Riscos Mapeados</div>
+        <div class="riscos-kpi-valor">{{ data.resumo.total_riscos }}</div>
       </div>
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">Críticos / Altos</div>
-          <div class="riscos-kpi-valor">{{ data.resumo.criticos_altos }}</div>
-        </div>
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">Críticos / Altos</div>
+        <div class="riscos-kpi-valor">{{ data.resumo.criticos_altos }}</div>
       </div>
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">Atuação Máxima</div>
-          <div class="riscos-kpi-valor">{{ data.resumo.atuacao_maxima }}</div>
-        </div>
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">Atuação Máxima</div>
+        <div class="riscos-kpi-valor">{{ data.resumo.atuacao_maxima }}</div>
       </div>
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">Contingências Alerta/Acion.</div>
-          <div class="riscos-kpi-valor">{{ data.resumo.contingencias_alerta_acionadas }}</div>
-          @if ((data.resumo.riscos_com_alerta_gatilho ?? 0) > 0) {
-            <div class="small text-danger mt-1">{{ data.resumo.riscos_com_alerta_gatilho }} risco(s) com desvio</div>
-          }
-        </div>
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">Contingências Alerta/Acion.</div>
+        <div class="riscos-kpi-valor">{{ data.resumo.contingencias_alerta_acionadas }}</div>
+        @if ((data.resumo.riscos_com_alerta_gatilho ?? 0) > 0) {
+          <div class="small text-danger mt-1">{{ data.resumo.riscos_com_alerta_gatilho }} risco(s) com desvio</div>
+        }
       </div>
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">KRs Expostos / Ações</div>
-          <div class="riscos-kpi-valor-sm">
-            {{ data.resumo.krs_expostos }} KRs · {{ data.resumo.entregas_vinculadas + data.resumo.projetos_vinculados }} ações
-          </div>
-          @if (data.resumo.acoes_atrasadas > 0) {
-            <div class="small text-danger mt-1">{{ data.resumo.acoes_atrasadas }} em atraso/repact.</div>
-          }
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">KRs Expostos / Ações</div>
+        <div class="riscos-kpi-valor-sm">
+          {{ data.resumo.krs_expostos }} KRs · {{ data.resumo.entregas_vinculadas + data.resumo.projetos_vinculados }} ações
         </div>
+        @if (data.resumo.acoes_atrasadas > 0) {
+          <div class="small text-danger mt-1">{{ data.resumo.acoes_atrasadas }} em atraso/repact.</div>
+        }
       </div>
-      <div class="col-6 col-md-4 col-xl-2">
-        <div class="riscos-kpi-card h-100">
-          <div class="riscos-kpi-label">Mitigação Média Real</div>
-          <div class="riscos-kpi-valor">
-            {{ data.resumo.indice_mitigacao_medio !== null ? (data.resumo.indice_mitigacao_medio | number:'1.1-1') + '%' : '-' }}
-          </div>
+      <div class="riscos-kpi-card">
+        <div class="riscos-kpi-label">Mitigação Média Real</div>
+        <div class="riscos-kpi-valor">
+          {{ data.resumo.indice_mitigacao_medio !== null ? (data.resumo.indice_mitigacao_medio | number:'1.1-1') + '%' : '—' }}
         </div>
       </div>
     </div>
 
-    <!-- Matriz + Exposição Estratégica + Parâmetros (grade adaptativa full-width) -->
-    <div class="row g-3 mb-3">
-      <div [class]="data.exposicao_por_eixo.length > 0 ? 'col-12 col-lg-6 col-xxl-4' : 'col-12 col-lg-7 col-xl-6'">
-        <div class="riscos-card h-100">
-          <div class="d-flex justify-content-between align-items-center mb-2">
-            <h3 class="h6 fw-bold text-dark mb-0">Matriz de Priorização (Relevância × Atuação)</h3>
-            @if (filtroRelevancia() || filtroAtuacao()) {
-              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="filtroRelevancia.set(''); filtroAtuacao.set(''); aplicarFiltros()">
-                Limpar célula
-              </button>
-            }
+    <!-- Matriz + Parâmetros (esquerda empilhados) + Exposição Estratégica (direita estendida) -->
+    <div class="row g-3 mb-3 align-items-stretch">
+      <div [class]="data.exposicao_por_eixo.length > 0 ? 'col-12 col-xl-5 riscos-left-stack' : 'col-12 col-lg-7'">
+        <div class="riscos-card">
+          <div class="mb-2">
+            <h3 class="riscos-section-title">
+              {{ matrizAtiva() === 'RELEVANCIA_ATUACAO' ? 'Matriz de Priorização (Relevância × Atuação)' : 'Matriz de Risco (Probabilidade × Impacto)' }}
+            </h3>
+            <p class="text-muted small mb-0 mt-1">
+              Clique em uma célula para filtrar os riscos na lista. A cor reflete a classificação e a concentração de riscos.
+            </p>
           </div>
-          <p class="text-muted small mb-2">Clique em uma célula para filtrar os riscos correspondentes na lista.</p>
-          <div class="table-responsive">
-            <table class="table table-bordered table-sm riscos-matriz-table mb-0">
-              <thead>
-                <tr>
-                  <th class="bg-light text-secondary">Relevância \ Atuação</th>
-                  @for (col of data.matriz.colunas; track col.value) {
-                    <th class="text-center bg-light text-secondary">{{ col.label }}</th>
+          <div class="riscos-matriz-toolbar mb-2">
+            <div class="riscos-matriz-controls">
+              <div class="riscos-matriz-tabs" role="tablist" aria-label="Selecionar matriz de risco">
+                <button
+                  type="button"
+                  role="tab"
+                  class="riscos-matriz-tab"
+                  [class.active]="matrizAtiva() === 'RELEVANCIA_ATUACAO'"
+                  (click)="matrizAtiva.set('RELEVANCIA_ATUACAO')"
+                >
+                  Relevância × Atuação
+                  @if (filtroRelevancia() || filtroAtuacao()) {
+                    <span class="tab-dot" aria-hidden="true"></span>
                   }
-                </tr>
-              </thead>
-              <tbody>
-                @for (linha of data.matriz.linhas; track linha.relevancia) {
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="riscos-matriz-tab"
+                  [class.active]="matrizAtiva() === 'PROBABILIDADE_IMPACTO'"
+                  (click)="matrizAtiva.set('PROBABILIDADE_IMPACTO')"
+                >
+                  Risco × Impacto (5×5)
+                  @if (filtroProbabilidade() || filtroImpacto()) {
+                    <span class="tab-dot" aria-hidden="true"></span>
+                  }
+                </button>
+              </div>
+              @if (possuiFiltroMatrizAtivo()) {
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="limparFiltroCelulaMatriz()">
+                  Limpar célula
+                </button>
+              }
+            </div>
+            <div class="riscos-heatmap-legend" title="Tom mais intenso = maior quantidade de riscos na célula">
+              <span class="legend-item"><span class="legend-swatch hm-baixo-2"></span>Baixo</span>
+              <span class="legend-item"><span class="legend-swatch hm-medio-2"></span>Médio</span>
+              <span class="legend-item"><span class="legend-swatch hm-alto-2"></span>Alto</span>
+              <span class="legend-item"><span class="legend-swatch hm-critico-2"></span>Crítico</span>
+            </div>
+          </div>
+
+          @if (matrizAtiva() === 'RELEVANCIA_ATUACAO') {
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm riscos-matriz-table mb-0">
+                <thead>
                   <tr>
-                    <th class="bg-light text-dark align-middle">{{ linha.relevancia_label }}</th>
-                    @for (cel of linha.celulas; track cel.necessidade_atuacao) {
-                      <td
-                        class="text-center align-middle matriz-celula"
-                        [class]="'matriz-nivel-' + cel.nivel.toLowerCase() + (celulaSelecionada(cel) ? ' matriz-ativa' : '')"
-                        role="button"
-                        tabindex="0"
-                        (click)="alternarCelulaMatriz(cel)"
-                        (keydown.enter)="alternarCelulaMatriz(cel)"
-                      >
-                        <div class="fw-bold fs-6">{{ cel.total }}</div>
-                        <div class="small text-uppercase matriz-sub">{{ cel.nivel }}</div>
-                      </td>
+                    <th>Relevância \ Atuação</th>
+                    @for (col of data.matriz.colunas; track col.value) {
+                      <th class="text-center">{{ col.label }}</th>
                     }
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (linha of data.matriz.linhas; track linha.relevancia) {
+                    <tr>
+                      <th class="align-middle">{{ linha.relevancia_label }}</th>
+                      @for (cel of linha.celulas; track cel.necessidade_atuacao) {
+                        <td
+                          [ngClass]="classesCelulaHeatmap(cel.nivel, cel.intensidade, celulaSelecionada(cel))"
+                          role="button"
+                          tabindex="0"
+                          [title]="linha.relevancia_label + ' × ' + cel.necessidade_atuacao + ': ' + cel.total + ' risco(s) — ' + (cel.nivel_label || cel.nivel)"
+                          (click)="alternarCelulaMatriz(cel)"
+                          (keydown.enter)="alternarCelulaMatriz(cel)"
+                        >
+                          <div class="matriz-total">{{ cel.total }}</div>
+                          <div class="matriz-sub">{{ cel.nivel_label || cel.nivel }}</div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else if (data.matriz_probabilidade_impacto; as mpi) {
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm riscos-matriz-table riscos-matriz-pi mb-0">
+                <thead>
+                  <tr>
+                    <th>Probabilidade \ Impacto</th>
+                    @for (col of mpi.colunas; track col.value) {
+                      <th class="text-center">
+                        <div>{{ col.value }}</div>
+                        <div class="matriz-axis-sub">{{ col.label }}</div>
+                      </th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (linha of mpi.linhas; track linha.probabilidade) {
+                    <tr>
+                      <th class="align-middle text-nowrap">
+                        <span class="me-1">{{ linha.probabilidade }}</span>
+                        <span class="matriz-axis-sub-inline">{{ linha.probabilidade_label }}</span>
+                      </th>
+                      @for (cel of linha.celulas; track cel.impacto) {
+                        <td
+                          [ngClass]="classesCelulaHeatmap(cel.nivel, cel.intensidade, celulaPISelecionada(cel))"
+                          role="button"
+                          tabindex="0"
+                          [title]="'Probabilidade ' + cel.probabilidade + ' × Impacto ' + cel.impacto + ' (Score ' + cel.score + '): ' + cel.total + ' risco(s) — ' + cel.nivel_label"
+                          (click)="alternarCelulaMatrizPI(cel)"
+                          (keydown.enter)="alternarCelulaMatrizPI(cel)"
+                        >
+                          <div class="matriz-total">{{ cel.total }}</div>
+                          <div class="matriz-sub">{{ cel.nivel_label }} · {{ cel.score }}</div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         </div>
+
+        @if (data.exposicao_por_eixo.length > 0) {
+          <div class="riscos-card">
+            <h3 class="riscos-section-title mb-2">
+              {{ matrizAtiva() === 'RELEVANCIA_ATUACAO' ? 'Parâmetros Institucionais' : 'Escala Probabilidade × Impacto' }}
+            </h3>
+            @if (matrizAtiva() === 'RELEVANCIA_ATUACAO') {
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <div class="riscos-subtitle-label mb-1">Relevância (afetação à missão)</div>
+                  <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                    @for (rel of data.catalogos.relevancias; track rel.value) {
+                      <li class="mb-1"><strong class="text-dark">{{ rel.label }}:</strong> {{ rel.descricao }}</li>
+                    }
+                  </ul>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="riscos-subtitle-label mb-1">Necessidade de Atuação (urgência)</div>
+                  <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                    @for (at of data.catalogos.atuacoes; track at.value) {
+                      <li class="mb-1"><strong class="text-dark">{{ at.label }}:</strong> {{ at.descricao }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            } @else {
+              <div class="row g-2">
+                <div class="col-12 col-md-6">
+                  <div class="riscos-subtitle-label mb-1">Probabilidade (chance de ocorrência)</div>
+                  <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                    @for (pr of data.catalogos.probabilidades ?? []; track pr.value) {
+                      <li class="mb-1"><strong class="text-dark">{{ pr.value }} — {{ pr.label }}:</strong> {{ pr.descricao }}</li>
+                    }
+                  </ul>
+                </div>
+                <div class="col-12 col-md-6">
+                  <div class="riscos-subtitle-label mb-1">Impacto (severidade sobre a missão)</div>
+                  <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                    @for (im of data.catalogos.impactos ?? []; track im.value) {
+                      <li class="mb-1"><strong class="text-dark">{{ im.value }} — {{ im.label }}:</strong> {{ im.descricao }}</li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
 
       @if (data.exposicao_por_eixo.length > 0) {
-        <div class="col-12 col-lg-6 col-xxl-5">
+        <div class="col-12 col-xl-7">
           <div class="riscos-card h-100">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-              <h3 class="h6 fw-bold text-dark mb-0">Exposição Estratégica por Eixo Temático</h3>
+            <div class="riscos-card-header-bar mb-2">
+              <h3 class="riscos-section-title">Exposição Estratégica por Eixo Temático</h3>
               @if (filtroEixoId()) {
                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" (click)="filtroEixoId.set(''); aplicarFiltros()">
                   Limpar eixo
@@ -269,15 +399,15 @@
               }
             </div>
             <div class="table-responsive">
-              <table class="table table-sm table-hover align-middle mb-0 riscos-tabela">
+              <table class="table table-sm table-hover align-middle mb-0 riscos-tabela riscos-eixo-table">
                 <thead>
                   <tr>
-                    <th>Eixo Temático</th>
-                    <th class="text-end">Riscos</th>
-                    <th class="text-end">Crít./Alt.</th>
-                    <th class="text-end">KRs</th>
-                    <th class="text-end">Ações</th>
-                    <th style="width: 26%">Mitigação</th>
+                    <th style="width: 50%">Eixo Temático</th>
+                    <th class="text-center" style="width: 8%">Riscos</th>
+                    <th class="text-center" style="width: 10%">Crít./Alt.</th>
+                    <th class="text-center" style="width: 7%">KRs</th>
+                    <th class="text-center" style="width: 8%">Ações</th>
+                    <th class="text-center" style="width: 17%">Mitigação</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -291,20 +421,20 @@
                         <span class="eixo-dot me-2" [style.backgroundColor]="ex.cor"></span>
                         <span class="fw-semibold text-dark">{{ ex.nome }}</span>
                       </td>
-                      <td class="text-end fw-semibold">{{ ex.total_riscos }}</td>
-                      <td class="text-end">{{ ex.criticos_altos }}</td>
-                      <td class="text-end">{{ ex.krs_expostos }}</td>
-                      <td class="text-end">{{ ex.entregas_vinculadas }}</td>
+                      <td class="text-center fw-semibold">{{ ex.total_riscos }}</td>
+                      <td class="text-center">{{ ex.criticos_altos }}</td>
+                      <td class="text-center">{{ ex.krs_expostos }}</td>
+                      <td class="text-center">{{ ex.entregas_vinculadas }}</td>
                       <td>
                         @if (ex.mitigacao_media_pct !== null) {
-                          <div class="d-flex align-items-center gap-2">
-                            <div class="progress flex-fill" style="height: 6px;">
-                              <div class="progress-bar bg-primary" [style.width.%]="ex.mitigacao_media_pct"></div>
+                          <div class="riscos-mit-bar">
+                            <div class="riscos-progress-track flex-fill">
+                              <div class="riscos-progress-fill" [style.width.%]="ex.mitigacao_media_pct"></div>
                             </div>
-                            <span class="small fw-semibold text-dark">{{ ex.mitigacao_media_pct | number:'1.1-1' }}%</span>
+                            <span class="fw-semibold text-dark">{{ ex.mitigacao_media_pct | number:'1.1-1' }}%</span>
                           </div>
                         } @else {
-                          <span class="text-muted small">-</span>
+                          <span class="text-muted">—</span>
                         }
                       </td>
                     </tr>
@@ -314,52 +444,73 @@
             </div>
           </div>
         </div>
-      }
-
-      <div [class]="data.exposicao_por_eixo.length > 0 ? 'col-12 col-xxl-3' : 'col-12 col-lg-5 col-xl-6'">
-        <div class="riscos-card h-100">
-          <h3 class="h6 fw-bold text-dark mb-2">Parâmetros Institucionais</h3>
-          <div class="mb-2">
-            <div class="fw-semibold small text-primary mb-1">Relevância (afetação à missão)</div>
-            <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
-              @for (rel of data.catalogos.relevancias; track rel.value) {
-                <li class="mb-1"><strong class="text-dark">{{ rel.label }}:</strong> {{ rel.descricao }}</li>
-              }
-            </ul>
-          </div>
-          <div class="border-top pt-2 mt-2">
-            <div class="fw-semibold small text-primary mb-1">Necessidade de Atuação (urgência)</div>
-            <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
-              @for (at of data.catalogos.atuacoes; track at.value) {
-                <li class="mb-1"><strong class="text-dark">{{ at.label }}:</strong> {{ at.descricao }}</li>
-              }
-            </ul>
+      } @else {
+        <div class="col-12 col-lg-5">
+          <div class="riscos-card h-100">
+            <h3 class="riscos-section-title mb-2">
+              {{ matrizAtiva() === 'RELEVANCIA_ATUACAO' ? 'Parâmetros Institucionais' : 'Escala Probabilidade × Impacto' }}
+            </h3>
+            @if (matrizAtiva() === 'RELEVANCIA_ATUACAO') {
+              <div class="mb-2">
+                <div class="riscos-subtitle-label mb-1">Relevância (afetação à missão)</div>
+                <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                  @for (rel of data.catalogos.relevancias; track rel.value) {
+                    <li class="mb-1"><strong class="text-dark">{{ rel.label }}:</strong> {{ rel.descricao }}</li>
+                  }
+                </ul>
+              </div>
+              <div class="border-top pt-2 mt-2">
+                <div class="riscos-subtitle-label mb-1">Necessidade de Atuação (urgência)</div>
+                <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                  @for (at of data.catalogos.atuacoes; track at.value) {
+                    <li class="mb-1"><strong class="text-dark">{{ at.label }}:</strong> {{ at.descricao }}</li>
+                  }
+                </ul>
+              </div>
+            } @else {
+              <div class="mb-2">
+                <div class="riscos-subtitle-label mb-1">Probabilidade (chance de ocorrência)</div>
+                <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                  @for (pr of data.catalogos.probabilidades ?? []; track pr.value) {
+                    <li class="mb-1"><strong class="text-dark">{{ pr.value }} — {{ pr.label }}:</strong> {{ pr.descricao }}</li>
+                  }
+                </ul>
+              </div>
+              <div class="border-top pt-2 mt-2">
+                <div class="riscos-subtitle-label mb-1">Impacto (severidade sobre a missão)</div>
+                <ul class="list-unstyled small text-secondary mb-0 riscos-param-list">
+                  @for (im of data.catalogos.impactos ?? []; track im.value) {
+                    <li class="mb-1"><strong class="text-dark">{{ im.value }} — {{ im.label }}:</strong> {{ im.descricao }}</li>
+                  }
+                </ul>
+              </div>
+            }
           </div>
         </div>
-      </div>
+      }
     </div>
 
     <!-- Lista de Riscos -->
     <div class="riscos-card mb-3">
-      <div class="d-flex justify-content-between align-items-center mb-2">
-        <h3 class="h6 fw-bold text-dark mb-0">Catálogo de Riscos ({{ data.riscos.length }})</h3>
+      <div class="riscos-catalogo-header mb-2">
+        <h3 class="riscos-section-title">Catálogo de Riscos ({{ data.riscos.length }})</h3>
       </div>
 
       @if (data.riscos.length > 0) {
         <div class="table-responsive">
-          <table class="table table-sm table-hover align-middle mb-0 riscos-tabela">
+          <table class="table table-sm table-hover align-middle mb-0 riscos-tabela riscos-catalogo-table">
             <thead>
               <tr>
-                <th style="width: 7%">Código</th>
-                <th>Risco Institucional</th>
-                <th style="width: 9%">Relevância</th>
-                <th style="width: 9%">Atuação</th>
-                <th style="width: 8%">Nível</th>
-                <th style="width: 11%">Mitigação Real</th>
-                <th style="width: 15%">Estrutura &amp; Estratégia</th>
-                <th style="width: 11%">Responsáveis</th>
-                <th style="width: 10%">Status</th>
-                <th class="text-end" style="width: 11%">Ações</th>
+                <th class="text-center" style="width: 5%">Código</th>
+                <th style="width: 32%">Risco Institucional</th>
+                <th class="text-center" style="width: 6.5%">Relevância</th>
+                <th class="text-center" style="width: 6.5%">Atuação</th>
+                <th class="text-center" style="width: 8%">Nível / P×I</th>
+                <th class="text-center" style="width: 9.5%">Mitigação</th>
+                <th class="text-center" style="width: 11.5%">Estrutura &amp; Estratégia</th>
+                <th class="text-center" style="width: 7.5%">Responsáveis</th>
+                <th class="text-center" style="width: 7.5%">Status</th>
+                <th class="text-end" style="width: 6%">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -369,45 +520,51 @@
                   (click)="selecionarRisco(r)"
                   style="cursor: pointer;"
                 >
-                  <td class="fw-bold text-dark">{{ r.codigo }}</td>
+                  <td class="text-center fw-bold text-dark text-nowrap">{{ r.codigo }}</td>
                   <td>
                     <div class="fw-semibold text-dark">{{ r.titulo }}</div>
-                    <div class="text-secondary small">
+                    <div class="riscos-cell-sub text-secondary">
                       {{ r.categoria_label }}
                       @if (r.eixos_relacionados.length > 0) {
                         ·
                         @for (ex of r.eixos_relacionados; track ex.id; let last = $last) {
-                          <span class="text-primary">{{ ex.nome }}</span>@if (!last) {, }
+                          <span class="text-dark">{{ ex.nome }}</span>@if (!last) {, }
                         }
                       }
                     </div>
                   </td>
-                  <td class="small">{{ r.relevancia_label }}</td>
-                  <td class="small">{{ r.atuacao_label }}</td>
-                  <td>
+                  <td class="text-center">{{ r.relevancia_label }}</td>
+                  <td class="text-center">{{ r.atuacao_label }}</td>
+                  <td class="text-center">
                     <span [class]="badgeNivelClasse(r.nivel_inerente)">{{ r.nivel_inerente_label }}</span>
+                    <div class="riscos-cell-sub text-secondary mt-1">P{{ r.probabilidade }}×I{{ r.impacto }} ({{ r.probabilidade * r.impacto }})</div>
                   </td>
-                  <td class="small">
-                    @if (r.indice_mitigacao_pct !== null) {
+                  <td class="text-center">
+                    @if (r.grau_mitigacao) {
+                      <div class="fw-semibold text-dark">{{ r.grau_mitigacao }}</div>
+                      <div class="riscos-cell-sub text-secondary">
+                        {{ r.contadores.entregas + r.contadores.projetos }} ação(ões) · {{ r.indice_mitigacao_pct !== null ? (r.indice_mitigacao_pct | number:'1.0-1') + '%' : '—' }}
+                      </div>
+                    } @else if (r.indice_mitigacao_pct !== null) {
                       <div class="fw-semibold text-dark">{{ r.indice_mitigacao_pct | number:'1.0-1' }}%</div>
                     } @else {
-                      <span class="text-muted">-</span>
+                      <span class="text-muted">—</span>
                     }
                     @if (r.qtd_acoes_atrasadas > 0) {
-                      <div class="text-danger small">{{ r.qtd_acoes_atrasadas }} em atraso</div>
+                      <div class="riscos-cell-sub text-danger">{{ r.qtd_acoes_atrasadas }} em atraso</div>
                     }
                   </td>
-                  <td class="small text-secondary">
+                  <td class="text-center text-secondary">
                     {{ r.contadores.fatores }} fat. · {{ r.contadores.consequencias }} conseq. · {{ r.contadores.objetivos }} KRs · {{ r.contadores.entregas + r.contadores.projetos }} ações
                   </td>
-                  <td class="small text-dark">{{ r.responsaveis_siglas || '-' }}</td>
-                  <td class="small">
+                  <td class="text-center text-dark">{{ r.responsaveis_siglas || '-' }}</td>
+                  <td class="text-center">
                     <span class="badge-risco badge-neutro">{{ r.status_label }}</span>
                     @if (r.alertas_dinamicos?.possui_alerta_gatilho) {
-                      <div class="text-danger small fw-semibold mt-1">Gatilho / Desvio</div>
+                      <div class="riscos-cell-sub text-danger fw-semibold mt-1">Gatilho / Desvio</div>
                     }
                     @if (r.revisao_atrasada) {
-                      <div class="text-danger small fw-semibold mt-1">Revisão vencida</div>
+                      <div class="riscos-cell-sub text-danger fw-semibold mt-1">Revisão vencida</div>
                     }
                   </td>
                   <td class="text-end text-nowrap" (click)="$event.stopPropagation()">
@@ -417,12 +574,12 @@
                       </button>
                     }
                     @if (permissoes().editar) {
-                      <button type="button" class="btn btn-outline-primary btn-xs me-1" title="Editar risco" (click)="abrirEditarRisco(r)">
+                      <button type="button" class="btn btn-outline-secondary btn-xs me-1" title="Editar risco" (click)="abrirEditarRisco(r)">
                         <i class="bi bi-pencil"></i>
                       </button>
                     }
                     @if (permissoes().excluir) {
-                      <button type="button" class="btn btn-outline-danger btn-xs" title="Excluir risco" (click)="excluirRisco(r)">
+                      <button type="button" class="btn btn-outline-secondary btn-xs" title="Excluir risco" (click)="excluirRisco(r)">
                         <i class="bi bi-trash"></i>
                       </button>
                     }
@@ -444,7 +601,7 @@
       <div class="riscos-card">
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 border-bottom pb-2 mb-3">
           <div>
-            <span class="text-primary fw-bold small">{{ r.codigo }} · {{ r.categoria_label }}</span>
+            <span class="riscos-subtitle-label">{{ r.codigo }} · {{ r.categoria_label }}</span>
             <h3 class="h5 fw-bold text-dark mb-1">{{ r.titulo }}</h3>
             <div class="d-flex flex-wrap gap-2 small">
               <span [class]="badgeNivelClasse(r.nivel_inerente)">Nível Inerente: {{ r.nivel_inerente_label }}</span>
@@ -462,19 +619,19 @@
               }
             </div>
           </div>
-          <div class="d-flex gap-2">
+          <div class="riscos-actions-row">
             @if (permissoes().contingencia) {
               <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirModalIncidente(r)">
                 <i class="bi bi-exclamation-circle me-1"></i>Registrar Incidente
               </button>
             }
             @if (permissoes().revisar) {
-              <button type="button" class="btn btn-outline-primary btn-sm" (click)="abrirModalRevisao(r)">
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirModalRevisao(r)">
                 <i class="bi bi-arrow-repeat me-1"></i>Reavaliar
               </button>
             }
             @if (permissoes().editar) {
-              <button type="button" class="btn btn-primary btn-sm" (click)="abrirEditarRisco(r)">
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="abrirEditarRisco(r)">
                 <i class="bi bi-pencil me-1"></i>Editar Ficha
               </button>
             }
@@ -543,7 +700,7 @@
         @if (abaFicha() === 'GERAL') {
           <div class="row g-3">
             <div class="col-md-8">
-              <div class="fw-semibold text-primary small text-uppercase mb-1">O que é (Evento de Risco)</div>
+              <div class="riscos-subtitle-label text-uppercase mb-1">O que é (Evento de Risco)</div>
               <p class="mb-3">{{ r.descricao_evento }}</p>
               @if (r.origem_referencia_texto) {
                 <div class="fw-semibold text-secondary small text-uppercase mb-1">Contexto / Origem ({{ r.origem_diagnostico }})</div>
@@ -591,7 +748,7 @@
                 @for (f of r.fatores; track f.id ?? $index) {
                   <div class="border rounded p-2 mb-2">
                     <div class="d-flex justify-content-between small mb-1">
-                      <span class="fw-semibold text-primary">{{ f.tipo_label }}</span>
+                      <span class="riscos-subtitle-label">{{ f.tipo_label }}</span>
                       <span class="text-secondary">Peso: {{ f.peso_causal }} · {{ f.controlavel ? 'Controlável' : 'Externo' }}</span>
                     </div>
                     <div class="fw-semibold text-dark small">{{ f.titulo }}</div>
@@ -610,7 +767,7 @@
                 @for (c of r.consequencias; track c.id ?? $index) {
                   <div class="border rounded p-2 mb-2">
                     <div class="d-flex justify-content-between small mb-1">
-                      <span class="fw-semibold text-primary">{{ c.dimensao_label }}</span>
+                      <span class="riscos-subtitle-label">{{ c.dimensao_label }}</span>
                       <span class="text-secondary">Severidade: {{ c.severidade }}</span>
                     </div>
                     <div class="fw-semibold text-dark small">{{ c.titulo }}</div>
@@ -644,7 +801,7 @@
                     @if (ob.objetivo_pai_nome) {
                       <div class="text-secondary small">Objetivo: {{ ob.objetivo_pai_nome }}</div>
                     }
-                    <div class="text-primary small mt-1">{{ ob.tipo_vinculo_label }}</div>
+                    <div class="text-secondary small mt-1">{{ ob.tipo_vinculo_label }}</div>
                   </div>
                 }
               } @else {
@@ -695,8 +852,8 @@
                           <td>{{ en.data_fim || '-' }}</td>
                           <td>
                             <div class="fw-semibold">{{ en.progresso_realizado | number:'1.0-1' }}%</div>
-                            <div class="progress mt-1" style="height: 5px;">
-                              <div class="progress-bar bg-primary" [style.width.%]="en.progresso_realizado"></div>
+                            <div class="riscos-progress-track mt-1">
+                              <div class="riscos-progress-fill" [style.width.%]="en.progresso_realizado"></div>
                             </div>
                           </td>
                         </tr>
@@ -752,7 +909,7 @@
                 @for (m of r.medidas_adotadas; track m.id ?? $index) {
                   <div class="border rounded p-2 mb-2">
                     <div class="d-flex justify-content-between small mb-1">
-                      <span class="fw-semibold text-primary">{{ m.categoria || 'Medida Institucional' }}</span>
+                      <span class="riscos-subtitle-label">{{ m.categoria || 'Medida Institucional' }}</span>
                       <span class="text-secondary">{{ m.status_label }}</span>
                     </div>
                     <div class="fw-semibold text-dark small">{{ m.titulo }}</div>
@@ -771,7 +928,7 @@
                 @for (p of r.providencias_sugeridas; track p.id ?? $index) {
                   <div class="border rounded p-2 mb-2">
                     <div class="d-flex justify-content-between small mb-1">
-                      <span class="fw-semibold text-primary">{{ p.categoria || 'Providência Sugerida' }}</span>
+                      <span class="riscos-subtitle-label">{{ p.categoria || 'Providência Sugerida' }}</span>
                       <span class="text-secondary">Prioridade: {{ p.prioridade }} · {{ p.status_label }}</span>
                     </div>
                     <div class="fw-semibold text-dark small">{{ p.titulo }}</div>
@@ -784,7 +941,7 @@
                           <i class="bi bi-check2-circle me-1"></i>Convertida em Ação Setorial
                         </span>
                       } @else if (permissoes().editar && p.id) {
-                        <button type="button" class="btn btn-outline-primary btn-xs" (click)="abrirModalConverterMedida(r, p)">
+                        <button type="button" class="btn btn-outline-secondary btn-xs" (click)="abrirModalConverterMedida(r, p)">
                           <i class="bi bi-arrow-right-square me-1"></i>Converter em Ação Setorial
                         </button>
                       }
@@ -893,9 +1050,9 @@
 @if (modalFormAberta() && painel(); as data) {
   <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">{{ formModel.id ? 'Editar Risco Institucional' : 'Novo Risco Institucional' }}</h5>
+      <div class="modal-content sigma-modal-card">
+        <div class="modal-header border-bottom">
+          <div class="fw-bold text-dark" style="font-size: 1rem;">{{ formModel.id ? 'Editar Risco Institucional' : 'Novo Risco Institucional' }}</div>
           <button type="button" class="btn-close" (click)="fecharModalForm()"></button>
         </div>
 
@@ -1040,7 +1197,7 @@
               <div class="col-md-6">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <h6 class="fw-bold mb-0">Fatores / Causas</h6>
-                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarFator()">+ Adicionar Fator</button>
+                  <button type="button" class="btn btn-outline-secondary btn-xs" (click)="adicionarFator()">+ Adicionar Fator</button>
                 </div>
                 @for (f of formModel.fatores; track $index) {
                   <div class="border rounded p-2 mb-2 bg-light">
@@ -1072,7 +1229,7 @@
               <div class="col-md-6">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <h6 class="fw-bold mb-0">Consequências Potenciais</h6>
-                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarConsequencia()">+ Adicionar Consequência</button>
+                  <button type="button" class="btn btn-outline-secondary btn-xs" (click)="adicionarConsequencia()">+ Adicionar Consequência</button>
                 </div>
                 @for (c of formModel.consequencias; track $index) {
                   <div class="border rounded p-2 mb-2 bg-light">
@@ -1109,7 +1266,7 @@
               <div class="col-md-6">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <h6 class="fw-bold mb-0">Medidas Adotadas / Em Andamento</h6>
-                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarMedidaAdotada()">+ Adicionar Medida</button>
+                  <button type="button" class="btn btn-outline-secondary btn-xs" (click)="adicionarMedidaAdotada()">+ Adicionar Medida</button>
                 </div>
                 @for (m of formModel.medidas_adotadas; track $index) {
                   <div class="border rounded p-2 mb-2 bg-light">
@@ -1137,7 +1294,7 @@
               <div class="col-md-6">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <h6 class="fw-bold mb-0">O que pode ser feito (Providências)</h6>
-                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarProvidenciaSugerida()">+ Adicionar Providência</button>
+                  <button type="button" class="btn btn-outline-secondary btn-xs" (click)="adicionarProvidenciaSugerida()">+ Adicionar Providência</button>
                 </div>
                 @for (p of formModel.providencias_sugeridas; track $index) {
                   <div class="border rounded p-2 mb-2 bg-light">
@@ -1188,7 +1345,7 @@
                     </select>
                   </div>
                   <div class="col-1">
-                    <button type="button" class="btn btn-outline-primary btn-sm w-100" (click)="adicionarObjetivo()">+</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" (click)="adicionarObjetivo()">+</button>
                   </div>
                 </div>
                 @for (ob of formModel.objetivos; track ob.planejamento_objetivo_id; let idx = $index) {
@@ -1223,7 +1380,7 @@
                     </select>
                   </div>
                   <div class="col-1">
-                    <button type="button" class="btn btn-outline-primary btn-sm w-100" (click)="adicionarProjeto()">+</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" (click)="adicionarProjeto()">+</button>
                   </div>
                 </div>
                 @for (pr of formModel.projetos; track pr.projeto_id; let idx = $index) {
@@ -1245,7 +1402,7 @@
                         <option [value]="pc.id">{{ pc.nome }}</option>
                       }
                     </select>
-                    <button type="button" class="btn btn-outline-primary" (click)="adicionarProcesso()">+</button>
+                    <button type="button" class="btn btn-outline-secondary" (click)="adicionarProcesso()">+</button>
                   </div>
                   @for (pc of formModel.processos; track pc.cadeia_valor_processo_id; let idx = $index) {
                     <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 small bg-light">
@@ -1287,7 +1444,7 @@
                     </select>
                   </div>
                   <div class="col-md-2">
-                    <button type="button" class="btn btn-outline-primary btn-sm w-100" [disabled]="buscandoEntregas()" (click)="pesquisarEntregas()">
+                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" [disabled]="buscandoEntregas()" (click)="pesquisarEntregas()">
                       {{ buscandoEntregas() ? 'Buscando...' : 'Buscar Entregas' }}
                     </button>
                   </div>
@@ -1316,7 +1473,7 @@
                               @if (entregaJaVinculada(item.id)) {
                                 <span class="badge-risco badge-baixo">Vinculada</span>
                               } @else {
-                                <button type="button" class="btn btn-outline-primary btn-xs" (click)="vincularEntrega(item)">
+                                <button type="button" class="btn btn-outline-secondary btn-xs" (click)="vincularEntrega(item)">
                                   + Vincular
                                 </button>
                               }
@@ -1349,7 +1506,7 @@
               <div class="col-md-8">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                   <h6 class="fw-bold mb-0">Planos de Contingência</h6>
-                  <button type="button" class="btn btn-outline-primary btn-xs" (click)="adicionarContingencia()">+ Adicionar Contingência</button>
+                  <button type="button" class="btn btn-outline-secondary btn-xs" (click)="adicionarContingencia()">+ Adicionar Contingência</button>
                 </div>
                 @for (cg of formModel.contingencias; track $index) {
                   <div class="border rounded p-2 mb-2 bg-light">
@@ -1384,7 +1541,7 @@
                       <option [value]="u.id">{{ u.sigla }} — {{ u.nome }}</option>
                     }
                   </select>
-                  <button type="button" class="btn btn-outline-primary" (click)="adicionarUnidadeCo()">+</button>
+                  <button type="button" class="btn btn-outline-secondary" (click)="adicionarUnidadeCo()">+</button>
                 </div>
                 @for (uc of formModel.unidades; track $index) {
                   <div class="d-flex justify-content-between align-items-center border rounded px-2 py-1 mb-1 small">
@@ -1397,9 +1554,9 @@
           }
         </div>
 
-        <div class="modal-footer">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="fecharModalForm()">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarRisco()">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" [disabled]="salvando()" (click)="salvarRisco()">
             {{ salvando() ? 'Salvando...' : 'Salvar Risco' }}
           </button>
         </div>
@@ -1412,9 +1569,9 @@
 @if (modalRevisaoAberta() && painel(); as data) {
   <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
     <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">Registrar Reavaliação Periódica</h5>
+      <div class="modal-content sigma-modal-card">
+        <div class="modal-header border-bottom">
+          <div class="fw-bold text-dark" style="font-size: 1rem;">Registrar Reavaliação Periódica</div>
           <button type="button" class="btn-close" (click)="modalRevisaoAberta.set(false)"></button>
         </div>
         <div class="modal-body">
@@ -1470,9 +1627,9 @@
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalRevisaoAberta.set(false)">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarRevisao()">Salvar Reavaliação</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" [disabled]="salvando()" (click)="salvarRevisao()">Salvar Reavaliação</button>
         </div>
       </div>
     </div>
@@ -1483,9 +1640,9 @@
 @if (modalIncidenteAberta()) {
   <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
     <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">Registrar Incidente / Ocorrência</h5>
+      <div class="modal-content sigma-modal-card">
+        <div class="modal-header border-bottom">
+          <div class="fw-bold text-dark" style="font-size: 1rem;">Registrar Incidente / Ocorrência</div>
           <button type="button" class="btn-close" (click)="modalIncidenteAberta.set(false)"></button>
         </div>
         <div class="modal-body">
@@ -1513,9 +1670,9 @@
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalIncidenteAberta.set(false)">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="salvarIncidente()">Registrar Incidente</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" [disabled]="salvando()" (click)="salvarIncidente()">Registrar Incidente</button>
         </div>
       </div>
     </div>
@@ -1526,9 +1683,9 @@
 @if (modalConverterAberta() && painel(); as data) {
   <div class="modal fade show d-block" tabindex="-1" style="background: rgba(15, 23, 42, 0.55);">
     <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h5 class="modal-title fw-bold">Converter Providência em Ação Setorial</h5>
+      <div class="modal-content sigma-modal-card">
+        <div class="modal-header border-bottom">
+          <div class="fw-bold text-dark" style="font-size: 1rem;">Converter Providência em Ação Setorial</div>
           <button type="button" class="btn-close" (click)="modalConverterAberta.set(false)"></button>
         </div>
         <div class="modal-body">
@@ -1562,9 +1719,9 @@
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-footer border-top">
           <button type="button" class="btn btn-outline-secondary btn-sm" (click)="modalConverterAberta.set(false)">Cancelar</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="salvando()" (click)="confirmarConverterMedida()">
+          <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" [disabled]="salvando()" (click)="confirmarConverterMedida()">
             {{ salvando() ? 'Convertendo...' : 'Criar Entrega Setorial e Vincular' }}
           </button>
         </div>

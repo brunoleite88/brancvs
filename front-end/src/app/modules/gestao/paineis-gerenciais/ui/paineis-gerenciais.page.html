@@ -1,15 +1,27 @@
 <app-breadcrumb></app-breadcrumb>
 
-<div class="container-fluid px-4 py-3">
-  <h2>Painéis Gerenciais</h2>
+<div class="sigma-list-page">
+  <div class="sigma-list-header">
+    <div>
+      <h2 class="sigma-list-title">Painéis Gerenciais</h2>
+      <p class="sigma-list-subtitle">Monitoramento estratégico, execução setorial, conformidade, projetos, repactuações e riscos institucionais</p>
+    </div>
+  </div>
 
-  <div class="row mt-4">
+  <div class="row g-3 mt-1">
     @for (painel of paineis; track painel.rota) {
-      <div class="col-6 col-sm-4 col-md-3 mb-3">
-        <div class="card h-100 painel-card" (click)="navegarPara(painel.rota)" role="button" tabindex="0" (keydown.enter)="navegarPara(painel.rota)">
-          <div class="card-body text-center d-flex flex-column justify-content-start pt-4">
-            <i [class]="painel.icon" style="font-size: 3rem; color: #1369f0;" aria-hidden="true"></i>
-            <h3 class="fs-5 fw-semibold mt-3">{{ painel.titulo }}</h3>
+      <div class="col-6 col-sm-4 col-md-3">
+        <div
+          class="card h-100 painel-card border"
+          style="border-color: #e2e8f0; border-radius: 6px; cursor: pointer;"
+          (click)="navegarPara(painel.rota)"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="navegarPara(painel.rota)"
+        >
+          <div class="card-body text-center d-flex flex-column justify-content-start pt-4 pb-4">
+            <i [class]="painel.icon" style="font-size: 2.25rem; color: #334155;" aria-hidden="true"></i>
+            <h3 class="fs-6 fw-semibold mt-3 mb-0" style="color: #0f172a;">{{ painel.titulo }}</h3>
           </div>
         </div>
       </div>

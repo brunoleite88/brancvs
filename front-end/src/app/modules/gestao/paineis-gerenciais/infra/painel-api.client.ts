@@ -71,13 +71,17 @@ export interface ProjetoResumoItem {
   lider: string;
   unidades_participantes: string;
   status: string;
+  status_codigo?: 'EXECUCAO' | 'CONCLUIDO' | 'PLANEJADO';
+  status_sgpe?: string;
   prazo: string;
+  data_inicio?: string | null;
+  data_fim?: string | null;
   objetivo: string;
   krs_vinculados: string;
   progresso: number;
-  numero_processo_sei?: string;
-  fonte_financiamento?: string;
-  risco_principal?: string;
+  numero_processo_sei?: string | null;
+  fonte_financiamento?: string | null;
+  risco_principal?: string | null;
   marcos?: ProjetoMarcoItem[];
 }
 
@@ -85,6 +89,8 @@ export interface ProjetosPainelResponse {
   totais: {
     total: number;
     em_execucao: number;
+    concluidos?: number;
+    planejados?: number;
     em_implantacao: number;
     em_elaboracao: number;
     media_progresso: number;
@@ -114,6 +120,7 @@ export interface CockpitRegrasFarol {
   dias_alerta_vencimento: number;
   limite_vermelho_atrasos: number;
   repactuacao_pendente_alerta: boolean;
+  exigir_checkin_mensal_farol?: boolean;
   incluir_planos_nao_ativos: boolean;
   contabilizar_etiquetas_sgpe_prazo: boolean;
   unidades_consolidadoras: string[];
@@ -138,7 +145,7 @@ export interface CockpitConfig {
   macro_areas: CockpitMacroAreaConfig[];
   regras_farol: CockpitRegrasFarol;
   opcoes: {
-    aba_estrategica_padrao: 'eixos' | 'pilares';
+    aba_estrategica_padrao: 'eixos' | 'kpis' | 'pilares';
     status_planos_padrao: 'VALIDOS' | 'ATIVO' | 'HOMOLOGANDO' | 'CONCLUIDO';
   };
 }
@@ -233,9 +240,12 @@ export interface CockpitUnidadeDetalhe {
   total_entregas: number;
   entregas_atrasadas: number;
   entregas_vencendo: number;
+  entregas_com_checkin_mes?: number;
+  entregas_sem_checkin_mes?: number;
   progresso_medio: number;
   farol: 'VERDE' | 'AMARELO' | 'VERMELHO';
   situacao: string;
+  farol_detalhe?: string;
   farol_motivos: string[];
   pilar_predominante: string;
   repactuacoes_pendentes: number;
@@ -341,7 +351,7 @@ export interface RepactuacaoItem {
   unidade_sigla: string;
   unidade_nome: string;
   ciclo: string;
-  numero_processo_sei?: string;
+  numero_processo_sei?: string | null;
   tipo: 'PRAZO' | 'META' | 'ESCOPO' | 'OUTRO';
   motivo: string;
   descricao_ajuste: string;
@@ -383,7 +393,7 @@ export interface RepactuacaoTotais {
   homologadas: number;
   rejeitadas: number;
   unidades_impactadas: number;
-  taxa_homologacao: number;
+  taxa_homologacao: number | null;
 }
 
 export interface RepactuacoesResponse {

@@ -1,334 +1,324 @@
-<div class="br-mainpanel">
-  <app-breadcrumb />
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h2 class="mb-0">Planos e Execução</h2>
-    <br-button emphasis="primary" (click)="novoPlano()">
-      <i class="fas fa-plus mr-1"></i>Novo plano de trabalho
-    </br-button>
+<div class="sigma-list-page">
+  <div class="pt-2">
+    <app-breadcrumb />
   </div>
 
-  <form [formGroup]="filters" class="mb-3">
-    <div class="br-card">
-      <div class="card-content">
+  <!-- Toolbar padrão Ações Setoriais / SIGMA -->
+  <div class="sigma-toolbar hidden-print">
+    <h3>
+      <i class="bi bi-file-earmark-text"></i>
+      Planos e Execução
+    </h3>
+    <div class="sigma-toolbar-right">
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-primary" (click)="novoPlano()">
+          <i class="bi bi-plus-circle"></i>
+          <span class="ms-2">Novo plano de trabalho</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
-        <!-- BLOCO PRINCIPAL -->
-        <div class="row g-3 align-items-end mb-3">
+  <!-- Filtros padrão SIGMA -->
+  <form [formGroup]="filters" class="sigma-filter-box hidden-print">
+    <div class="row g-2 align-items-end">
+      <div class="col-12 col-sm-6 col-md-3">
+        <label class="form-label">Período: Início</label>
+        <input type="date"
+               class="form-control"
+               formControlName="periodo_inicio"
+               (change)="onFilterChange()" />
+      </div>
 
-          <div class="col-12 col-sm-6 col-md-3">
-            <div class="br-input w-100">
-              <label>Período: Início</label>
-              <input type="date"
-                    formControlName="periodo_inicio"
-                    (change)="onFilterChange()" />
-            </div>
+      <div class="col-12 col-sm-6 col-md-3">
+        <label class="form-label">Período: Fim</label>
+        <input type="date"
+               class="form-control"
+               formControlName="periodo_fim"
+               (change)="onFilterChange()" />
+      </div>
+
+      <div class="col-12 col-md-6">
+        <div class="d-flex flex-wrap gap-3 align-items-center pb-2 m-0">
+          @if (isChefia) {
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="minha_equipe"
+                   formControlName="minha_equipe"
+                   (change)="onFilterChange()" />
+            <label class="form-check-label" for="minha_equipe">Meus subordinados</label>
+          </div>
+          }
+
+          @if (!isParticipante) {
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="incluir_subordinadas"
+                   formControlName="incluir_subordinadas"
+                   (change)="onFilterChange()" />
+            <label class="form-check-label" for="incluir_subordinadas">Unidades subordinadas</label>
+          </div>
+          }
+
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="vigentes"
+                   formControlName="vigentes"
+                   (change)="onFilterChange()" />
+            <label class="form-check-label" for="vigentes">Plano do dia</label>
           </div>
 
-          <div class="col-12 col-sm-6 col-md-3">
-            <div class="br-input w-100">
-              <label>Período: Fim</label>
-              <input type="date"
-                    formControlName="periodo_fim"
-                    (change)="onFilterChange()" />
-            </div>
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="incluir_arquivados"
+                   formControlName="incluir_arquivados"
+                   (change)="onFilterChange()" />
+            <label class="form-check-label" for="incluir_arquivados">Arquivados</label>
           </div>
 
-          <!-- CHECKS -->
-          <div class="col-12 col-md-6">
-            <div class="d-flex flex-wrap gap-3">
-
-              @if (isChefia) {
-              <div class="br-switch icon small mr-3">
-                <input type="checkbox"
-                      id="minha_equipe"
-                      formControlName="minha_equipe"
-                      (change)="onFilterChange()" />
-                <label for="minha_equipe">Meus subordinados</label>
-              </div>
-              }
-
-              @if (!isParticipante) {
-              <div class="br-switch icon small mr-3">
-                <input type="checkbox"
-                      id="incluir_subordinadas"
-                      formControlName="incluir_subordinadas"
-                      (change)="onFilterChange()" />
-                <label for="incluir_subordinadas">Unidades subordinadas</label>
-              </div>
-              }
-
-              <div class="br-switch icon small mr-3">
-                <input type="checkbox"
-                      id="vigentes"
-                      formControlName="vigentes"
-                      (change)="onFilterChange()" />
-                <label for="vigentes">Plano do dia</label>
-              </div>
-
-              <div class="br-switch icon small mr-3">
-                <input type="checkbox"
-                      id="incluir_arquivados"
-                      formControlName="incluir_arquivados"
-                      (change)="onFilterChange()" />
-                <label for="incluir_arquivados">Arquivados</label>
-              </div>
-
-              @if (!isParticipante) {
-              <div class="br-switch icon small">
-                <input type="checkbox"
-                      id="meus_planos"
-                      formControlName="meus_planos"
-                      (change)="onFilterChange()" />
-                <label for="meus_planos">Meus Planos</label>
-              </div>
-              }
-
-            </div>
+          @if (!isParticipante) {
+          <div class="form-check form-switch mb-0">
+            <input type="checkbox"
+                   class="form-check-input"
+                   id="meus_planos"
+                   formControlName="meus_planos"
+                   (change)="onFilterChange()" />
+            <label class="form-check-label" for="meus_planos">Meus Planos</label>
           </div>
+          }
         </div>
+      </div>
+    </div>
 
-        <!-- FILTRO AVANÇADO -->
-        @if (advanced()) {
-          <div class="br-divider"></div>
+    @if (advanced()) {
+    <div class="row g-2 mt-2 pt-2 border-top">
+      <div class="col-12 col-sm-4 col-md-2">
+        <label class="form-label">#ID</label>
+        <input type="text"
+               class="form-control"
+               formControlName="numero"
+               (input)="onFilterChange()" />
+      </div>
 
-          <div class="row g-3 mt-2">
+      <div class="col-12 col-sm-8 col-md-3">
+        <label class="form-label">Usuário</label>
+        <input type="text"
+               class="form-control"
+               formControlName="usuario"
+               [disabled]="isParticipante"
+               (input)="onFilterChange()" />
+      </div>
 
-            <div class="col-12 col-sm-4 col-md-2">
-              <div class="br-input w-100">
-                <label>#ID</label>
-                <input type="text"
-                      formControlName="numero"
-                      (input)="onFilterChange()" />
-              </div>
-            </div>
+      <div class="col-12 col-md-3">
+        <label class="form-label">Unidade</label>
+        <input type="text"
+               class="form-control"
+               formControlName="unidade_regramento"
+               (input)="onFilterChange()" />
+      </div>
 
-            <div class="col-12 col-sm-8 col-md-3">
-              <div class="br-input w-100">
-                <label>Usuário</label>
-                <input type="text"
-                      formControlName="usuario"
-                      [disabled]="isParticipante"
-                      (input)="onFilterChange()" />
-              </div>
-            </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label">Modalidade</label>
+        <select class="form-select" formControlName="tipo_modalidade_id" (change)="onFilterChange()">
+          @for (o of modalidadeOptions(); track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </div>
 
-            <div class="col-12 col-md-3">
-              <div class="br-input w-100">
-                <label>Unidade</label>
-                <input type="text"
-                      formControlName="unidade_regramento"
-                      (input)="onFilterChange()" />
-              </div>
-            </div>
+      <div class="col-12 col-md-2">
+        <label class="form-label">Status</label>
+        <select class="form-select" formControlName="status" (change)="onFilterChange()">
+          @for (o of statusOptions; track o.value) {
+            <option [value]="o.value">{{ o.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    }
 
-            <div class="col-12 col-md-2">
-              <br-select
-                label="Modalidade"
-                brTodosSentinel
-                formControlName="tipo_modalidade_id"
-                [options]="modalidadeOptions()"
-                class="w-100">
-              </br-select>
-            </div>
-
-            <div class="col-12 col-md-2">
-              <br-select
-                label="Status"
-                brTodosSentinel
-                formControlName="status"
-                [options]="statusOptions"
-                class="w-100">
-              </br-select>
-            </div>
-
-          </div>
-        }
-
-        <!-- AÇÕES -->
-        <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end mt-3">
-
-          <br-button emphasis="secondary" (click)="onConsultar()">
-            <i class="fas fa-search mr-1"></i>Consultar
-          </br-button>
-
-          <br-button emphasis="tertiary" (click)="toggleAdvanced()">
-            <i class="fas fa-filter mr-1"></i>Filtro avançado
-          </br-button>
-
-          <br-button emphasis="tertiary" (click)="limparFiltros()">
-            <i class="fas fa-times mr-1"></i>Limpar filtros
-          </br-button>
-
-        </div>
-
+    <div class="sigma-filter-actions">
+      <div class="btn-group" role="group" aria-label="Ações de filtro">
+        <button type="button" class="btn btn-outline-success" (click)="onConsultar()">
+          <i class="bi bi-filter-circle"></i> Consultar
+        </button>
+        <button type="button" class="btn btn-outline-secondary" [class.active]="advanced()" (click)="toggleAdvanced()">
+          <i class="bi bi-funnel"></i> Filtro avançado
+        </button>
+        <button type="button" class="btn btn-outline-danger" (click)="limparFiltros()">
+          <i class="bi bi-x-circle"></i> Limpar filtros
+        </button>
       </div>
     </div>
   </form>
+
   @if (facade.loading()) {
-  <div class="d-flex justify-content-center p-5">
-    <div class="br-loading" role="progressbar" aria-label="carregando"></div>
+  <div class="text-center py-5 text-muted">
+    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+    Carregando planos de trabalho...
   </div>
   }
 
-  <div class="br-table">
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col" style="cursor:pointer; white-space:nowrap" tabindex="0"
-                (click)="onSort('numero')" (keydown.enter)="onSort('numero')" (keydown.space)="onSort('numero')"
-                [attr.aria-sort]="facade.orderBy() === 'numero' ? (facade.orderDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              Número
-              @if (facade.orderBy() === 'numero') {
-                <span aria-hidden="true">{{ facade.orderDir() === 'asc' ? '▲' : '▼' }}</span>
-              } @else {
-                <span aria-hidden="true" style="opacity:0.35">⇅</span>
-              }
-            </th>
-            <th scope="col" style="cursor:pointer; white-space:nowrap" tabindex="0"
-                (click)="onSort('usuario_nome')" (keydown.enter)="onSort('usuario_nome')" (keydown.space)="onSort('usuario_nome')"
-                [attr.aria-sort]="facade.orderBy() === 'usuario_nome' ? (facade.orderDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
-              Usuário
-              @if (facade.orderBy() === 'usuario_nome') {
-                <span aria-hidden="true">{{ facade.orderDir() === 'asc' ? '▲' : '▼' }}</span>
-              } @else {
-                <span aria-hidden="true" style="opacity:0.35">⇅</span>
-              }
-            </th>
-            <th scope="col">Unidade</th>
-            <th scope="col">Modalidade</th>
-            <th scope="col">Status</th>
-            <th scope="col">Período</th>
-            <th scope="col">Ações</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (p of facade.items(); track p.id) {
-          <tr>
-            <td data-th="Número">
-              <br-button class="p-0" (click)="detalhesDoPlano(p)">
-                {{ p.numero }}
-              </br-button>
-            </td>
-            <td data-th="Usuário">{{ p.usuario?.nome_exibicao || '-' }}</td>
-            <td data-th="Unidade">{{ p.unidade?.sigla || '-' }}<br><small class="text-muted">{{ p.programa?.nome || '' }}</small></td>
-            <td data-th="Modalidade">{{ p.modalidade_pgd_label || '-' }}</td>
-            <td data-th="Status">
-              <br-tag shape="rounded" density="small" [bgColor]="statusClass(p.status)" [label]="statusLabel(p.status, p)"></br-tag>
-              @if ($any(p).aguardando_avaliacao > 0 && statusGroups.avaliavel.includes(p.status)) {
-                <br-tag class="ml-1" shape="rounded" density="small" bgColor="#f39c12" label="Aguardando Avaliação"></br-tag>
-              }
-              @if ($any(p).aguardando_reavaliacao > 0 && statusGroups.avaliavel.includes(p.status)) {
-                <br-tag class="ml-1" shape="rounded" density="small" bgColor="#e67e22" label="Aguardando Reavaliação"></br-tag>
-              }
-              @if ($any(p).reavaliado > 0) {
-                <br-tag class="ml-1" shape="rounded" density="small" bgColor="#2980b9" label="Reavaliado"></br-tag>
-              }
-              @if (p.data_arquivamento) {
-                <br-tag class="ml-1" shape="rounded" density="small" bgColor="#81088b" label="Arquivado" title="Arquivado em {{ p.data_arquivamento | date:'dd/MM/yyyy' }}"></br-tag>
-              }
-            </td>
-            <td data-th="Período">
-              <div class="d-flex align-items-center">
-                {{ p.data_inicio | date:'dd/MM/yyyy' }} - {{ p.data_fim | date:'dd/MM/yyyy' }}
-                @if (isPlanoDoDia(p)) {
-                  <i class="fas fa-calendar-day ml-1" title="Plano do dia" aria-label="Plano do dia"></i>
-                }
-              </div>
-            </td>
-            <td data-th="Ações">
-              <div class="d-flex gap-1 align-items-center">
-                <br-button shape="circle" (click)="detalhesDoPlano(p)" title="Visualizar" ariaLabel="Visualizar plano">
-                  <i class="fas fa-search"></i>
-                </br-button>
-                @if (policy.podeVerAcoes()) {
-                <div class="btn-group">
-                  <br-button shape="circle" data-bs-toggle="dropdown" aria-expanded="false" title="Mais ações" ariaLabel="Mais ações">
-                    <i class="fas fa-ellipsis-v"></i>
-                  </br-button>
-                  <ul class="dropdown-menu dropdown-menu-end">
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeEditar(p)" (click)="policy.podeEditar(p) && editarPlano(p)">
-                        <i class="fas fa-pen-to-square"></i> Editar
-                      </a>
-                    </li>
-                    @if (policy.podeCancelarAssinatura(p)) {
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="cancelarAssinaturaPlano(p)">
-                        <i class="fas fa-ban"></i> Cancelar Assinatura
-                      </a>
-                    </li>
-                    } @else {
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeAssinar(p)" (click)="policy.podeAssinar(p) && assinarPlano(p)">
-                        <i class="fas fa-pen-fancy"></i> Assinar
-                      </a>
-                    </li>
-                    }
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeCancelar(p)" (click)="policy.podeCancelar(p) && iniciarCancelamento(p)">
-                        <i class="fas fa-times-circle"></i> Cancelar
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeEncerrar(p)" (click)="policy.podeEncerrar(p) && iniciarEncerramento(p)">
-                        <i class="fas fa-stop-circle"></i> Encerrar
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeArquivar(p)" (click)="policy.podeArquivar(p) && arquivarPlano(p)">
-                        <i class="fas fa-archive"></i> Arquivar
-                      </a>
-                    </li>
-                    @if (policy.podeDesarquivar(p)) {
-                      <li>
-                        <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="desarquivarPlano(p)">
-                          <i class="fas fa-box-open"></i> Desarquivar
-                        </a>
-                      </li>
-                    }
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeClonar(p)" (click)="policy.podeClonar(p) && clonarPlano(p)">
-                        <i class="fas fa-clone"></i> Clonar
-                      </a>
-                    </li>
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeExcluir(p)" (click)="policy.podeExcluir(p) && excluirPlano(p)">
-                        <i class="fas fa-trash"></i> Excluir
-                      </a>
-                    </li>
-                    @if (policy.podeVerLogs()) {
-                    <li>
-                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="abrirLogs(p)">
-                        <i class="fas fa-list-alt"></i> Logs
-                      </a>
-                    </li>
-                    }
-                  </ul>
-                </div>
-                }
-              </div>
-            </td>
-          </tr>
-          }
-          @if (facade.items().length === 0 && !facade.loading()) {
-          <tr>
-            <td colspan="7" class="text-center p-3">
-              <div class="br-message warning">
-                <div class="icon"><i class="fas fa-exclamation-triangle fa-lg" aria-hidden="true"></i></div>
-                <div class="content">
-                  @if (filters.controls.vigentes.value) {
-                    <span class="message-title">Nenhum plano de trabalho do dia encontrado.</span>
+  <div class="table-responsive">
+    <table class="table table-hover sigma-grid-table">
+      <thead>
+        <tr>
+          <th scope="col" class="text-center" style="cursor:pointer; white-space:nowrap; width: 100px;" tabindex="0"
+              (click)="onSort('numero')" (keydown.enter)="onSort('numero')" (keydown.space)="onSort('numero')"
+              [attr.aria-sort]="facade.orderBy() === 'numero' ? (facade.orderDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <strong>Número</strong>
+            @if (facade.orderBy() === 'numero') {
+              <span aria-hidden="true" class="ms-1">{{ facade.orderDir() === 'asc' ? '▲' : '▼' }}</span>
+            } @else {
+              <span aria-hidden="true" class="ms-1 text-muted">⇅</span>
+            }
+          </th>
+          <th scope="col" style="cursor:pointer; white-space:nowrap;" tabindex="0"
+              (click)="onSort('usuario_nome')" (keydown.enter)="onSort('usuario_nome')" (keydown.space)="onSort('usuario_nome')"
+              [attr.aria-sort]="facade.orderBy() === 'usuario_nome' ? (facade.orderDir() === 'asc' ? 'ascending' : 'descending') : 'none'">
+            <strong>Usuário</strong>
+            @if (facade.orderBy() === 'usuario_nome') {
+              <span aria-hidden="true" class="ms-1">{{ facade.orderDir() === 'asc' ? '▲' : '▼' }}</span>
+            } @else {
+              <span aria-hidden="true" class="ms-1 text-muted">⇅</span>
+            }
+          </th>
+          <th scope="col"><strong>Unidade</strong></th>
+          <th scope="col" class="text-center"><strong>Modalidade</strong></th>
+          <th scope="col" class="text-center"><strong>Status</strong></th>
+          <th scope="col" class="text-center"><strong>Período</strong></th>
+          <th scope="col" class="text-center" style="width: 130px;"><strong>Ações</strong></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of facade.items(); track p.id) {
+        <tr>
+          <td class="text-center" data-th="Número">
+            <a role="button" class="fw-semibold text-decoration-none" (click)="detalhesDoPlano(p)">
+              #{{ p.numero }}
+            </a>
+          </td>
+          <td class="fw-semibold text-dark" data-th="Usuário">{{ p.usuario?.nome_exibicao || '-' }}</td>
+          <td data-th="Unidade">
+            <div class="fw-semibold text-dark">{{ p.unidade?.sigla || '-' }}</div>
+            @if (p.programa?.nome) {
+              <div class="text-secondary">{{ p.programa?.nome }}</div>
+            }
+          </td>
+          <td class="text-center" data-th="Modalidade">{{ p.modalidade_pgd_label || '-' }}</td>
+          <td class="text-center" data-th="Status">
+            <div [ngClass]="statusTextClass(p.status)">{{ statusLabel(p.status, p) }}</div>
+            @if ($any(p).aguardando_avaliacao > 0 && statusGroups.avaliavel.includes(p.status)) {
+              <div class="text-secondary">Aguardando Avaliação</div>
+            }
+            @if ($any(p).aguardando_reavaliacao > 0 && statusGroups.avaliavel.includes(p.status)) {
+              <div class="text-secondary">Aguardando Reavaliação</div>
+            }
+            @if ($any(p).reavaliado > 0) {
+              <div class="text-secondary">Reavaliado</div>
+            }
+            @if (p.data_arquivamento) {
+              <div class="text-secondary" title="Arquivado em {{ p.data_arquivamento | date:'dd/MM/yyyy' }}">Arquivado</div>
+            }
+          </td>
+          <td class="text-center" data-th="Período">
+            <span>{{ p.data_inicio | date:'dd/MM/yyyy' }} - {{ p.data_fim | date:'dd/MM/yyyy' }}</span>
+            @if (isPlanoDoDia(p)) {
+              <i class="bi bi-calendar-check ms-1 text-secondary" title="Plano do dia" aria-label="Plano do dia"></i>
+            }
+          </td>
+          <td class="text-center" data-th="Ações">
+            <div class="btn-group" role="group">
+              <button type="button" class="btn btn-outline-primary" (click)="detalhesDoPlano(p)" title="Visualizar" aria-label="Visualizar plano">
+                <i class="bi bi-search"></i>
+              </button>
+              @if (policy.podeVerAcoes()) {
+              <div class="btn-group" role="group">
+                <button type="button" class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="Mais ações" aria-label="Mais ações">
+                  <i class="bi bi-three-dots"></i>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeEditar(p)" (click)="policy.podeEditar(p) && editarPlano(p)">
+                      <i class="fas fa-pen-to-square"></i> Editar
+                    </a>
+                  </li>
+                  @if (policy.podeCancelarAssinatura(p)) {
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="cancelarAssinaturaPlano(p)">
+                      <i class="fas fa-ban"></i> Cancelar Assinatura
+                    </a>
+                  </li>
                   } @else {
-                    <span class="message-title">Nenhum plano de trabalho encontrado.</span>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeAssinar(p)" (click)="policy.podeAssinar(p) && assinarPlano(p)">
+                      <i class="fas fa-pen-fancy"></i> Assinar
+                    </a>
+                  </li>
                   }
-                </div>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeCancelar(p)" (click)="policy.podeCancelar(p) && iniciarCancelamento(p)">
+                      <i class="fas fa-times-circle"></i> Cancelar
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeEncerrar(p)" (click)="policy.podeEncerrar(p) && iniciarEncerramento(p)">
+                      <i class="fas fa-stop-circle"></i> Encerrar
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeArquivar(p)" (click)="policy.podeArquivar(p) && arquivarPlano(p)">
+                      <i class="fas fa-archive"></i> Arquivar
+                    </a>
+                  </li>
+                  @if (policy.podeDesarquivar(p)) {
+                    <li>
+                      <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="desarquivarPlano(p)">
+                        <i class="fas fa-box-open"></i> Desarquivar
+                      </a>
+                    </li>
+                  }
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeClonar(p)" (click)="policy.podeClonar(p) && clonarPlano(p)">
+                      <i class="fas fa-clone"></i> Clonar
+                    </a>
+                  </li>
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" [class.disabled]="!policy.podeExcluir(p)" (click)="policy.podeExcluir(p) && excluirPlano(p)">
+                      <i class="fas fa-trash"></i> Excluir
+                    </a>
+                  </li>
+                  @if (policy.podeVerLogs()) {
+                  <li>
+                    <a class="dropdown-item d-flex align-items-center gap-2" role="button" (click)="abrirLogs(p)">
+                      <i class="fas fa-list-alt"></i> Logs
+                    </a>
+                  </li>
+                  }
+                </ul>
               </div>
-            </td>
-          </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+              }
+            </div>
+          </td>
+        </tr>
+        }
+        @if (facade.items().length === 0 && !facade.loading()) {
+        <tr>
+          <td colspan="7" class="text-center py-5 text-muted">
+            @if (filters.controls.vigentes.value) {
+              Nenhum plano de trabalho do dia encontrado.
+            } @else {
+              Nenhum plano de trabalho encontrado.
+            }
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
   </div>
 
   <app-v2-pagination class="mt-3 d-block" [page]="facade.page()" [lastPage]="facade.lastPage()" [total]="facade.total()" (pageChange)="onPageChange($event)" />
@@ -338,23 +328,18 @@
   <br-modal [show]="!!confirmacaoPendente()" [titleText]="confirmacaoPendente()?.titulo || ''" size="small" alignFooter="end" (brModalBeforeClose)="cancelarConfirmacao()">
     <p>{{ confirmacaoPendente()?.mensagem }}</p>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="cancelarConfirmacao()">Cancelar</br-button>
-      <br-button class="mx-1" emphasis="primary" (click)="confirmarAcao()">Confirmar</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarConfirmacao()">Cancelar</button>
+        <button type="button" class="btn btn-outline-primary" (click)="confirmarAcao()">Confirmar</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>
 
 <br-scrim [isOpen]="!!cancelandoPlano()" [disableCloseOnClick]="true">
   <br-modal [show]="!!cancelandoPlano()" titleText="Cancelar Plano de Trabalho" size="medium" alignFooter="end" initial-focus-selector="#justificativa_cancelamento" (brModalBeforeClose)="cancelarCancelamento()">
-    <div class="br-message warning">
-      <div class="icon"><i class="fas fa-exclamation-triangle fa-lg" aria-hidden="true"></i>
-      </div>
-      <div class="content" aria-label="Ao cancelar este Plano de Trabalho, ele não poderá ser clonado e todos os registros de execução já realizados serão desconsiderados. Esta ação é definitiva e não poderá ser desfeita." role="alert">
-        <span class="message-title">Atenção.</span>
-        <span class="message-body">
-          Ao cancelar este Plano de Trabalho, ele não poderá ser clonado e todos os registros de execução já realizados serão desconsiderados. Esta ação é definitiva e não poderá ser desfeita.
-        </span>
-      </div>
+    <div class="alert alert-light border text-dark mb-3" role="alert">
+      <strong>Atenção:</strong> Ao cancelar este Plano de Trabalho, ele não poderá ser clonado e todos os registros de execução já realizados serão desconsiderados. Esta ação é definitiva e não poderá ser desfeita.
     </div>
 
     <p class="mb-3">Informe o motivo do cancelamento do plano de trabalho de <strong>{{ cancelandoPlano()?.usuario?.nome_exibicao }}</strong>.</p>
@@ -369,8 +354,10 @@
       (input)="justificativaCancelamento.set($any($event.target).value)"
     ></br-textarea>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="cancelarCancelamento()">Voltar</br-button>
-      <br-button class="mx-1" emphasis="primary" [disabled]="!justificativaCancelamento().trim()" (click)="confirmarCancelamento()">Confirmar cancelamento</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarCancelamento()">Voltar</button>
+        <button type="button" class="btn btn-outline-danger" [disabled]="!justificativaCancelamento().trim()" (click)="confirmarCancelamento()">Confirmar cancelamento</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>
@@ -378,9 +365,8 @@
 <br-scrim [isOpen]="!!encerrando()" [disableCloseOnClick]="true">
   <br-modal [show]="!!encerrando()" titleText="Encerrar Plano de Trabalho" size="medium" alignFooter="end" (brModalBeforeClose)="cancelarEncerramento()">
     <div class="p-3">
-      <div class="br-message warning mb-3" role="alert">
-        <div class="icon"><i class="fas fa-exclamation-triangle"></i></div>
-        <div class="content">Ao encerrar este Plano de Trabalho, ele será válido apenas até a data de hoje, preservando os registros e avaliações já realizados. Esta ação é definitiva e não poderá ser desfeita. Deseja confirmar?</div>
+      <div class="alert alert-light border text-dark mb-3" role="alert">
+        Ao encerrar este Plano de Trabalho, ele será válido apenas até a data de hoje, preservando os registros e avaliações já realizados. Esta ação é definitiva e não poderá ser desfeita. Deseja confirmar?
       </div>
       <p class="mb-3">Informe o motivo do encerramento antecipado do plano de trabalho de <strong>{{ encerrando()?.usuario?.nome_exibicao }}</strong>.</p>
       <br-textarea
@@ -395,8 +381,10 @@
       ></br-textarea>
     </div>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="cancelarEncerramento()">Voltar</br-button>
-      <br-button class="mx-1" emphasis="primary" [disabled]="!justificativaEncerramento().trim()" (click)="confirmarEncerramento()">Confirmar encerramento</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="cancelarEncerramento()">Voltar</button>
+        <button type="button" class="btn btn-outline-danger" [disabled]="!justificativaEncerramento().trim()" (click)="confirmarEncerramento()">Confirmar encerramento</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>
@@ -417,8 +405,10 @@
       ></br-textarea>
     </div>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="assinatura.confirmandoGeracaoTCR.set(false)">Cancelar</br-button>
-      <br-button class="mx-1" emphasis="primary" (click)="assinatura.confirmarGeracaoTCR()" [disabled]="!assinatura.justificativaCHD().trim()">Confirmar</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="assinatura.confirmandoGeracaoTCR.set(false)">Cancelar</button>
+        <button type="button" class="btn btn-outline-success" (click)="assinatura.confirmarGeracaoTCR()" [disabled]="!assinatura.justificativaCHD().trim()">Confirmar</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>
@@ -429,9 +419,11 @@
       <p>{{ assinatura.mensagemConfirmacao }}</p>
     </div>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="assinatura.confirmandoAssinatura.set(false)">Cancelar</br-button>
-      <br-button class="mx-1" emphasis="secondary" (click)="verTcrDoPlanoAssinatura()"><i class="fas fa-file-signature mr-1"></i>Ver TCR</br-button>
-      <br-button class="mx-1" emphasis="primary" (click)="confirmarAssinaturaEAtualizar()">Confirmar</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="assinatura.confirmandoAssinatura.set(false)">Cancelar</button>
+        <button type="button" class="btn btn-outline-primary" (click)="verTcrDoPlanoAssinatura()"><i class="bi bi-file-earmark-check me-1"></i>Ver TCR</button>
+        <button type="button" class="btn btn-outline-success" (click)="confirmarAssinaturaEAtualizar()">Confirmar</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>
@@ -442,8 +434,10 @@
       <p>Deseja realmente cancelar sua assinatura?</p>
     </div>
     <div slot="footer">
-      <br-button class="mx-1" emphasis="secondary" (click)="assinatura.confirmandoCancelamento.set(false)">Voltar</br-button>
-      <br-button class="mx-1" emphasis="primary" (click)="confirmarCancelamentoEAtualizar()">Confirmar cancelamento</br-button>
+      <div class="btn-group" role="group">
+        <button type="button" class="btn btn-outline-secondary" (click)="assinatura.confirmandoCancelamento.set(false)">Voltar</button>
+        <button type="button" class="btn btn-outline-danger" (click)="confirmarCancelamentoEAtualizar()">Confirmar cancelamento</button>
+      </div>
     </div>
   </br-modal>
 </br-scrim>

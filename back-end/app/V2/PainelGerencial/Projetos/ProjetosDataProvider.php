@@ -17,9 +17,9 @@ class ProjetosDataProvider
     use ResolveHierarquiaPainel;
 
     private const SEGMENTOS = [
-        'Em Execução Prioritária',
-        'Em Implantação / Validação',
-        'Em Elaboração / Regulamentação',
+        'Em Execução',
+        'Concluído',
+        'Planejado',
     ];
 
     public function __construct(
@@ -33,14 +33,21 @@ class ProjetosDataProvider
 
     public function getResumo(): array
     {
-        $sgpeProjetos = DB::connection('tenant')->table('sgpe_projetos')->get();
-        $projetosGui = DB::connection('tenant')->table('projetos')->select('id', 'nome', 'progresso', 'status', 'numero_processo_sei')->get()->keyBy(function ($p) {
-            // Match [GT-XX] prefix
-            if (preg_match('/\[(GT-\d+)\]/i', $p->nome, $m)) {
-                return strtoupper($m[1]);
-            }
-            return $p->nome;
-        });
+        $sgpeProjetos = DB::connection('tenant')->table('sgpe_projetos')
+            ->orderBy('codigo')
+            ->get();
+
+        $projetosGui = DB::connection('tenant')->table('projetos')
+            ->whereNull('deleted_at')
+            ->select('id', 'nome', 'progresso', 'status', 'data_inicio', 'data_fim', 'numero_processo_sei')
+            ->get()
+            ->keyBy(function ($p) {
+                if (preg_match('/\[(GT-\d+)\]/i', (string) $p->nome, $m)) {
+                    return strtoupper($m[1]);
+                }
+
+                return (string) $p->nome;
+            });
 
         $tarefasPorProjeto = DB::connection('tenant')->table('projetos_tarefas')
             ->whereNull('deleted_at')
@@ -50,53 +57,50 @@ class ProjetosDataProvider
 
         $lista = [];
         $emExecucao = 0;
-        $emImplantacao = 0;
-        $emElaboracao = 0;
-        $totalProgresso = 0;
+        $concluidos = 0;
+        $planejados = 0;
+        $totalProgresso = 0.0;
         $totalMarcosGeral = 0;
         $totalMarcosConcluidos = 0;
 
         foreach ($sgpeProjetos as $sp) {
-            $guid = null;
-            $progresso = 0.0;
-            $codeUpper = strtoupper($sp->codigo);
-            if (isset($projetosGui[$codeUpper])) {
-                $p = $projetosGui[$codeUpper];
-                $guid = $p->id;
-                $progresso = (float) $p->progresso;
-            }
+            $codeUpper = strtoupper((string) $sp->codigo);
+            $projetoReal = $projetosGui[$codeUpper] ?? null;
 
-            $st = $sp->status;
-            if (stripos($st, 'Execução') !== false) {
+            $guid = $projetoReal?->id ?? null;
+            $progresso = $projetoReal ? round((float) $projetoReal->progresso, 1) : 0.0;
+            $statusCodigo = $this->normalizarStatusCodigo($projetoReal?->status ?? null, (string) ($sp->status ?? ''));
+            $statusLabel = $this->statusLabel($statusCodigo);
+
+            if ($statusCodigo === 'EXECUCAO') {
                 $emExecucao++;
-            } elseif (stripos($st, 'Implantação') !== false || stripos($st, 'Validação') !== false || stripos($st, 'Instalação') !== false) {
-                $emImplantacao++;
+            } elseif ($statusCodigo === 'CONCLUIDO') {
+                $concluidos++;
             } else {
-                $emElaboracao++;
+                $planejados++;
             }
 
             $totalProgresso += $progresso;
 
-            // Busca os marcos do projeto
             $tarefas = $guid && isset($tarefasPorProjeto[$guid]) ? $tarefasPorProjeto[$guid] : collect();
             $marcos = [];
-            $fonteFinanciamento = 'Recursos Ordinários / Tesouro';
-            $riscoPrincipal = 'Acompanhamento Regular';
+            $fonteFinanciamento = null;
+            $riscoPrincipal = null;
 
             foreach ($tarefas as $t) {
                 $totalMarcosGeral++;
-                if ($t->progresso >= 100 || $t->status === 'CONCLUIDO') {
+                if ((float) $t->progresso >= 100 || strtoupper((string) $t->status) === 'CONCLUIDO') {
                     $totalMarcosConcluidos++;
                 }
 
-                $tags = json_decode($t->etiquetas ?? '[]', true);
+                $tags = json_decode((string) ($t->etiquetas ?? '[]'), true);
                 if (is_array($tags)) {
                     foreach ($tags as $tag) {
-                        if (($tag['key'] ?? '') === 'fonte') {
-                            $fonteFinanciamento = $tag['value'];
+                        if (($tag['key'] ?? '') === 'fonte' && !empty($tag['value'])) {
+                            $fonteFinanciamento = (string) $tag['value'];
                         }
-                        if (($tag['key'] ?? '') === 'risco') {
-                            $riscoPrincipal = $tag['value'];
+                        if (($tag['key'] ?? '') === 'risco' && !empty($tag['value'])) {
+                            $riscoPrincipal = (string) $tag['value'];
                         }
                     }
                 }
@@ -105,12 +109,16 @@ class ProjetosDataProvider
                     'id' => $t->id,
                     'nome' => $t->nome,
                     'descricao' => $t->descricao,
-                    'data_inicio' => $t->data_inicio ? substr($t->data_inicio, 0, 10) : null,
-                    'data_fim' => $t->data_fim ? substr($t->data_fim, 0, 10) : null,
-                    'progresso' => (float) $t->progresso,
+                    'data_inicio' => $t->data_inicio ? substr((string) $t->data_inicio, 0, 10) : null,
+                    'data_fim' => $t->data_fim ? substr((string) $t->data_fim, 0, 10) : null,
+                    'progresso' => round((float) $t->progresso, 1),
                     'status' => $t->status,
                 ];
             }
+
+            $seiReal = $projetoReal && !empty(trim((string) $projetoReal->numero_processo_sei))
+                ? trim((string) $projetoReal->numero_processo_sei)
+                : null;
 
             $lista[] = [
                 'id' => $guid ?? (string) $sp->id,
@@ -119,12 +127,16 @@ class ProjetosDataProvider
                 'tipo' => $sp->tipo,
                 'lider' => $sp->lider,
                 'unidades_participantes' => $sp->unidades_participantes,
-                'status' => $sp->status,
+                'status' => $statusLabel,
+                'status_codigo' => $statusCodigo,
+                'status_sgpe' => $sp->status,
                 'prazo' => $sp->prazo,
+                'data_inicio' => $projetoReal?->data_inicio ? substr((string) $projetoReal->data_inicio, 0, 10) : null,
+                'data_fim' => $projetoReal?->data_fim ? substr((string) $projetoReal->data_fim, 0, 10) : null,
                 'objetivo' => $sp->objetivo,
                 'krs_vinculados' => $sp->krs_vinculados,
                 'progresso' => $progresso,
-                'numero_processo_sei' => $gui?->numero_processo_sei ?? ('PGE-PRO-2026/000' . substr($sp->codigo, -2)),
+                'numero_processo_sei' => $seiReal,
                 'fonte_financiamento' => $fonteFinanciamento,
                 'risco_principal' => $riscoPrincipal,
                 'marcos' => $marcos,
@@ -137,9 +149,11 @@ class ProjetosDataProvider
             'totais' => [
                 'total' => $total,
                 'em_execucao' => $emExecucao,
-                'em_implantacao' => $emImplantacao,
-                'em_elaboracao' => $emElaboracao,
-                'media_progresso' => $total > 0 ? round($totalProgresso / $total, 1) : 0,
+                'concluidos' => $concluidos,
+                'planejados' => $planejados,
+                'em_implantacao' => $concluidos,
+                'em_elaboracao' => $planejados,
+                'media_progresso' => $total > 0 ? round($totalProgresso / $total, 1) : 0.0,
                 'total_marcos' => $totalMarcosGeral,
                 'marcos_concluidos' => $totalMarcosConcluidos,
             ],
@@ -154,13 +168,14 @@ class ProjetosDataProvider
         $unidade = $hierarquia['unidade'];
         $filhas = $hierarquia['filhas'];
 
-        $sgpeProjetos = DB::connection('tenant')->table('sgpe_projetos')->get();
+        $resumo = $this->getResumo();
+        $projetos = $resumo['projetos'];
 
         $distribuicoes = [];
-        $distribuicoes[] = $this->calcularDistribuicaoUnidade($unidade, $sgpeProjetos);
+        $distribuicoes[] = $this->calcularDistribuicaoUnidade($unidade, $projetos);
 
         foreach ($filhas as $filha) {
-            $distribuicoes[] = $this->calcularDistribuicaoUnidade($filha, $sgpeProjetos);
+            $distribuicoes[] = $this->calcularDistribuicaoUnidade($filha, $projetos);
         }
 
         return (new IndicadorDTO(
@@ -169,42 +184,76 @@ class ProjetosDataProvider
         ))->ordenarSubordinadasPorTotal();
     }
 
-    private function calcularDistribuicaoUnidade(Unidade $unidade, $sgpeProjetos): DistribuicaoUnidadeDTO
+    /**
+     * @param array<int, array<string, mixed>> $projetos
+     */
+    private function calcularDistribuicaoUnidade(Unidade $unidade, array $projetos): DistribuicaoUnidadeDTO
     {
-        $sigla = strtoupper(trim($unidade->sigla));
+        $sigla = strtoupper(trim((string) $unidade->sigla));
         $execucao = 0;
-        $implantacao = 0;
-        $elaboracao = 0;
+        $concluido = 0;
+        $planejado = 0;
 
-        foreach ($sgpeProjetos as $sp) {
-            $lider = strtoupper($sp->lider ?? '');
-            $part = strtoupper($sp->unidades_participantes ?? '');
+        foreach ($projetos as $proj) {
+            $lider = strtoupper((string) ($proj['lider'] ?? ''));
+            $part = strtoupper((string) ($proj['unidades_participantes'] ?? ''));
 
-            // Check if unit is leader or participant or if root (PGE-MA) includes all
             $envolvido = ($sigla === 'PGE-MA') ||
-                         str_contains($lider, $sigla) ||
-                         str_contains($part, $sigla);
+                str_contains($lider, $sigla) ||
+                str_contains($part, $sigla);
 
             if ($envolvido) {
-                $st = $sp->status;
-                if (stripos($st, 'Execução') !== false) {
+                $codigo = (string) ($proj['status_codigo'] ?? 'PLANEJADO');
+                if ($codigo === 'EXECUCAO') {
                     $execucao++;
-                } elseif (stripos($st, 'Implantação') !== false || stripos($st, 'Validação') !== false || stripos($st, 'Instalação') !== false) {
-                    $implantacao++;
+                } elseif ($codigo === 'CONCLUIDO') {
+                    $concluido++;
                 } else {
-                    $elaboracao++;
+                    $planejado++;
                 }
             }
         }
 
-        $valores = [$execucao, $implantacao, $elaboracao];
-        $total = array_sum($valores);
+        $valores = [$execucao, $concluido, $planejado];
 
         return new DistribuicaoUnidadeDTO(
             unidadeId: (string) $unidade->id,
             unidadeSigla: $unidade->sigla,
             valores: $valores,
-            total: $total,
+            total: array_sum($valores),
         );
+    }
+
+    private function normalizarStatusCodigo(?string $statusProjeto, string $statusSgpe): string
+    {
+        $st = strtoupper(trim((string) $statusProjeto));
+        if ($st !== '') {
+            if (in_array($st, ['INICIADO', 'ATIVO', 'EM_ANDAMENTO'], true)) {
+                return 'EXECUCAO';
+            }
+            if (in_array($st, ['CONCLUIDO', 'FINALIZADO', 'AVALIADO'], true)) {
+                return 'CONCLUIDO';
+            }
+
+            return 'PLANEJADO';
+        }
+
+        if (stripos($statusSgpe, 'Execução') !== false) {
+            return 'EXECUCAO';
+        }
+        if (stripos($statusSgpe, 'Conclu') !== false) {
+            return 'CONCLUIDO';
+        }
+
+        return 'PLANEJADO';
+    }
+
+    private function statusLabel(string $codigo): string
+    {
+        return match ($codigo) {
+            'EXECUCAO' => 'Em Execução',
+            'CONCLUIDO' => 'Concluído',
+            default => 'Planejado',
+        };
     }
 }

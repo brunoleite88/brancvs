@@ -25,8 +25,15 @@ export class ProjetosPainelPage implements OnInit {
 
   readonly modoVisualizacao = signal<'CARDS' | 'CRONOGRAMA' | 'MATRIZ'>('CARDS');
   readonly filtroTexto = signal('');
-  readonly filtroStatus = signal<'TODOS' | 'EXECUCAO' | 'IMPLANTACAO' | 'ELABORACAO'>('TODOS');
+  readonly filtroStatus = signal<'TODOS' | 'EXECUCAO' | 'CONCLUIDO' | 'PLANEJADO'>('TODOS');
   readonly projetoSelecionado = signal<ProjetoResumoItem | null>(null);
+
+  readonly marcosEmAberto = computed(() => {
+    const t = this.dados()?.totais;
+    const total = t?.total_marcos ?? 0;
+    const concluidos = t?.marcos_concluidos ?? 0;
+    return Math.max(0, total - concluidos);
+  });
 
   readonly projetosFiltrados = computed(() => {
     const list = this.dados()?.projetos ?? [];
@@ -34,7 +41,6 @@ export class ProjetosPainelPage implements OnInit {
     const stFiltro = this.filtroStatus();
 
     return list.filter(p => {
-      // Filtro texto
       if (texto) {
         const match =
           p.codigo.toLowerCase().includes(texto) ||
@@ -42,28 +48,14 @@ export class ProjetosPainelPage implements OnInit {
           p.lider.toLowerCase().includes(texto) ||
           p.unidades_participantes.toLowerCase().includes(texto) ||
           p.krs_vinculados.toLowerCase().includes(texto) ||
-          (p.fonte_financiamento && p.fonte_financiamento.toLowerCase().includes(texto));
+          (!!p.fonte_financiamento && p.fonte_financiamento.toLowerCase().includes(texto)) ||
+          (!!p.numero_processo_sei && p.numero_processo_sei.toLowerCase().includes(texto));
         if (!match) return false;
       }
 
-      // Filtro status
-      if (stFiltro === 'EXECUCAO') {
-        return p.status.toLowerCase().includes('execu');
-      }
-      if (stFiltro === 'IMPLANTACAO') {
-        return (
-          p.status.toLowerCase().includes('implanta') ||
-          p.status.toLowerCase().includes('valida') ||
-          p.status.toLowerCase().includes('instala')
-        );
-      }
-      if (stFiltro === 'ELABORACAO') {
-        return (
-          !p.status.toLowerCase().includes('execu') &&
-          !p.status.toLowerCase().includes('implanta') &&
-          !p.status.toLowerCase().includes('valida') &&
-          !p.status.toLowerCase().includes('instala')
-        );
+      const code = p.status_codigo ?? this.inferStatusCode(p.status);
+      if (stFiltro !== 'TODOS' && code !== stFiltro) {
+        return false;
       }
 
       return true;
@@ -87,19 +79,25 @@ export class ProjetosPainelPage implements OnInit {
     });
   }
 
-  getStatusClass(status: string): string {
-    const s = status.toLowerCase();
-    if (s.includes('execu')) return 'badge-execucao';
-    if (s.includes('implanta') || s.includes('valida') || s.includes('instala')) return 'badge-implantacao';
-    return 'badge-elaboracao';
+  inferStatusCode(status: string): 'EXECUCAO' | 'CONCLUIDO' | 'PLANEJADO' {
+    const s = (status || '').toLowerCase();
+    if (s.includes('execu') || s.includes('iniciado')) return 'EXECUCAO';
+    if (s.includes('conclu')) return 'CONCLUIDO';
+    return 'PLANEJADO';
+  }
+
+  getStatusChipClass(proj: ProjetoResumoItem): string {
+    const code = proj.status_codigo ?? this.inferStatusCode(proj.status);
+    if (code === 'CONCLUIDO') return 'proj-chip proj-chip--done';
+    if (code === 'EXECUCAO') return 'proj-chip proj-chip--active';
+    return 'proj-chip proj-chip--planned';
   }
 
   getMarcoStatusClass(status: string): string {
     const s = (status || '').toUpperCase();
-    if (s === 'CONCLUIDO') return 'badge bg-success';
-    if (s === 'INICIADO') return 'badge bg-primary';
-    if (s === 'AGUARDANDO') return 'badge bg-warning text-dark';
-    return 'badge bg-secondary';
+    if (s === 'CONCLUIDO') return 'proj-chip proj-chip--done';
+    if (s === 'INICIADO') return 'proj-chip proj-chip--active';
+    return 'proj-chip proj-chip--planned';
   }
 
   abrirDetalhes(projeto: ProjetoResumoItem): void {

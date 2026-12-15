@@ -87,6 +87,7 @@ class CockpitConfigService
                 'dias_alerta_vencimento' => 15,
                 'limite_vermelho_atrasos' => 1,
                 'repactuacao_pendente_alerta' => true,
+                'exigir_checkin_mensal_farol' => true,
                 'incluir_planos_nao_ativos' => true,
                 'contabilizar_etiquetas_sgpe_prazo' => true,
                 'unidades_consolidadoras' => ['PGE-MA'],
@@ -200,6 +201,7 @@ class CockpitConfigService
             'dias_alerta_vencimento' => $this->clampInt($regrasIn['dias_alerta_vencimento'] ?? $default['regras_farol']['dias_alerta_vencimento'], 1, 180),
             'limite_vermelho_atrasos' => $this->clampInt($regrasIn['limite_vermelho_atrasos'] ?? $default['regras_farol']['limite_vermelho_atrasos'], 1, 999),
             'repactuacao_pendente_alerta' => (bool) ($regrasIn['repactuacao_pendente_alerta'] ?? $default['regras_farol']['repactuacao_pendente_alerta']),
+            'exigir_checkin_mensal_farol' => (bool) ($regrasIn['exigir_checkin_mensal_farol'] ?? $default['regras_farol']['exigir_checkin_mensal_farol']),
             'incluir_planos_nao_ativos' => (bool) ($regrasIn['incluir_planos_nao_ativos'] ?? $default['regras_farol']['incluir_planos_nao_ativos']),
             'contabilizar_etiquetas_sgpe_prazo' => (bool) ($regrasIn['contabilizar_etiquetas_sgpe_prazo'] ?? $default['regras_farol']['contabilizar_etiquetas_sgpe_prazo']),
             'unidades_consolidadoras' => $this->normalizarSiglas($regrasIn['unidades_consolidadoras'] ?? $default['regras_farol']['unidades_consolidadoras']),
@@ -207,7 +209,7 @@ class CockpitConfigService
 
         $opcoesIn = is_array($input['opcoes'] ?? null) ? $input['opcoes'] : [];
         $opcoes = [
-            'aba_estrategica_padrao' => in_array($opcoesIn['aba_estrategica_padrao'] ?? '', ['eixos', 'pilares'], true)
+            'aba_estrategica_padrao' => in_array($opcoesIn['aba_estrategica_padrao'] ?? '', ['eixos', 'kpis', 'pilares'], true)
                 ? $opcoesIn['aba_estrategica_padrao']
                 : $default['opcoes']['aba_estrategica_padrao'],
             'status_planos_padrao' => in_array($opcoesIn['status_planos_padrao'] ?? '', ['VALIDOS', 'ATIVO', 'HOMOLOGANDO', 'CONCLUIDO'], true)

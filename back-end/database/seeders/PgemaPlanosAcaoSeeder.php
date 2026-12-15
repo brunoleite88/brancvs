@@ -245,7 +245,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                     $temSei = !empty($processoSei) && stripos($processoSei, 'Verificar') === false;
 
                     // 9. Criar ou localizar o Plano de Ação Setorial legado (sem janela de elaboração)
-                    $nomePlano = "Plano de Ação Setorial (2026–2030) - {$sigla}";
+                    $nomePlano = "Plano de Ação Setorial (2027–2030) - {$sigla}";
                     $planoEntrega = PlanoEntrega::withTrashed()
                         ->where('unidade_id', $unidade->id)
                         ->where('planejamento_id', $planejamento->id)
@@ -256,6 +256,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                         $planoEntrega->restore();
                         $planoEntrega->update([
                             'nome' => $nomePlano,
+                            'data_inicio' => '2027-01-01 00:00:00',
                             'status' => 'ATIVO',
                             'programa_id' => $programa->id,
                         ]);
@@ -267,7 +268,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                             'planejamento_id' => $planejamento->id,
                             'numero' => $proximoNumero,
                             'nome' => $nomePlano,
-                            'data_inicio' => '2026-01-01 00:00:00',
+                            'data_inicio' => '2027-01-01 00:00:00',
                             'data_fim' => '2030-12-31 23:59:59',
                             'status' => 'ATIVO',
                             'programa_id' => $programa->id,
@@ -371,7 +372,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 'progresso_realizado' => $progressoRealizado,
                                 'homologado' => 1,
                                 'status_validacao' => 'APROVADA',
-                                'data_inicio' => '2026-01-01 00:00:00',
+                                'data_inicio' => '2027-01-01 00:00:00',
                                 'data_fim' => '2030-12-31 23:59:59',
                                 'etiquetas' => $etiquetas,
                             ]);

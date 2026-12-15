@@ -24,6 +24,7 @@ class EloquentPlanoEntregaEntregaProgressoReadRepository extends AbstractEloquen
         $progresso = $this->query()
             ->where('plano_entrega_entrega_id', $entregaId)
             ->orderBy('data_progresso', 'desc')
+            ->orderBy('created_at', 'desc')
             ->first();
 
         return $progresso;

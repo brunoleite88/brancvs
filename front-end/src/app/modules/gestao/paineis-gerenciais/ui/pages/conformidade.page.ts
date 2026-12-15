@@ -31,26 +31,32 @@ export class ConformidadePage implements OnInit {
 
   readonly origemDados = ORIGEM_DADOS;
 
+  readonly coresCheckin = ['#15803d', '#cbd5e1'];
+  readonly coresFluxoPlanos = ['#1e293b', '#b45309', '#15803d', '#cbd5e1'];
+  readonly coresCorregedoria = ['#15803d', '#94a3b8'];
+  readonly coresPrazos = ['#15803d', '#334155', '#b91c1c'];
+  readonly coresCobertura = ['#1e293b', '#cbd5e1'];
+
   readonly textos = {
     registroExecucaoPE: {
-      titulo: 'Cumprimento de Prazos das Ações nos Planos Setoriais',
-      info: 'Apresenta a distribuição percentual da tempestividade e cumprimento das ações previstas nos Planos Setoriais por unidade organizacional. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Regularidade de Check-in Mensal das Ações Setoriais',
+      info: 'Percentual de ações setoriais que possuem check-in registrado no período (ou já concluídas 100%) em relação às ações sem atualização no período.',
     },
     avaliacaoPE: {
-      titulo: 'Homologação e Validação dos Planos de Ação Setoriais',
-      info: 'Apresenta a situação de homologação dos Planos de Ação Setoriais por unidade organizacional. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Situação do Fluxo dos Planos de Ação Setoriais',
+      info: 'Distribuição real dos Planos de Ação Setoriais vigentes por etapa do fluxo (Ativo/Homologado, Em Homologação, Concluído/Avaliado ou Em Elaboração).',
     },
     registroExecucaoPT: {
-      titulo: 'Regularidade dos Relatórios Mensais de Atividades',
-      info: 'Apresenta a situação de envio e tempestividade dos Relatórios Mensais de Atividades por unidade organizacional. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Regularidade dos Relatórios Mensais (Corregedoria)',
+      info: 'Distribuição real dos Relatórios Mensais de Atividades registrados na Corregedoria no período (Assinado/Homologado vs. Em Rascunho).',
     },
     avaliacaoPT: {
-      titulo: 'Homologação dos Relatórios Periódicos de Atividades',
-      info: 'Apresenta a situação das avaliações e homologações dos relatórios de atividades pelas chefias imediatas. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Pontualidade de Prazos das Ações Setoriais',
+      info: 'Distribuição real das ações setoriais quanto ao prazo previsto (Concluída 100%, No prazo ou Atrasada com data final vencida).',
     },
     unidadesExecutorasPE: {
-      titulo: 'Existência de Plano de Ação Setorial vigente por Unidade',
-      info: 'Apresenta a distribuição percentual das Unidades da PGE-MA que possuem e que não possuem Plano de Ação Setorial vigente. A primeira linha do gráfico apresenta os dados da unidade selecionada e as seguintes detalham suas subordinadas.',
+      titulo: 'Existência de Plano de Ação Setorial Vigente por Unidade',
+      info: 'Distribuição real das unidades executoras da PGE-MA que possuem e que não possuem Plano de Ação Setorial vigente.',
     },
   };
 

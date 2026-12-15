@@ -11,8 +11,10 @@ import {
   GestaoRiscosFiltros,
   GestaoRiscosPainel,
   MatrizCelula,
+  MatrizPICelula,
   NecessidadeAtuacao,
   NivelRisco,
+  OrientacaoDocumentoRisco,
   PlanejamentoRiscoOption,
   RelevanciaRisco,
   RiscoConsequenciaItem,
@@ -85,6 +87,8 @@ export class GestaoRiscosPage implements OnInit {
   readonly salvando = signal<boolean>(false);
   readonly sincronizandoAlertas = signal<boolean>(false);
   readonly documentoSelecionado = signal<TipoDocumentoRisco>('PLANO_RISCOS');
+  readonly orientacaoDocumento = signal<OrientacaoDocumentoRisco>('paisagem');
+  readonly matrizAtiva = signal<'RELEVANCIA_ATUACAO' | 'PROBABILIDADE_IMPACTO'>('RELEVANCIA_ATUACAO');
   readonly exportando = signal<'pdf' | 'docx' | null>(null);
   readonly erroMensagem = signal<string | null>(null);
   readonly painel = signal<GestaoRiscosPainel | null>(null);
@@ -102,6 +106,8 @@ export class GestaoRiscosPage implements OnInit {
   readonly filtroObjetivoId = signal<string>('');
   readonly filtroRelevancia = signal<string>('');
   readonly filtroAtuacao = signal<string>('');
+  readonly filtroProbabilidade = signal<string>('');
+  readonly filtroImpacto = signal<string>('');
 
   // Modal Cadastro/Edição Bow-Tie
   readonly modalFormAberta = signal<boolean>(false);
@@ -270,7 +276,26 @@ export class GestaoRiscosPage implements OnInit {
     this.filtroObjetivoId.set('');
     this.filtroRelevancia.set('');
     this.filtroAtuacao.set('');
+    this.filtroProbabilidade.set('');
+    this.filtroImpacto.set('');
     void this.carregarPainel(true);
+  }
+
+  limparFiltroCelulaMatriz(): void {
+    this.filtroRelevancia.set('');
+    this.filtroAtuacao.set('');
+    this.filtroProbabilidade.set('');
+    this.filtroImpacto.set('');
+    void this.carregarPainel(true);
+  }
+
+  possuiFiltroMatrizAtivo(): boolean {
+    return !!(
+      this.filtroRelevancia() ||
+      this.filtroAtuacao() ||
+      this.filtroProbabilidade() ||
+      this.filtroImpacto()
+    );
   }
 
   alternarEixo(eixoId: string): void {
@@ -282,6 +307,8 @@ export class GestaoRiscosPage implements OnInit {
     const mesmo =
       this.filtroRelevancia() === cel.relevancia &&
       this.filtroAtuacao() === cel.necessidade_atuacao;
+    this.filtroProbabilidade.set('');
+    this.filtroImpacto.set('');
     if (mesmo) {
       this.filtroRelevancia.set('');
       this.filtroAtuacao.set('');
@@ -297,6 +324,44 @@ export class GestaoRiscosPage implements OnInit {
       this.filtroRelevancia() === cel.relevancia &&
       this.filtroAtuacao() === cel.necessidade_atuacao
     );
+  }
+
+  alternarCelulaMatrizPI(cel: MatrizPICelula): void {
+    const pStr = String(cel.probabilidade);
+    const iStr = String(cel.impacto);
+    const mesmo =
+      this.filtroProbabilidade() === pStr &&
+      this.filtroImpacto() === iStr;
+    this.filtroRelevancia.set('');
+    this.filtroAtuacao.set('');
+    if (mesmo) {
+      this.filtroProbabilidade.set('');
+      this.filtroImpacto.set('');
+    } else {
+      this.filtroProbabilidade.set(pStr);
+      this.filtroImpacto.set(iStr);
+    }
+    void this.carregarPainel(true);
+  }
+
+  celulaPISelecionada(cel: MatrizPICelula): boolean {
+    return (
+      this.filtroProbabilidade() === String(cel.probabilidade) &&
+      this.filtroImpacto() === String(cel.impacto)
+    );
+  }
+
+  classesCelulaHeatmap(nivel: NivelRisco | string, intensidade: number | undefined, ativa: boolean): string[] {
+    const n = String(nivel || 'MEDIO').toLowerCase();
+    const grau = Math.max(0, Math.min(3, Number(intensidade ?? 0)));
+    const classes = ['text-center', 'align-middle', 'matriz-celula', `hm-${n}-${grau}`];
+    if (grau === 0) {
+      classes.push('hm-vazia');
+    }
+    if (ativa) {
+      classes.push('matriz-ativa');
+    }
+    return classes;
   }
 
   selecionarRisco(risco: RiscoItem, aba?: AbaFichaType): void {
@@ -804,10 +869,11 @@ export class GestaoRiscosPage implements OnInit {
     try {
       const filtros = this.filtrosAtuais();
       const tipoDoc = this.documentoSelecionado();
+      const orientacao = this.orientacaoDocumento();
       const blob = await firstValueFrom(
         formato === 'pdf'
-          ? this.api.baixarPdf(filtros, tipoDoc)
-          : this.api.baixarDocx(filtros, tipoDoc)
+          ? this.api.baixarPdf(filtros, tipoDoc, orientacao)
+          : this.api.baixarDocx(filtros, tipoDoc, orientacao)
       );
       const unitId = this.filtroUnidadeId();
       const unitSigla = unitId
@@ -875,6 +941,8 @@ export class GestaoRiscosPage implements OnInit {
       planejamento_objetivo_id: this.filtroObjetivoId(),
       relevancia: this.filtroRelevancia(),
       necessidade_atuacao: this.filtroAtuacao(),
+      probabilidade: this.filtroProbabilidade(),
+      impacto: this.filtroImpacto(),
     };
   }
 

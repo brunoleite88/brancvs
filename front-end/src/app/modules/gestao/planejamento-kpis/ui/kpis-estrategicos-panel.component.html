@@ -1,0 +1,657 @@
+<div [class.sigma-list-page]="!modoEmbutido()" class="kpi-panel">
+  <!-- Toolbar completa apenas no modo página standalone (Planejamento) -->
+  @if (!modoEmbutido()) {
+    <div class="sigma-toolbar hidden-print">
+      <h3>
+        <i class="bi bi-graph-up-arrow"></i>
+        Indicadores Estratégicos (KPIs &amp; KRs)
+      </h3>
+
+      <div class="sigma-toolbar-right">
+        <div class="btn-group" role="group">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [class.active]="filtroVisivel()"
+            (click)="filtroVisivel.set(!filtroVisivel())"
+          >
+            <i class="bi bi-funnel"></i>
+            <span class="d-none d-md-inline-block ms-2">Filtros</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="carregando()"
+            (click)="carregar()"
+          >
+            <i class="bi bi-arrow-clockwise"></i>
+            <span class="d-none d-md-inline-block ms-2">Atualizar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (erroMensagem()) {
+    <div class="alert alert-danger mt-2 mb-2 py-2 px-3 small" role="alert">
+      <i class="bi bi-exclamation-circle me-1"></i>{{ erroMensagem() }}
+    </div>
+  }
+
+  <!-- Filtros sóbrios (padrão Elaboração / Execução) -->
+  @if (filtroVisivel() || modoEmbutido()) {
+    <div class="sigma-filter-box hidden-print">
+      <div class="row g-2">
+        <div class="col-6 col-md-2 col-lg-1">
+          <label class="form-label" for="kpi-ano">Ano</label>
+          <select
+            id="kpi-ano"
+            class="form-select"
+            [ngModel]="ano()"
+            (ngModelChange)="ano.set(+$event); carregar()"
+          >
+            @for (a of painel()?.anos_disponiveis ?? [2026, 2027, 2028, 2029, 2030]; track a) {
+              <option [value]="a">{{ a }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-3">
+          <label class="form-label" for="kpi-eixo">Eixo Estratégico</label>
+          <select
+            id="kpi-eixo"
+            class="form-select"
+            [ngModel]="eixoId()"
+            (ngModelChange)="eixoId.set($event); carregar()"
+          >
+            <option value="">Todos os eixos</option>
+            @for (ex of painel()?.filtros_disponiveis?.eixos ?? []; track ex.id) {
+              <option [value]="ex.id">{{ ex.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-12 col-md-3 col-lg-3">
+          <label class="form-label" for="kpi-unidade">Unidade vinculada</label>
+          <select
+            id="kpi-unidade"
+            class="form-select"
+            [ngModel]="unidadeId()"
+            (ngModelChange)="unidadeId.set($event); carregar()"
+          >
+            <option value="">Todas as unidades</option>
+            @for (u of painel()?.filtros_disponiveis?.unidades ?? []; track u.id) {
+              <option [value]="u.id">{{ u.sigla }} - {{ u.nome }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="col-6 col-md-3 col-lg-2">
+          <label class="form-label" for="kpi-farol">Situação</label>
+          <select
+            id="kpi-farol"
+            class="form-select"
+            [ngModel]="farol()"
+            (ngModelChange)="farol.set($event); carregar()"
+          >
+            <option value="TODOS">Todas</option>
+            <option value="NO_ALVO">No alvo (&ge; 70%)</option>
+            <option value="ATENCAO">Atenção (40–69%)</option>
+            <option value="CRITICO">Crítico (&lt; 40%)</option>
+            <option value="SEM_MEDICAO">Sem medição</option>
+          </select>
+        </div>
+
+        <div class="col-12 col-lg-3">
+          <label class="form-label" for="kpi-busca">Busca</label>
+          <input
+            id="kpi-busca"
+            type="text"
+            class="form-control"
+            placeholder="Código KR, indicador, fonte ou unidade..."
+            [ngModel]="busca()"
+            (ngModelChange)="busca.set($event)"
+            (keydown.enter)="carregar()"
+          />
+        </div>
+      </div>
+
+      <div class="sigma-filter-actions">
+        <div class="btn-group" role="group" aria-label="Filtrar e limpar">
+          <button type="button" class="btn btn-outline-success" [disabled]="carregando()" (click)="carregar()">
+            <i class="bi bi-filter-circle"></i> Filtrar
+          </button>
+          <button type="button" class="btn btn-outline-danger" [disabled]="carregando()" (click)="limparFiltros()">
+            <i class="bi bi-x-circle"></i> Limpar
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Faixa única sóbria de KPIs consolidados -->
+  @if (painel(); as p) {
+    <div class="sigma-kpi-strip kpi-summary-cols">
+      <div class="sigma-kpi-item" [class.is-active]="farol() === 'TODOS'" (click)="aplicarFarol('TODOS')">
+        <span class="sigma-kpi-label">KRs no escopo</span>
+        <span class="sigma-kpi-value">{{ p.resumo.total_krs }}</span>
+        <span class="sigma-kpi-sub">{{ p.resumo.krs_com_ficha }} com ficha técnica</span>
+      </div>
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Atingimento KPI ({{ p.ano_referencia }})</span>
+        <span class="sigma-kpi-value">
+          {{ p.resumo.atingimento_medio_kpi !== null ? (p.resumo.atingimento_medio_kpi + '%') : '—' }}
+        </span>
+        <span class="sigma-kpi-sub">{{ p.resumo.krs_medidos }} / {{ p.resumo.total_krs }} medido(s)</span>
+      </div>
+      <div class="sigma-kpi-item is-static">
+        <span class="sigma-kpi-label">Ações Setoriais (Ponderado)</span>
+        <span class="sigma-kpi-value">{{ p.resumo.progresso_ponderado_acoes }}%</span>
+        <span class="sigma-kpi-sub">Rollup por peso estratégico</span>
+      </div>
+      <div class="sigma-kpi-item" [class.is-active]="farol() === 'NO_ALVO'" (click)="aplicarFarol('NO_ALVO')">
+        <span class="sigma-kpi-label">No alvo / Atenção</span>
+        <span class="sigma-kpi-value">{{ p.resumo.no_alvo }} <span class="sigma-kpi-sub">/ {{ p.resumo.atencao }} atenção</span></span>
+        <span class="sigma-kpi-sub">{{ p.resumo.sem_medicao }} sem medição</span>
+      </div>
+      <div class="sigma-kpi-item" [class.is-active]="farol() === 'CRITICO'" (click)="aplicarFarol('CRITICO')">
+        <span class="sigma-kpi-label">Crítico</span>
+        <span class="sigma-kpi-value" [class.text-danger]="p.resumo.critico > 0">{{ p.resumo.critico }}</span>
+        <span class="sigma-kpi-sub">Abaixo de 40% ou atrasado</span>
+      </div>
+    </div>
+  }
+
+  <!-- Carregando -->
+  @if (carregando()) {
+    <div class="text-center py-5 text-muted">
+      <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+      Carregando indicadores e KRs estratégicos...
+    </div>
+  } @else if (!painel()?.eixos?.length) {
+    <div class="text-center py-5 text-muted border-top">
+      Nenhum KR encontrado com os filtros selecionados.
+    </div>
+  } @else {
+    <!-- Grupos por Eixo Estratégico (Banner ACIMA dos títulos de coluna, igual Execução) -->
+    @for (eixo of painel()!.eixos; track eixo.id) {
+      <div class="sigma-group-banner">
+        <div class="sigma-group-row-content">
+          <span class="fw-semibold text-dark">{{ eixo.nome }}</span>
+          <span class="sigma-group-stats small text-muted">
+            <span>{{ eixo.total_krs }} KR(s)</span>
+            <span>·</span>
+            <span>
+              KPI: <strong>{{ eixo.atingimento_medio_kpi !== null ? (eixo.atingimento_medio_kpi + '%') : 'Sem medição' }}</strong>
+            </span>
+            <span>·</span>
+            <span>Ações (ponderado): <strong>{{ eixo.progresso_ponderado_acoes }}%</strong></span>
+          </span>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover sigma-grid-table kpi-table">
+          <thead>
+            <tr>
+              <th style="width: 115px;">Código</th>
+              <th>Indicador / Key Result</th>
+              <th style="width: 155px;">Previsto ({{ painel()!.ano_referencia }})</th>
+              <th style="width: 165px;">Apurado (KPI)</th>
+              <th style="width: 165px;">Ações (Ponderado)</th>
+              <th style="width: 115px;">Situação</th>
+              <th style="width: 115px;">Opções</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (kr of eixo.krs; track kr.id) {
+              <tr>
+                <td class="sigma-okr-cell">
+                  <div class="sigma-okr-code">{{ kr.codigo }}</div>
+                  <div class="small text-muted">{{ kr.periodicidade }}</div>
+                </td>
+                <td class="text-start">
+                  <div class="fw-medium text-dark">{{ kr.titulo }}</div>
+                  <div class="small text-muted mt-1">
+                    @if (kr.objetivo_pai_nome) {
+                      <span>{{ kr.objetivo_pai_nome }}</span>
+                    }
+                    @if (kr.unidades_envolvidas.length) {
+                      <span> · Unidades: {{ kr.unidades_envolvidas.slice(0, 6).join(', ') }}@if (kr.unidades_envolvidas.length > 6) { +{{ kr.unidades_envolvidas.length - 6 }} }</span>
+                    }
+                  </div>
+                </td>
+                <td class="text-center">
+                  <div class="fw-semibold text-dark">{{ formatarValor(kr.meta_ano, kr.unidade_medida) }}</div>
+                  <div class="small text-muted">
+                    Final ({{ kr.ano_meta_final }}): {{ formatarValor(kr.meta_final, kr.unidade_medida) }}
+                  </div>
+                </td>
+                <td class="text-center">
+                  @if (kr.valor_apurado !== null) {
+                    <div class="fw-semibold text-dark">
+                      {{ formatarValor(kr.valor_apurado, kr.unidade_medida) }}
+                    </div>
+                    <div class="sigma-progress-track mt-1">
+                      <div
+                        class="sigma-progress-fill"
+                        [class.is-complete]="(kr.atingimento_kpi ?? 0) >= 100"
+                        [class.is-late]="kr.farol === 'CRITICO'"
+                        [style.width.%]="kr.atingimento_kpi ?? 0"
+                      ></div>
+                    </div>
+                    <div class="small text-muted mt-1">
+                      {{ kr.atingimento_kpi ?? 0 }}% · {{ formatarDataBr(kr.data_ultima_apuracao) }}
+                    </div>
+                  } @else {
+                    <span class="text-muted small">Sem medição</span>
+                  }
+                </td>
+                <td class="text-center">
+                  <div class="sigma-progress-header">
+                    <span class="fw-semibold text-dark">{{ kr.progresso_ponderado_acoes }}%</span>
+                    <span class="small text-muted">{{ kr.acoes_concluidas }}/{{ kr.total_acoes }}</span>
+                  </div>
+                  <div class="sigma-progress-track mt-1">
+                    <div
+                      class="sigma-progress-fill"
+                      [class.is-complete]="kr.progresso_ponderado_acoes >= 100"
+                      [class.is-late]="kr.acoes_atrasadas > 0"
+                      [style.width.%]="kr.progresso_ponderado_acoes"
+                    ></div>
+                  </div>
+                  <div class="small text-muted mt-1">
+                    Peso total: {{ kr.soma_pesos }}
+                    @if (kr.acoes_atrasadas > 0) {
+                      · <span class="text-danger">{{ kr.acoes_atrasadas }} atr.</span>
+                    }
+                  </div>
+                </td>
+                <td class="text-center">
+                  <span
+                    class="kpi-status-text"
+                    [class.is-ok]="kr.farol === 'NO_ALVO'"
+                    [class.is-warn]="kr.farol === 'ATENCAO'"
+                    [class.is-crit]="kr.farol === 'CRITICO'"
+                  >
+                    {{ rotuloFarol(kr.farol) }}
+                  </span>
+                </td>
+                <td class="text-center">
+                  <div class="btn-group btn-group-sm" role="group">
+                    <button
+                      type="button"
+                      class="btn btn-outline-primary text-nowrap"
+                      (click)="abrirDetalhe(kr.id, 'acoes')"
+                      title="Abrir ações vinculadas, pesos, medições e ficha técnica"
+                    >
+                      Detalhar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<!-- ═══════════ MODAL DRILL-DOWN DO KR (3 ABAS SÓBRIAS) ═══════════ -->
+@if (detalheAberto()) {
+  <div class="sigma-modal-backdrop" (click)="fecharDetalhe()">
+    <div class="modal-content sigma-modal-card kpi-modal-wide" (click)="$event.stopPropagation()">
+      <div class="modal-header sigma-modal-header">
+        <div>
+          @if (detalhe(); as det) {
+            <div class="small text-muted mb-1">
+              <strong>{{ det.kr.codigo }}</strong> · {{ det.kr.eixo_nome }} · {{ rotuloPolaridade(det.kr.polaridade) }}
+            </div>
+            <div class="kpi-modal-title">{{ det.kr.titulo }}</div>
+          } @else {
+            <div class="kpi-modal-title">Detalhamento do Indicador (KR)</div>
+          }
+        </div>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharDetalhe()"></button>
+      </div>
+
+      <div class="modal-body sigma-modal-body">
+        @if (carregandoDetalhe()) {
+          <div class="text-center py-5 text-muted">
+            <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+            Carregando ações vinculadas e histórico de medições...
+          </div>
+        } @else if (detalhe(); as det) {
+          @if (mensagemModal(); as msg) {
+            <div
+              class="alert py-2 px-3 small mb-3"
+              [class.alert-success]="msg.tipo === 'sucesso'"
+              [class.alert-danger]="msg.tipo === 'erro'"
+            >
+              {{ msg.texto }}
+            </div>
+          }
+
+          <!-- Resumo comparativo Previsto x Realizado x Esforço -->
+          <div class="sigma-kpi-strip kpi-modal-strip">
+            <div class="sigma-kpi-item is-static">
+              <span class="sigma-kpi-label">Meta {{ det.ano_referencia }}</span>
+              <span class="sigma-kpi-value kpi-val-sm">{{ formatarValor(det.kr.meta_ano, det.kr.unidade_medida) }}</span>
+              <span class="sigma-kpi-sub">Final ({{ det.kr.ano_meta_final }}): {{ formatarValor(det.kr.meta_final, det.kr.unidade_medida) }}</span>
+            </div>
+            <div class="sigma-kpi-item is-static">
+              <span class="sigma-kpi-label">Apurado (KPI)</span>
+              <span class="sigma-kpi-value kpi-val-sm">{{ formatarValor(det.kr.valor_apurado, det.kr.unidade_medida) }}</span>
+              <span class="sigma-kpi-sub">
+                {{ det.kr.atingimento_kpi !== null ? (det.kr.atingimento_kpi + '% atingido') : 'Sem medição registrada' }}
+              </span>
+            </div>
+            <div class="sigma-kpi-item is-static">
+              <span class="sigma-kpi-label">Ações (Ponderado)</span>
+              <span class="sigma-kpi-value kpi-val-sm">{{ det.kr.progresso_ponderado_acoes }}%</span>
+              <span class="sigma-kpi-sub">{{ det.entregas.length }} ação(ões) · soma pesos {{ det.kr.soma_pesos }}</span>
+            </div>
+            <div class="sigma-kpi-item is-static">
+              <span class="sigma-kpi-label">Situação</span>
+              <span class="sigma-kpi-value kpi-val-sm" [class.text-danger]="det.kr.farol === 'CRITICO'">
+                {{ rotuloFarol(det.kr.farol) }}
+              </span>
+              <span class="sigma-kpi-sub">Baseline: {{ formatarValor(det.kr.baseline, det.kr.unidade_medida) }}</span>
+            </div>
+          </div>
+
+          <!-- Navegação das 3 abas do modal (sóbrias) -->
+          <div class="kpi-modal-tabs">
+            <div class="btn-group btn-group-sm" role="group">
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                [class.is-selected]="abaModal() === 'acoes'"
+                (click)="abaModal.set('acoes')"
+              >
+                Ações Setoriais e Pesos ({{ det.entregas.length }})
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                [class.is-selected]="abaModal() === 'medicoes'"
+                (click)="abaModal.set('medicoes')"
+              >
+                Medições do KPI ({{ det.medicoes.length }})
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                [class.is-selected]="abaModal() === 'ficha'"
+                (click)="abaModal.set('ficha')"
+              >
+                Ficha Técnica
+              </button>
+            </div>
+          </div>
+
+          <!-- ABA 1: Ações Setoriais e Pesos (Drill-down) -->
+          @if (abaModal() === 'acoes') {
+            @if (det.entregas.length === 0) {
+              <div class="text-center text-muted py-4 small">
+                Nenhuma ação setorial vinculada a este KR nos planos ativos.
+              </div>
+            } @else {
+              <div class="table-responsive">
+                <table class="table table-sm table-hover sigma-grid-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 90px;">Unidade</th>
+                      <th>Ação Setorial / Evidência</th>
+                      <th style="width: 135px;">Responsável</th>
+                      <th style="width: 105px;">Progresso</th>
+                      <th style="width: 95px;">Peso</th>
+                      <th style="width: 85px;">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (e of det.entregas; track e.vinculo_id) {
+                      <tr>
+                        <td class="fw-semibold text-center">{{ e.unidade_sigla }}</td>
+                        <td class="text-start">
+                          <div class="text-dark">{{ e.descricao }}</div>
+                          <div class="small text-muted mt-1">
+                            @if (e.ultima_evidencia_sei) {
+                              <span>SEI: <strong>{{ e.ultima_evidencia_sei }}</strong></span>
+                            } @else {
+                              <span>Sem evidência SEI</span>
+                            }
+                            @if (e.ultimo_progresso_at) {
+                              <span> · Check-in em {{ formatarDataBr(e.ultimo_progresso_at) }}</span>
+                            }
+                          </div>
+                        </td>
+                        <td class="text-center small">{{ e.responsavel_nome || '—' }}</td>
+                        <td class="text-center">
+                          <span class="fw-semibold" [class.text-danger]="e.atrasada">{{ e.progresso_realizado }}%</span>
+                        </td>
+                        <td class="text-center">
+                          @if (det.permissoes.pode_editar_pesos) {
+                            <input
+                              type="number"
+                              class="form-control form-control-sm text-center"
+                              min="0.1"
+                              max="100"
+                              step="0.5"
+                              [ngModel]="rascunhoPesos()[e.vinculo_id]"
+                              (ngModelChange)="atualizarPesoRascunho(e.vinculo_id, $event)"
+                            />
+                          } @else {
+                            <span>{{ e.peso }}</span>
+                          }
+                        </td>
+                        <td class="text-center">
+                          <button
+                            type="button"
+                            class="btn btn-sm btn-outline-secondary text-nowrap"
+                            (click)="abrirEntregaNaExecucao(e)"
+                            title="Abrir na tela de Execução da unidade"
+                          >
+                            Abrir
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+
+              @if (det.permissoes.pode_editar_pesos) {
+                <div class="kpi-section-actions">
+                  <span class="small text-muted">
+                    Ajuste os pesos (ex.: 1 para auxiliar, 3 para estruturante) para recalcular o rollup ponderado do KR.
+                  </span>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary text-nowrap"
+                    [disabled]="salvandoModal()"
+                    (click)="salvarPesos()"
+                  >
+                    Salvar Pesos
+                  </button>
+                </div>
+              }
+            }
+          }
+
+          <!-- ABA 2: Medições do KPI -->
+          @if (abaModal() === 'medicoes') {
+            @if (det.permissoes.pode_registrar_medicao) {
+              <div class="kpi-form-box mb-3">
+                <div class="fw-semibold small text-dark mb-2">Registrar nova medição oficial</div>
+                <div class="row g-2">
+                  <div class="col-md-3">
+                    <label class="form-label small" for="med-data">Data de referência</label>
+                    <input id="med-data" type="date" class="form-control form-control-sm" [ngModel]="medicaoData()" (ngModelChange)="medicaoData.set($event)" />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small" for="med-val">
+                      Valor apurado {{ det.kr.unidade_medida ? '(' + det.kr.unidade_medida + ')' : '' }}
+                    </label>
+                    <input id="med-val" type="number" step="0.01" class="form-control form-control-sm" placeholder="Ex.: 15" [ngModel]="medicaoValor()" (ngModelChange)="medicaoValor.set($event)" />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small" for="med-sei">Processo / Doc. SEI</label>
+                    <input id="med-sei" type="text" class="form-control form-control-sm" placeholder="Ex.: 0001234-56.2026..." [ngModel]="medicaoSei()" (ngModelChange)="medicaoSei.set($event)" />
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label small" for="med-link">Link de evidência</label>
+                    <input id="med-link" type="url" class="form-control form-control-sm" placeholder="https://..." [ngModel]="medicaoLink()" (ngModelChange)="medicaoLink.set($event)" />
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small" for="med-obs">Nota metodológica / justificativa</label>
+                    <input id="med-obs" type="text" class="form-control form-control-sm" placeholder="Fonte dos dados ou contexto da apuração..." [ngModel]="medicaoObs()" (ngModelChange)="medicaoObs.set($event)" />
+                  </div>
+                </div>
+                <div class="kpi-section-actions mt-2">
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="salvandoModal()" (click)="registrarMedicao()">
+                    <i class="bi bi-check2-circle me-1"></i>Registrar Medição
+                  </button>
+                </div>
+              </div>
+            }
+
+            @if (det.medicoes.length === 0) {
+              <div class="text-center text-muted py-4 small">
+                Nenhuma medição oficial registrada para este KPI até o momento.
+              </div>
+            } @else {
+              <div class="table-responsive">
+                <table class="table table-sm sigma-grid-table">
+                  <thead>
+                    <tr>
+                      <th style="width: 110px;">Referência</th>
+                      <th style="width: 130px;">Valor Apurado</th>
+                      <th>Observação / Evidência</th>
+                      <th style="width: 140px;">Registrado por</th>
+                      @if (det.permissoes.pode_registrar_medicao) {
+                        <th style="width: 80px;">Opções</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of det.medicoes; track m.id) {
+                      <tr>
+                        <td class="text-center">{{ formatarDataBr(m.data_referencia) }}</td>
+                        <td class="text-center fw-semibold">{{ formatarValor(m.valor_apurado, det.kr.unidade_medida) }}</td>
+                        <td class="text-start small">
+                          <div>{{ m.observacao || '—' }}</div>
+                          @if (m.processo_sei || m.link_evidencia) {
+                            <div class="text-muted mt-1">
+                              @if (m.processo_sei) { <span>SEI: <strong>{{ m.processo_sei }}</strong></span> }
+                              @if (m.link_evidencia) {
+                                <a [href]="m.link_evidencia" target="_blank" rel="noopener" class="ms-2">Abrir evidência</a>
+                              }
+                            </div>
+                          }
+                        </td>
+                        <td class="text-center small">{{ m.usuario_nome || '—' }}</td>
+                        @if (det.permissoes.pode_registrar_medicao) {
+                          <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="salvandoModal()" (click)="excluirMedicao(m.id)">
+                              <i class="bi bi-trash"></i>
+                            </button>
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          }
+
+          <!-- ABA 3: Ficha Técnica do KPI -->
+          @if (abaModal() === 'ficha') {
+            <div class="kpi-form-box">
+              <div class="row g-2">
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-un">Unidade de medida</label>
+                  <input id="ficha-un" type="text" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" placeholder="%, R$ milhões, dias, qtd, nota" [ngModel]="fichaUnidadeMedida()" (ngModelChange)="fichaUnidadeMedida.set($event)" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-pol">Polaridade</label>
+                  <select id="ficha-pol" class="form-select form-select-sm" [disabled]="!det.permissoes.pode_editar_ficha" [ngModel]="fichaPolaridade()" (ngModelChange)="fichaPolaridade.set($event)">
+                    <option value="MAIOR_MELHOR">Maior melhor</option>
+                    <option value="MENOR_MELHOR">Menor melhor</option>
+                  </select>
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-per">Periodicidade</label>
+                  <select id="ficha-per" class="form-select form-select-sm" [disabled]="!det.permissoes.pode_editar_ficha" [ngModel]="fichaPeriodicidade()" (ngModelChange)="fichaPeriodicidade.set($event)">
+                    <option value="MENSAL">Mensal</option>
+                    <option value="TRIMESTRAL">Trimestral</option>
+                    <option value="SEMESTRAL">Semestral</option>
+                    <option value="ANUAL">Anual</option>
+                  </select>
+                </div>
+
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-base">Linha de base (Baseline)</label>
+                  <input id="ficha-base" type="number" step="0.01" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" [ngModel]="fichaBaseline()" (ngModelChange)="fichaBaseline.set($event)" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-meta">Meta final do ciclo</label>
+                  <input id="ficha-meta" type="number" step="0.01" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" [ngModel]="fichaMetaFinal()" (ngModelChange)="fichaMetaFinal.set($event)" />
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label small" for="ficha-ano">Ano da meta final</label>
+                  <input id="ficha-ano" type="number" min="2026" max="2035" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" [ngModel]="fichaAnoMetaFinal()" (ngModelChange)="fichaAnoMetaFinal.set(+$event)" />
+                </div>
+
+                <div class="col-12 mt-2">
+                  <div class="form-label small fw-semibold mb-1">Metas parciais anuais (Previsto por exercício)</div>
+                  <div class="row g-2">
+                    @for (a of anosCiclo; track a) {
+                      <div class="col">
+                        <label class="form-label small text-muted mb-0" [for]="'meta-' + a">{{ a }}</label>
+                        <input
+                          [id]="'meta-' + a"
+                          type="number"
+                          step="0.01"
+                          class="form-control form-control-sm text-center"
+                          [disabled]="!det.permissoes.pode_editar_ficha"
+                          [ngModel]="fichaMetasAnuais()[a]"
+                          (ngModelChange)="atualizarMetaAnualCampo(a, $event)"
+                        />
+                      </div>
+                    }
+                  </div>
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label small" for="ficha-fonte">Fonte de verificação</label>
+                  <input id="ficha-fonte" type="text" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" placeholder="Ex.: SPA, SEFAZ, SEI, Relatório Corregedoria" [ngModel]="fichaFonte()" (ngModelChange)="fichaFonte.set($event)" />
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label small" for="ficha-form">Fórmula de cálculo</label>
+                  <input id="ficha-form" type="text" class="form-control form-control-sm" [disabled]="!det.permissoes.pode_editar_ficha" placeholder="Ex.: (Créditos ano atual / Linha de base - 1) × 100" [ngModel]="fichaFormula()" (ngModelChange)="fichaFormula.set($event)" />
+                </div>
+              </div>
+
+              @if (det.permissoes.pode_editar_ficha) {
+                <div class="kpi-section-actions mt-3">
+                  <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="salvandoModal()" (click)="salvarFicha()">
+                    <i class="bi bi-save me-1"></i>Salvar Ficha Técnica
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="modal-footer sigma-modal-footer">
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="fecharDetalhe()">
+          Fechar
+        </button>
+      </div>
+    </div>
+  </div>
+}

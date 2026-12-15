@@ -1,0 +1,589 @@
+<div class="sigma-list-page">
+  <!-- Toolbar padrão Ações Setoriais -->
+  <div class="sigma-toolbar hidden-print">
+    <h3>
+      <i class="bi" [ngClass]="modoMinhasAcoes ? 'bi-person-check' : 'bi-check2-square'"></i>
+      {{ modoMinhasAcoes ? 'Minhas Ações' : 'Execução de Ações Setoriais' }}
+    </h3>
+
+    <div class="sigma-toolbar-right">
+      <div *ngIf="!modoMinhasAcoes || filtros.unidade_id" class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="chkSubordinadas" [(ngModel)]="filtros.incluir_subordinadas" (change)="carregarPainel()">
+        <label class="form-check-label" for="chkSubordinadas">Unidades Subordinadas</label>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="Ações de Execução">
+        <button
+          *ngIf="planosConcluiveis.length > 0 && !modoLote"
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="carregando"
+          (click)="abrirAcaoPlano('CONCLUIR')">
+          <i class="bi bi-check2-all"></i>
+          <span class="d-none d-md-inline-block ms-2">Concluir Plano</span>
+        </button>
+        <button
+          *ngIf="planosCancelaveisConclusao.length > 0 && !modoLote"
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="carregando"
+          (click)="abrirAcaoPlano('CANCELAR_CONCLUSAO')">
+          <i class="bi bi-arrow-counterclockwise"></i>
+          <span class="d-none d-md-inline-block ms-2">Cancelar Conclusão</span>
+        </button>
+        <button
+          type="button"
+          class="btn"
+          [ngClass]="modoLote ? 'btn-outline-danger' : 'btn-outline-primary'"
+          [disabled]="carregando || !painel?.permissoes?.pode_registrar_checkin"
+          (click)="alternarModoLote()">
+          <i class="bi" [ngClass]="modoLote ? 'bi-x-circle' : 'bi-list-check'"></i>
+          <span class="d-none d-md-inline-block ms-2">{{ modoLote ? 'Sair do Lote' : 'Atualização em Lote' }}</span>
+        </button>
+        <button
+          *ngIf="modoLote"
+          type="button"
+          class="btn btn-outline-success"
+          [disabled]="salvando || quantidadeAlteracoesLote === 0"
+          (click)="salvarLote()">
+          <i class="bi bi-check-circle"></i>
+          <span class="d-none d-md-inline-block ms-2">Salvar ({{ quantidadeAlteracoesLote }})</span>
+        </button>
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [class.active]="filtroVisivel"
+          (click)="filtroVisivel = !filtroVisivel"
+          title="Exibir ou ocultar filtros">
+          <i class="bi bi-funnel"></i>
+          <span class="d-none d-md-inline-block ms-2">Filtros</span>
+        </button>
+        <button type="button" class="btn btn-outline-secondary" [disabled]="carregando" (click)="carregarPainel()" title="Atualizar lista">
+          <i class="bi bi-arrow-clockwise"></i>
+          <span class="d-none d-md-inline-block ms-2">Atualizar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="erroMensagem" class="alert alert-danger mt-2">{{ erroMensagem }}</div>
+
+  <!-- Filtros padrão <filter> de Elaboração -->
+  <div *ngIf="filtroVisivel" class="sigma-filter-box hidden-print">
+    <div class="row g-2">
+      <div class="col-md-4 col-lg-3">
+        <label class="form-label">Unidade</label>
+        <select class="form-select" [(ngModel)]="filtros.unidade_id" (change)="carregarPainel()">
+          <option *ngIf="modoMinhasAcoes" value="">Todas as unidades (minhas delegações)</option>
+          <option *ngFor="let u of painel?.unidades_disponiveis || []" [value]="u.id">
+            {{ u.sigla }} - {{ u.nome }}{{ u.vinculada ? ' (Minha)' : '' }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label">Responsável</label>
+        <select class="form-select" [(ngModel)]="filtros.responsavel_id" (change)="carregarPainel()">
+          <option value="">Todos</option>
+          <option value="MEUS">Minhas ações delegadas</option>
+          <option value="SEM_RESPONSAVEL">Sem responsável</option>
+          <option *ngFor="let r of painel?.responsaveis_disponiveis || []" [value]="r.id">
+            {{ r.nome }}{{ r.unidade_sigla ? ' (' + r.unidade_sigla + ')' : '' }}
+          </option>
+        </select>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label">Situação</label>
+        <select class="form-select" [(ngModel)]="filtros.filtro_situacao" (change)="carregarPainel()">
+          <option value="TODAS">Todas</option>
+          <option value="SEM_CHECKIN">Sem check-in no mês</option>
+          <option value="ATRASADAS">Atrasadas</option>
+          <option value="EM_ANDAMENTO">Em andamento (&lt; 100%)</option>
+          <option value="CONCLUIDAS">Concluídas (100%)</option>
+        </select>
+      </div>
+      <div class="col-md-4 col-lg-2">
+        <label class="form-label">Planos</label>
+        <select class="form-select" [(ngModel)]="filtros.status_plano" (change)="carregarPainel()">
+          <option value="ATIVO">Somente Ativos</option>
+          <option value="VALIDOS">Ativos + Concluídos/Avaliados</option>
+        </select>
+      </div>
+      <div class="col-md-8 col-lg-3">
+        <label class="form-label">Busca</label>
+        <input type="text" class="form-control" placeholder="Ação, meta, OKR, responsável ou SEI..." [(ngModel)]="filtros.busca" (keyup.enter)="carregarPainel()">
+      </div>
+    </div>
+
+    <div class="sigma-filter-actions">
+      <div class="btn-group" role="group" aria-label="Filtrar e limpar">
+        <button type="button" class="btn btn-outline-success" [disabled]="carregando" (click)="carregarPainel()">
+          <i class="bi bi-filter-circle"></i> Filtrar
+        </button>
+        <button type="button" class="btn btn-outline-danger" [disabled]="carregando" (click)="limparFiltros()">
+          <i class="bi bi-x-circle"></i> Limpar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Faixa única sóbria de indicadores -->
+  <div class="sigma-kpi-strip execucao-kpi-cols" *ngIf="painel?.resumo as r">
+    <div class="sigma-kpi-item" [class.is-active]="filtros.filtro_situacao === 'TODAS'" (click)="aplicarFiltroSituacao('TODAS')">
+      <span class="sigma-kpi-label">Ações no escopo</span>
+      <span class="sigma-kpi-value">{{ r.total_entregas }}</span>
+    </div>
+    <div class="sigma-kpi-item is-static">
+      <span class="sigma-kpi-label">Progresso médio</span>
+      <span class="sigma-kpi-value">{{ r.progresso_medio }}%</span>
+    </div>
+    <div class="sigma-kpi-item" [class.is-active]="filtros.filtro_situacao === 'CONCLUIDAS'" (click)="aplicarFiltroSituacao('CONCLUIDAS')">
+      <span class="sigma-kpi-label">Concluídas</span>
+      <span class="sigma-kpi-value">{{ r.concluidas }} <span class="sigma-kpi-sub">/ {{ r.em_andamento }} em aberto</span></span>
+    </div>
+    <div class="sigma-kpi-item" [class.is-active]="filtros.filtro_situacao === 'SEM_CHECKIN'" (click)="aplicarFiltroSituacao('SEM_CHECKIN')">
+      <span class="sigma-kpi-label">Sem check-in no mês</span>
+      <span class="sigma-kpi-value">{{ r.sem_checkin_mes }}</span>
+    </div>
+    <div class="sigma-kpi-item" [class.is-active]="filtros.filtro_situacao === 'ATRASADAS'" (click)="aplicarFiltroSituacao('ATRASADAS')">
+      <span class="sigma-kpi-label">Atrasadas</span>
+      <span class="sigma-kpi-value" [class.text-danger]="r.atrasadas > 0">{{ r.atrasadas }}</span>
+    </div>
+  </div>
+
+  <!-- Carregando -->
+  <div *ngIf="carregando" class="text-center py-5 text-muted">
+    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+    Carregando execução das ações setoriais...
+  </div>
+
+  <!-- Vazio -->
+  <div *ngIf="!carregando && (!painel?.entregas || painel!.entregas.length === 0)" class="text-center text-muted py-5 border-top">
+    <p class="mb-1 fw-semibold text-dark">Nenhuma ação encontrada para os filtros selecionados.</p>
+    <p class="mb-0">Verifique se há Plano de Ação Setorial com status Ativo nesta unidade ou amplie os filtros acima.</p>
+  </div>
+
+  <!-- Grid padrão Ações Setoriais: faixa do plano acima do cabeçalho das colunas -->
+  <ng-container *ngIf="!carregando && painel?.entregas?.length">
+    <div *ngFor="let grupo of gruposPorPlano" class="mb-3">
+      <div class="sigma-group-banner">
+        <div class="sigma-group-row-content">
+          <strong class="grid-group-text">
+            {{ grupo.unidade_sigla }}<span *ngIf="grupo.plano_numero"> · Plano #{{ grupo.plano_numero }}</span> — {{ grupo.plano_nome }}
+          </strong>
+          <span class="sigma-group-stats text-muted">
+            {{ grupo.entregas.length }} ação(ões) · {{ grupo.plano_status }}
+          </span>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover sigma-grid-table">
+          <thead>
+            <tr>
+              <th class="text-center" style="width: 120px;"><strong>OKR</strong></th>
+              <th style="min-width: 300px;"><strong>Ação / Entrega</strong></th>
+              <th class="text-center" style="width: 175px;"><strong>Responsável</strong></th>
+              <th class="text-center" style="width: 155px;"><strong>Meta / Prazo</strong></th>
+              <th class="text-center" style="width: 180px;"><strong>Progresso</strong></th>
+              <th class="text-center" style="min-width: 210px;"><strong>Último Check-in</strong></th>
+              <th class="text-center" style="width: 1%; white-space: nowrap;" *ngIf="!modoLote"><strong>Opções</strong></th>
+              <th style="min-width: 290px;" *ngIf="modoLote"><strong>Novo Check-in (Lote)</strong></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of grupo.entregas">
+            <td class="sigma-okr-cell">
+              <ng-container *ngIf="extrairCodigosOkr(e.objetivos) as codigos">
+                <ng-container *ngIf="codigos.length; else semOkr">
+                  <div *ngFor="let c of codigos" class="sigma-okr-code" [title]="c.titulo">
+                    {{ c.codigo }}
+                  </div>
+                </ng-container>
+                <ng-template #semOkr>
+                  <span class="text-muted">—</span>
+                </ng-template>
+              </ng-container>
+            </td>
+
+            <td>
+              <div class="fw-bold text-dark text-break">{{ e.descricao }}</div>
+              <div class="text-secondary text-truncate-2 mt-1" *ngIf="e.descricao_entrega">{{ e.descricao_entrega }}</div>
+              <div class="mt-1" *ngIf="e.atrasada || e.vence_em_breve">
+                <span *ngIf="e.atrasada" class="text-danger fw-semibold">Atrasada</span>
+                <span *ngIf="!e.atrasada && e.vence_em_breve" class="text-secondary fw-semibold">Vence em breve</span>
+              </div>
+            </td>
+
+            <td class="text-center">
+              <div *ngIf="e.responsavel_nome; else semResp" [class.fw-semibold]="e.delegada_para_mim" class="text-dark">
+                {{ e.responsavel_nome }}
+              </div>
+              <ng-template #semResp>
+                <span class="text-muted">Unidade</span>
+              </ng-template>
+            </td>
+
+            <td class="text-center">
+              <div><span class="text-secondary">Meta:</span> <strong class="text-dark">{{ formatarValorMetaRealizado(e.tipo_indicador, e.meta, e.lista_qualitativos) }}</strong></div>
+              <div><span class="text-secondary">Real.:</span> <strong class="text-dark">{{ formatarValorMetaRealizado(e.tipo_indicador, e.realizado, e.lista_qualitativos) }}</strong></div>
+              <div class="text-secondary" *ngIf="e.data_fim">{{ e.data_fim | date:'dd/MM/yyyy' }}</div>
+            </td>
+
+            <td class="text-center">
+              <div class="sigma-progress-header mb-1">
+                <strong class="text-dark">{{ e.progresso_realizado }}%</strong>
+                <span [ngClass]="statusExecucaoTextClass(e.ultimo_status_execucao)">
+                  {{ statusExecucaoLabel(e.ultimo_status_execucao) }}
+                </span>
+              </div>
+              <div class="sigma-progress-track">
+                <div
+                  class="sigma-progress-fill"
+                  [class.is-complete]="e.progresso_realizado >= 100"
+                  [class.is-late]="e.atrasada"
+                  [style.width.%]="e.progresso_realizado">
+                </div>
+              </div>
+              <div class="text-secondary mt-1" *ngIf="e.checklist.length">
+                Checklist: {{ e.checklist.length }} etapa(s)
+              </div>
+            </td>
+
+            <td class="text-center">
+              <ng-container *ngIf="e.ultimo_progresso_at; else nuncaAtualizado">
+                <div class="text-secondary mb-1">
+                  {{ e.ultimo_progresso_at | date:'dd/MM/yyyy HH:mm' }}<span *ngIf="e.ultimo_usuario_nome"> · {{ e.ultimo_usuario_nome }}</span>
+                </div>
+                <div *ngIf="e.ultimo_registro_execucao" class="text-dark text-truncate-2" [title]="e.ultimo_registro_execucao">
+                  {{ e.ultimo_registro_execucao }}
+                </div>
+                <div class="mt-1 sigma-evidencia-links" *ngIf="e.ultima_evidencia_sei || isSafeHttpUrl(e.ultimo_link_evidencia)">
+                  <span *ngIf="e.ultima_evidencia_sei" class="text-secondary">SEI {{ e.ultima_evidencia_sei }}</span>
+                  <a *ngIf="isSafeHttpUrl(e.ultimo_link_evidencia)" [href]="e.ultimo_link_evidencia" target="_blank" rel="noopener noreferrer">
+                    Evidência
+                  </a>
+                </div>
+              </ng-container>
+              <ng-template #nuncaAtualizado>
+                <span class="text-muted">Sem registro</span>
+              </ng-template>
+            </td>
+
+            <td class="text-center text-nowrap" *ngIf="!modoLote">
+              <div class="btn-group" role="group">
+                <button
+                  type="button"
+                  class="btn btn-outline-primary"
+                  *ngIf="e.pode_editar"
+                  title="Registrar check-in de execução"
+                  (click)="abrirCheckin(e)">
+                  <i class="bi bi-check2-circle"></i>
+                  <span class="ms-1">Check-in</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  *ngIf="e.pode_delegar"
+                  title="Delegar responsável pela ação"
+                  (click)="abrirDelegacao(e)">
+                  <i class="bi bi-person-check"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  title="Histórico de Execução"
+                  (click)="abrirHistorico(e)">
+                  <i class="bi bi-clock-history"></i>
+                </button>
+              </div>
+            </td>
+
+            <td *ngIf="modoLote">
+              <ng-container *ngIf="e.pode_editar && rascunhosLote[e.id] as r; else bloqueadoLote">
+                <div class="row g-1 mb-1">
+                  <div class="col-5">
+                    <div class="input-group">
+                      <input type="number" min="0" max="100" step="1" class="form-control" [(ngModel)]="r.progresso_realizado" (ngModelChange)="marcarAlteradoLote(e.id)">
+                      <span class="input-group-text">%</span>
+                    </div>
+                  </div>
+                  <div class="col-7">
+                    <select class="form-select" [(ngModel)]="r.status_execucao" (ngModelChange)="marcarAlteradoLote(e.id)">
+                      <option *ngFor="let s of situacoesOptions" [value]="s.key">{{ s.label }}</option>
+                    </select>
+                  </div>
+                </div>
+                <input
+                  type="text"
+                  class="form-control mb-1"
+                  placeholder="O que avançou neste período? *"
+                  [(ngModel)]="r.registro_execucao"
+                  (ngModelChange)="marcarAlteradoLote(e.id)">
+                <input
+                  type="text"
+                  class="form-control"
+                  placeholder="Processo SEI (opcional)"
+                  [(ngModel)]="r.processo_sei"
+                  (ngModelChange)="marcarAlteradoLote(e.id)">
+              </ng-container>
+              <ng-template #bloqueadoLote>
+                <span class="text-muted">Somente leitura</span>
+              </ng-template>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </ng-container>
+
+  <!-- Modal Check-in Individual -->
+  <div *ngIf="entregaCheckin as ec" class="sigma-modal-backdrop" (click)="fecharCheckin()">
+    <div class="modal-content shadow-lg sigma-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">Registrar Check-in de Execução</h5>
+          <div class="text-muted">{{ ec.unidade_sigla }} · Plano #{{ ec.plano_numero }} — {{ ec.plano_nome }}</div>
+        </div>
+        <button type="button" class="btn-close" [disabled]="salvando" (click)="fecharCheckin()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div class="mb-3 pb-2 border-bottom">
+          <div class="fw-bold text-dark">{{ ec.descricao }}</div>
+          <div class="text-muted mt-1" *ngIf="ec.descricao_meta || ec.meta">
+            Meta: <strong class="text-dark">{{ formatarValorMetaRealizado(ec.tipo_indicador, ec.meta, ec.lista_qualitativos) }}</strong>
+            <span *ngIf="ec.descricao_meta"> — {{ ec.descricao_meta }}</span>
+            <span *ngIf="ec.responsavel_nome"> · Responsável: <strong class="text-dark">{{ ec.responsavel_nome }}</strong></span>
+          </div>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-4" *ngIf="ec.tipo_indicador !== 'QUALITATIVO'">
+            <label class="form-label">Valor Realizado ({{ ec.tipo_indicador }})</label>
+            <input
+              type="number"
+              class="form-control"
+              [(ngModel)]="checkinForm.realizado_valor"
+              (ngModelChange)="aoAlterarValorRealizado()">
+          </div>
+          <div class="col-md-4" *ngIf="ec.tipo_indicador === 'QUALITATIVO'">
+            <label class="form-label">Resultado Qualitativo</label>
+            <select class="form-select" [(ngModel)]="checkinForm.realizado_valor">
+              <option [ngValue]="null">Selecione...</option>
+              <option *ngFor="let q of ec.lista_qualitativos" [ngValue]="q.key">{{ q.value }}</option>
+            </select>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">% Concluído *</label>
+            <div class="input-group">
+              <input type="number" min="0" max="100" step="0.5" class="form-control" [(ngModel)]="checkinForm.progresso_realizado">
+              <span class="input-group-text">%</span>
+            </div>
+            <div class="btn-group w-100 mt-1" role="group">
+              <button type="button" class="btn btn-outline-secondary btn-sm" *ngFor="let pct of atalhosPercentuais" (click)="definirPercentualAtalho(pct)">
+                {{ pct }}%
+              </button>
+            </div>
+          </div>
+
+          <div class="col-md-4">
+            <label class="form-label">Situação *</label>
+            <select class="form-select" [(ngModel)]="checkinForm.status_execucao">
+              <option *ngFor="let s of situacoesOptions" [value]="s.key">{{ s.label }}</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Registro de Execução / Entregas Parciais *</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            placeholder="Descreva o que foi executado neste período, avanços ou justificativas de impedimento..."
+            [(ngModel)]="checkinForm.registro_execucao"></textarea>
+        </div>
+
+        <div class="row g-2 mb-3">
+          <div class="col-md-5">
+            <label class="form-label">Processo SEI</label>
+            <input type="text" maxlength="60" class="form-control" placeholder="Ex.: 00000.000000/2026-00" [(ngModel)]="checkinForm.processo_sei">
+          </div>
+          <div class="col-md-7">
+            <label class="form-label">Link de Evidência (URL)</label>
+            <input type="url" maxlength="500" class="form-control" placeholder="https://..." [(ngModel)]="checkinForm.link_evidencia">
+          </div>
+        </div>
+
+        <div *ngIf="checkinForm.checklist.length" class="pt-2 border-top">
+          <div class="fw-semibold mb-2">Etapas da Entrega (Checklist)</div>
+          <div class="form-check" *ngFor="let item of checkinForm.checklist; let i = index">
+            <input class="form-check-input" type="checkbox" [id]="'chkModal' + i" [(ngModel)]="item.checked" (ngModelChange)="aoAlterarChecklist()">
+            <label class="form-check-label" [for]="'chkModal' + i">{{ item.texto }}</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <div class="btn-group" role="group">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="salvando" (click)="fecharCheckin()">Cancelar</button>
+          <button type="button" class="btn btn-outline-success" [disabled]="salvando" (click)="salvarCheckin()">
+            <span *ngIf="salvando" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!salvando" class="bi bi-check-circle me-1"></i>Salvar Check-in
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Histórico -->
+  <div *ngIf="historicoEntrega as he" class="sigma-modal-backdrop" (click)="fecharHistorico()">
+    <div class="modal-content shadow-lg sigma-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">Histórico de Execução</h5>
+          <div class="text-muted">{{ he.descricao }}</div>
+        </div>
+        <button type="button" class="btn-close" (click)="fecharHistorico()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div *ngIf="carregandoHistorico" class="text-center py-4 text-muted">
+          <div class="spinner-border spinner-border-sm me-2"></div>Carregando histórico...
+        </div>
+        <div *ngIf="!carregandoHistorico && historicoItens.length === 0" class="text-center text-muted py-4">
+          Nenhum registro de execução encontrado para esta ação.
+        </div>
+        <div *ngIf="!carregandoHistorico && historicoItens.length">
+          <div class="py-3 border-bottom" *ngFor="let h of historicoItens">
+            <div class="sigma-progress-header mb-1">
+              <div class="fw-semibold text-dark">
+                {{ h.data_progresso | date:'dd/MM/yyyy HH:mm' }} · {{ h.usuario_nome }}
+              </div>
+              <div>
+                <strong class="text-dark">{{ h.progresso_realizado }}%</strong>
+                <span class="mx-1 text-muted">·</span>
+                <span [ngClass]="statusExecucaoTextClass(h.status_execucao)">{{ statusExecucaoLabel(h.status_execucao) }}</span>
+              </div>
+            </div>
+            <p class="mb-1 text-break">{{ h.registro_execucao || 'Sem descrição detalhada.' }}</p>
+            <div class="sigma-evidencia-links text-muted" *ngIf="h.processo_sei || isSafeHttpUrl(h.link_evidencia)">
+              <span *ngIf="h.processo_sei">SEI: {{ h.processo_sei }}</span>
+              <a *ngIf="isSafeHttpUrl(h.link_evidencia)" [href]="h.link_evidencia" target="_blank" rel="noopener noreferrer">
+                Abrir evidência
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="fecharHistorico()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Conclusão / Cancelar Conclusão do Plano -->
+  <div *ngIf="acaoPlanoModal && planoSelecionadoAcao as plano" class="sigma-modal-backdrop" (click)="fecharAcaoPlano()">
+    <div class="modal-content shadow-lg sigma-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">
+            {{ acaoPlanoModal === 'CONCLUIR' ? 'Concluir Plano de Ação Setorial' : 'Cancelar Conclusão do Plano' }}
+          </h5>
+          <div class="text-muted">{{ plano.unidade_sigla }} · Plano #{{ plano.numero }}</div>
+        </div>
+        <button type="button" class="btn-close" [disabled]="executandoAcaoPlano" (click)="fecharAcaoPlano()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div class="mb-3" *ngIf="planosDaAcaoModal.length > 1">
+          <label class="form-label">Plano de Ação Setorial</label>
+          <select class="form-select" [(ngModel)]="planoSelecionadoAcaoId">
+            <option *ngFor="let p of planosDaAcaoModal" [value]="p.id">
+              {{ p.unidade_sigla }} · Plano #{{ p.numero }} — {{ p.nome }}
+            </option>
+          </select>
+        </div>
+
+        <div class="pb-3 mb-3 border-bottom">
+          <div class="fw-bold text-dark mb-1">{{ plano.nome }}</div>
+          <div class="text-muted">
+            Período: {{ plano.data_inicio | date:'dd/MM/yyyy' }} a {{ plano.data_fim | date:'dd/MM/yyyy' }}
+            · Progresso médio: <strong class="text-dark">{{ plano.progresso_medio }}%</strong>
+            · Registros: <strong class="text-dark">{{ plano.entregas_com_registro }}/{{ plano.total_entregas }}</strong> ações com check-in
+          </div>
+        </div>
+
+        <div *ngIf="acaoPlanoModal === 'CONCLUIR' && plano.entregas_sem_registro > 0" class="alert alert-light border text-dark mb-3">
+          <strong>Atenção:</strong> {{ plano.entregas_sem_registro }} ação(ões) deste plano ainda não possuem registro de execução.
+          A regra institucional exige ao menos 1 check-in em cada ação antes de concluir o plano.
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Justificativa *</label>
+          <textarea
+            class="form-control"
+            rows="3"
+            [placeholder]="acaoPlanoModal === 'CONCLUIR' ? 'Descreva a justificativa de encerramento/conclusão do plano...' : 'Informe o motivo para reabrir a execução do plano...'"
+            [(ngModel)]="justificativaAcaoPlano"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <div class="btn-group" role="group">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="executandoAcaoPlano" (click)="fecharAcaoPlano()">Cancelar</button>
+          <button
+            type="button"
+            class="btn btn-outline-success"
+            [disabled]="executandoAcaoPlano || (acaoPlanoModal === 'CONCLUIR' && plano.entregas_sem_registro > 0)"
+            (click)="confirmarAcaoPlano()">
+            <span *ngIf="executandoAcaoPlano" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!executandoAcaoPlano" class="bi bi-check-circle me-1"></i>
+            {{ acaoPlanoModal === 'CONCLUIR' ? 'Confirmar Conclusão' : 'Confirmar Reabertura' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Delegar Responsável pela Ação -->
+  <div *ngIf="entregaDelegacao as ed" class="sigma-modal-backdrop" (click)="fecharDelegacao()">
+    <div class="modal-content shadow-lg sigma-modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">Delegar Responsável pela Ação</h5>
+          <div class="text-muted">{{ ed.unidade_sigla }} · Plano #{{ ed.plano_numero }} — {{ ed.plano_nome }}</div>
+        </div>
+        <button type="button" class="btn-close" [disabled]="salvandoDelegacao" (click)="fecharDelegacao()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div class="pb-3 mb-3 border-bottom">
+          <div class="fw-bold text-dark">{{ ed.descricao }}</div>
+          <div class="text-secondary mt-1">
+            O servidor designado poderá registrar check-ins de avanço físico, justificativas e evidências diretamente nesta ação setorial.
+          </div>
+        </div>
+
+        <div class="mb-3" *ngIf="(painel?.responsaveis_disponiveis?.length || 0) > 8">
+          <label class="form-label">Filtrar servidor</label>
+          <input type="text" class="form-control" placeholder="Digite o nome ou sigla da unidade..." [(ngModel)]="buscaResponsavelModal">
+        </div>
+
+        <div class="mb-2">
+          <label class="form-label">Responsável pela execução</label>
+          <select class="form-select" [(ngModel)]="responsavelDelegacaoId">
+            <option value="">Sem responsável individual (execução da unidade)</option>
+            <option *ngFor="let r of responsaveisFiltradosModal" [value]="r.id">
+              {{ r.nome }}{{ r.unidade_sigla ? ' (' + r.unidade_sigla + ')' : '' }}
+            </option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <div class="btn-group" role="group">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="salvandoDelegacao" (click)="fecharDelegacao()">Cancelar</button>
+          <button type="button" class="btn btn-outline-success" [disabled]="salvandoDelegacao" (click)="salvarDelegacao()">
+            <span *ngIf="salvandoDelegacao" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!salvandoDelegacao" class="bi bi-person-check me-1"></i>Salvar Delegação
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,11 +1,24 @@
 @php
+  use App\V2\GestaoRiscos\GestaoRiscosCatalogos;
+
   $escopo = $painel['escopo_documento'] ?? [];
-  $orgaoHeader = $escopo['cabecalho_orgao'] ?? ($escopo['entidade_nome'] ?? 'Instituição');
+  $entidadeNome = (string) ($escopo['entidade_nome'] ?? 'Instituição');
+  $entidadeSigla = (string) ($escopo['entidade_sigla'] ?? '');
+  $orgaoUpper = mb_strtoupper($entidadeNome, 'UTF-8');
+  $orgaoComSigla = $orgaoUpper . ($entidadeSigla !== '' ? " ({$entidadeSigla})" : '');
+  $localUpper = mb_strtoupper((string) ($escopo['local_emissao'] ?? 'BRASIL'), 'UTF-8');
+  $anoEmissao = (string) ($escopo['ano_emissao'] ?? date('Y'));
+  $fonteRodape = 'Fonte: ' . ($entidadeSigla ?: $entidadeNome) . " / SIGMA ({$anoEmissao}).";
+
   $unidadeEscopo = $escopo['unidade'] ?? null;
   $plEscopo = $escopo['planejamento'] ?? null;
-  $tituloPlano = $unidadeEscopo
+  $tituloDocumento = $unidadeEscopo
       ? "Plano de Contingências — {$unidadeEscopo['sigla']}"
       : 'Plano Institucional de Contingências';
+  $subtituloCapa = $plEscopo
+      ? "{$plEscopo['nome']} ({$plEscopo['periodo']})"
+      : ($escopo['abrangencia_label'] ?? 'Escopo Institucional');
+
   $pc = $painel['plano_contingencias'] ?? [
       'resumo' => ['total_contingencias' => 0, 'riscos_cobertos' => 0, 'riscos_sem_contingencia' => 0, 'prontas' => 0, 'em_alerta' => 0, 'acionadas' => 0, 'executadas' => 0, 'incidentes_registrados' => 0, 'desvios_entrega_ativos' => 0],
       'matriz_acionamento' => [],
@@ -13,188 +26,262 @@
       'historico_incidentes' => [],
   ];
   $resPc = $pc['resumo'];
+  $matrizPI = $painel['matriz_probabilidade_impacto'] ?? ['colunas' => [], 'linhas' => []];
+
+  $quadroNum = 0;
+  $tabelaNum = 0;
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>{{ $tituloPlano }}</title>
-  <style>
-    @page {
-      margin: 20mm 15mm 18mm 15mm;
-      @top-left {
-        content: "{{ $orgaoHeader }}";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @top-right {
-        content: "{{ $tituloPlano }}";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @bottom-left {
-        content: "Emitido em {{ $painel['gerado_em'] }}";
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-      @bottom-right {
-        content: "Página " counter(page) " de " counter(pages);
-        font-family: "DejaVu Sans", sans-serif;
-        font-size: 8pt;
-        color: #64748b;
-      }
-    }
-    body {
-      font-family: "DejaVu Sans", sans-serif;
-      font-size: 9pt;
-      line-height: 1.42;
-      color: #1f2937;
-      margin: 0;
-    }
-    .doc-header {
-      border-top: 3px solid #b91c1c;
-      border-bottom: 1px solid #cbd5e1;
-      padding: 10px 0 12px 0;
-      margin-bottom: 12px;
-    }
-    .orgao {
-      font-size: 8.5pt;
-      font-weight: bold;
-      color: #475569;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-    }
-    h1 {
-      font-size: 16pt;
-      color: #0f172a;
-      margin: 4px 0 2px 0;
-    }
-    h2 {
-      font-size: 11.2pt;
-      color: #0f172a;
-      border-bottom: 1.5px solid #b91c1c;
-      padding-bottom: 4px;
-      margin: 14px 0 8px 0;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-bottom: 11px;
-    }
-    th, td {
-      border: 1px solid #cbd5e1;
-      padding: 5px 7px;
-      font-size: 8.1pt;
-      text-align: left;
-      vertical-align: top;
-    }
-    th {
-      background-color: #f8fafc;
-      color: #334155;
-      font-weight: bold;
-    }
-    .num { text-align: right; }
-    .kpi-grid td {
-      width: 33.3%;
-      background: #f8fafc;
-      text-align: center;
-      padding: 7px;
-    }
-    .kpi-label {
-      font-size: 7.4pt;
-      color: #475569;
-      text-transform: uppercase;
-    }
-    .kpi-val {
-      font-size: 13.5pt;
-      font-weight: bold;
-      color: #0f172a;
-      margin-top: 2px;
-    }
-    .st-acionado { color: #991b1b; font-weight: bold; }
-    .st-alerta { color: #9a3412; font-weight: bold; }
-    .muted { color: #64748b; }
-  </style>
+  <title>{{ $tituloDocumento }}</title>
+  @include('relatorios.partials.abnt-riscos-styles')
 </head>
 <body>
-  <div class="doc-header">
-    <div class="orgao">{{ $escopo['entidade_nome'] ?? 'Instituição' }}</div>
-    <h1>{{ $tituloPlano }}</h1>
-    <div class="muted">
-      Escopo Operacional: <strong>{{ $escopo['abrangencia_label'] ?? 'Institucional' }}</strong>
-      @if($plEscopo) · Ciclo: {{ $plEscopo['nome'] }} ({{ $plEscopo['periodo'] }})@endif
-    </div>
+
+  {{-- CAPA ABNT (não contada e não numerada) --}}
+  <div class="capa" data-no-num="1">
+    <table class="pagina-pre">
+      <tr>
+        <td class="pre-topo">
+          <div class="orgao-capa">{{ $orgaoComSigla }}</div>
+          @if($unidadeEscopo)
+            <div class="unidade-capa">{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }}</div>
+          @endif
+        </td>
+      </tr>
+      <tr>
+        <td class="pre-centro">
+          <div class="titulo-capa">{{ mb_strtoupper($tituloDocumento, 'UTF-8') }}</div>
+          <div class="subtitulo-capa">{{ $subtituloCapa }}</div>
+        </td>
+      </tr>
+      <tr>
+        <td class="pre-rodape">
+          <div>{{ $localUpper }}</div>
+          <div>{{ $anoEmissao }}</div>
+        </td>
+      </tr>
+    </table>
   </div>
 
-  <table>
-    <tbody>
+  {{-- FOLHA DE ROSTO / FICHA TÉCNICA ABNT (página 1 implícita, sem exibição do número) --}}
+  <div class="folha-rosto" data-no-num="1">
+    <table class="pagina-pre">
       <tr>
-        <th style="width: 24%">Abrangência</th>
-        <td>{{ $escopo['abrangencia_label'] ?? 'Institucional' }}</td>
-        <th style="width: 18%">Emissão</th>
-        <td style="width: 22%">{{ $painel['gerado_em'] }}</td>
+        <td class="pre-topo">
+          <div class="orgao-capa">{{ $orgaoComSigla }}</div>
+        </td>
       </tr>
-      @if($unidadeEscopo)
-        <tr>
-          <th>Unidade Focal</th>
-          <td>{{ $unidadeEscopo['sigla'] }} — {{ $unidadeEscopo['nome'] }}</td>
-          <th>Gestor Titular</th>
-          <td>{{ $unidadeEscopo['gestor'] ?: 'Não designado' }}</td>
-        </tr>
-      @endif
-      @if(!empty($escopo['filtros_aplicados']))
-        <tr>
-          <th>Filtros Aplicados</th>
-          <td colspan="3">{{ implode(' | ', $escopo['filtros_aplicados']) }}</td>
-        </tr>
-      @endif
-    </tbody>
-  </table>
+      <tr>
+        <td class="pre-rosto-corpo">
+          <div class="titulo-capa" style="font-size: 14pt; margin-bottom: 6pt;">{{ mb_strtoupper($tituloDocumento, 'UTF-8') }}</div>
+          <div class="subtitulo-capa" style="font-size: 12pt;">{{ $subtituloCapa }}</div>
 
-  <table class="kpi-grid">
-    <tr>
-      <td>
-        <div class="kpi-label">Planos de Contingência</div>
-        <div class="kpi-val">{{ $resPc['total_contingencias'] }}</div>
-      </td>
-      <td>
-        <div class="kpi-label">Prontas / Em Alerta</div>
-        <div class="kpi-val">{{ $resPc['prontas'] }} / {{ $resPc['em_alerta'] }}</div>
-      </td>
-      <td>
-        <div class="kpi-label">Acionadas / Executadas</div>
-        <div class="kpi-val">{{ $resPc['acionadas'] }} / {{ $resPc['executadas'] }}</div>
-      </td>
-    </tr>
-    <tr>
-      <td>
-        <div class="kpi-label">Riscos Cobertos</div>
-        <div class="kpi-val">{{ $resPc['riscos_cobertos'] }}</div>
-      </td>
-      <td>
-        <div class="kpi-label">Sem Contingência (Lacunas)</div>
-        <div class="kpi-val">{{ $resPc['riscos_sem_contingencia'] }}</div>
-      </td>
-      <td>
-        <div class="kpi-label">Incidentes / Desvios Ativos</div>
-        <div class="kpi-val">{{ $resPc['incidentes_registrados'] }} / {{ $resPc['desvios_entrega_ativos'] }}</div>
-      </td>
-    </tr>
-  </table>
+          <div class="natureza-abnt">
+            Documento oficial consolidador do Plano Institucional de Contingências da {{ $entidadeNome }}{{ $entidadeSigla !== '' ? " ({$entidadeSigla})" : '' }}, estruturando os protocolos de resposta rápida, gatilhos objetivos de acionamento, responsáveis executores, lacunas de cobertura contingencial e registro histórico de incidentes e desvios.
+          </div>
 
-  <h2>1. Matriz Operacional de Acionamento Rápido</h2>
-  @if(!empty($pc['matriz_acionamento']))
-    <table>
+          <div class="ficha-titulo">Ficha Técnica do Plano de Contingências</div>
+          <table class="abnt-quadro">
+            <tbody>
+              <tr>
+                <th style="width: 32%;">Abrangência Operacional</th>
+                <td>{{ $escopo['abrangencia_label'] ?? 'Institucional' }}</td>
+              </tr>
+              @if($unidadeEscopo)
+                <tr>
+                  <th>Unidade / Gestor Titular</th>
+                  <td>{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }} ({{ $unidadeEscopo['gestor'] ?: 'Gestor não designado' }})</td>
+                </tr>
+              @endif
+              @if($plEscopo)
+                <tr>
+                  <th>Ciclo Referencial</th>
+                  <td>{{ $plEscopo['nome'] }} ({{ $plEscopo['periodo'] }})</td>
+                </tr>
+              @endif
+              <tr>
+                <th>Prontidão Contingencial</th>
+                <td>
+                  {{ $resPc['total_contingencias'] }} plano(s) mapeado(s) ({{ $resPc['prontas'] }} prontas · {{ $resPc['em_alerta'] }} em alerta · {{ $resPc['acionadas'] }} acionadas · {{ $resPc['executadas'] }} executadas)
+                </td>
+              </tr>
+              <tr>
+                <th>Cobertura de Riscos</th>
+                <td>{{ $resPc['riscos_cobertos'] }} risco(s) coberto(s) · {{ $resPc['riscos_sem_contingencia'] }} sem contingência (lacunas) · {{ $resPc['incidentes_registrados'] }} incidente(s)</td>
+              </tr>
+              @if(!empty($escopo['filtros_aplicados']))
+                <tr>
+                  <th>Filtros Aplicados</th>
+                  <td>{{ implode(' | ', $escopo['filtros_aplicados']) }}</td>
+                </tr>
+              @endif
+              <tr>
+                <th>Data e Hora de Emissão</th>
+                <td>{{ $painel['gerado_em'] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </td>
+      </tr>
+      <tr>
+        <td class="pre-rodape">
+          <div>{{ $localUpper }}</div>
+          <div>{{ $anoEmissao }}</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  {{-- SUMÁRIO ABNT (NBR 6027) --}}
+  <div class="sumario" data-no-num="1">
+    <div class="sumario-titulo">SUMÁRIO</div>
+    <table class="sumario-tabela">
+      <tbody>
+        @foreach($capitulos as $cap)
+          <tr class="sumario-cap">
+            <td class="sumario-tit">{{ $cap['codigo'] }} {{ mb_strtoupper($cap['titulo'], 'UTF-8') }}</td>
+            <td class="sumario-pag">{{ $sumarioPaginas[$cap['id']] ?? '—' }}</td>
+          </tr>
+          @foreach($cap['subsecoes'] as $sub)
+            <tr class="sumario-sub">
+              <td class="sumario-tit">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</td>
+              <td class="sumario-pag">{{ $sumarioPaginas[$sub['id']] ?? '—' }}</td>
+            </tr>
+          @endforeach
+        @endforeach
+      </tbody>
+    </table>
+  </div>
+
+  {{-- ================= CAPÍTULO 01 ================= --}}
+  @php $cap1 = $capitulos[0]; @endphp
+  <div class="divisoria" data-no-num="1" data-divisoria-bg="1" data-toc-id="{{ $cap1['id'] }}">
+    <table class="divisoria-tabela">
+      <tr>
+        <td class="divisoria-topo">
+          <div class="divisoria-entidade">{{ $orgaoComSigla }}</div>
+          <div class="divisoria-rotulo">{{ $cap1['rotulo'] }}</div>
+          <div class="divisoria-fio"></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-centro">
+          <div class="divisoria-titulo">{{ $cap1['codigo'] }} {{ mb_strtoupper($cap1['titulo'], 'UTF-8') }}</div>
+          <div class="divisoria-roteiro">
+            <div class="divisoria-roteiro-label">SEÇÕES DO CAPÍTULO</div>
+            @foreach($cap1['subsecoes'] as $sub)
+              <div class="divisoria-roteiro-item">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</div>
+            @endforeach
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-rodape">{{ $tituloDocumento }} — {{ $subtituloCapa }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2 class="abnt-sec2 primeira" data-toc-id="sec-1-1">1.1 Síntese da Capacidade de Resposta e Prontidão</h2>
+  <p class="abnt">
+    Este capítulo sintetiza o estado de prontidão institucional diante da materialização potencial dos riscos mapeados, apresentando o quantitativo de planos de contingência estruturados, a cobertura da carteira ativa, os desvios operacionais monitorados e a distribuição de criticidade na matriz Probabilidade × Impacto.
+  </p>
+
+  @php $tabelaNum++; @endphp
+  <div class="bloco-coeso">
+    <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Indicadores de prontidão e cobertura contingencial</div>
+    <table class="abnt-tabela">
       <thead>
         <tr>
-          <th style="width: 16%">Risco / Nível</th>
-          <th style="width: 24%">Gatilho Objetivo de Disparo</th>
-          <th style="width: 28%">Ação Contingencial (Plano B)</th>
-          <th style="width: 17%">Executor &amp; Gestor</th>
-          <th style="width: 15%">Status / Desvios</th>
+          <th style="width: 65%;">Indicador de Prontidão</th>
+          <th class="num" style="width: 35%;">Valor Apurado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Planos de Contingência Mapeados</td><td class="num"><strong>{{ $resPc['total_contingencias'] }}</strong></td></tr>
+        <tr><td>Contingências Prontas / Em Alerta</td><td class="num">{{ $resPc['prontas'] }} / {{ $resPc['em_alerta'] }}</td></tr>
+        <tr><td>Contingências Acionadas / Executadas</td><td class="num">{{ $resPc['acionadas'] }} / {{ $resPc['executadas'] }}</td></tr>
+        <tr><td>Riscos Cobertos por Plano B</td><td class="num"><strong>{{ $resPc['riscos_cobertos'] }}</strong></td></tr>
+        <tr><td>Riscos Ativos sem Contingência Definida (Lacunas)</td><td class="num"><strong>{{ $resPc['riscos_sem_contingencia'] }}</strong></td></tr>
+        <tr><td>Incidentes Registrados / Desvios de Entrega Ativos</td><td class="num">{{ $resPc['incidentes_registrados'] }} / {{ $resPc['desvios_entrega_ativos'] }}</td></tr>
+      </tbody>
+    </table>
+    <div class="fonte-tabela">{{ $fonteRodape }}</div>
+  </div>
+
+  <h2 class="abnt-sec2" data-toc-id="sec-1-2">1.2 Distribuição de Criticidade (Matriz Probabilidade × Impacto)</h2>
+  @php $quadroNum++; @endphp
+  <div class="bloco-coeso">
+    <div class="legenda-tabela">Quadro {{ $quadroNum }} – Mapa de calor dos riscos no escopo (Probabilidade × Impacto 5×5)</div>
+    <table class="abnt-matriz">
+      <thead>
+        <tr>
+          <th style="width: 22%;">Probabilidade \ Impacto</th>
+          @foreach($matrizPI['colunas'] as $col)
+            <th class="center">{{ $col['value'] }} – {{ $col['label'] }}</th>
+          @endforeach
+        </tr>
+      </thead>
+      <tbody>
+        @foreach($matrizPI['linhas'] as $linha)
+          <tr>
+            <th>{{ $linha['probabilidade'] }} – {{ $linha['probabilidade_label'] }}</th>
+            @foreach($linha['celulas'] as $cel)
+              @php $cor = GestaoRiscosCatalogos::coresHeatmap($cel['nivel'], (int) ($cel['intensidade'] ?? 0)); @endphp
+              <td style="background-color: #{{ $cor['bg'] }}; color: #{{ $cor['fg'] }};">
+                <span class="hm-num">{{ $cel['total'] }}</span>
+                <span class="hm-sub" style="color: #{{ $cor['sub'] }};">{{ $cel['nivel_label'] }} · {{ $cel['score'] }}</span>
+              </td>
+            @endforeach
+          </tr>
+        @endforeach
+      </tbody>
+    </table>
+    <div class="fonte-tabela">{{ $fonteRodape }} Nota: tonalidade varia conforme a classificação e a concentração de riscos na célula.</div>
+  </div>
+
+  {{-- ================= CAPÍTULO 02 ================= --}}
+  @php $cap2 = $capitulos[1]; @endphp
+  <div class="divisoria" data-no-num="1" data-divisoria-bg="1" data-toc-id="{{ $cap2['id'] }}">
+    <table class="divisoria-tabela">
+      <tr>
+        <td class="divisoria-topo">
+          <div class="divisoria-entidade">{{ $orgaoComSigla }}</div>
+          <div class="divisoria-rotulo">{{ $cap2['rotulo'] }}</div>
+          <div class="divisoria-fio"></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-centro">
+          <div class="divisoria-titulo">{{ $cap2['codigo'] }} {{ mb_strtoupper($cap2['titulo'], 'UTF-8') }}</div>
+          <div class="divisoria-roteiro">
+            <div class="divisoria-roteiro-label">SEÇÕES DO CAPÍTULO</div>
+            @foreach($cap2['subsecoes'] as $sub)
+              <div class="divisoria-roteiro-item">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</div>
+            @endforeach
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-rodape">{{ $tituloDocumento }} — {{ $subtituloCapa }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2 class="abnt-sec2 primeira" data-toc-id="sec-2-1">2.1 Protocolos, Gatilhos Objetivos e Planos B</h2>
+  @if(!empty($pc['matriz_acionamento']))
+    @php $quadroNum++; @endphp
+    <div class="legenda-tabela">Quadro {{ $quadroNum }} – Matriz operacional de acionamento rápido de contingências</div>
+    <table class="abnt-quadro">
+      <thead>
+        <tr>
+          <th style="width: 17%;">Risco / Nível</th>
+          <th style="width: 23%;">Gatilho Objetivo de Disparo</th>
+          <th style="width: 28%;">Ação Contingencial (Plano B)</th>
+          <th style="width: 16%;">Executor &amp; Gestor</th>
+          <th style="width: 16%;">Status / Desvios</th>
         </tr>
       </thead>
       <tbody>
@@ -202,29 +289,29 @@
           <tr>
             <td>
               <strong>{{ $item['risco_codigo'] }}</strong> ({{ $item['risco_nivel'] }})<br>
-              {{ $item['risco_titulo'] }}<br>
-              <span class="muted"><strong>Plano:</strong> {{ $item['contingencia_titulo'] }}</span>
+              {{ $item['risco_titulo'] }}
+              <div class="detalhe-tabela"><strong>Plano:</strong> {{ $item['contingencia_titulo'] }}</div>
             </td>
             <td>{{ $item['gatilho'] }}</td>
             <td>{{ $item['acao_contingencial'] }}</td>
-            <td>
-              <strong>{{ $item['unidade_sigla'] }}</strong><br>
-              <span class="muted">Gestor: {{ $item['gestor_executor'] }}</span>
+            <td class="center">
+              <strong>{{ $item['unidade_sigla'] }}</strong>
+              <div class="detalhe-tabela">Gestor: {{ $item['gestor_executor'] }}</div>
             </td>
-            <td>
+            <td class="center">
               <span class="{{ $item['status'] === 'ACIONADO' ? 'st-acionado' : ($item['status'] === 'EM_ALERTA' ? 'st-alerta' : '') }}">
                 {{ $item['status_label'] }}
               </span>
               @if($item['acionado_em'])
-                <br><span class="muted">Em {{ $item['acionado_em'] }}</span>
+                <div class="detalhe-tabela">Em {{ $item['acionado_em'] }}</div>
               @endif
               @if(!empty($item['observacao_acionamento']))
-                <br><span class="muted">{{ $item['observacao_acionamento'] }}</span>
+                <div class="detalhe-tabela">{{ $item['observacao_acionamento'] }}</div>
               @endif
               @if(!empty($item['desvios_entrega']))
-                <br><strong>Desvios ligados:</strong>
+                <div class="detalhe-tabela"><strong>Desvios ligados:</strong></div>
                 @foreach($item['desvios_entrega'] as $dv)
-                  <div>• {{ $dv }}</div>
+                  <div class="detalhe-tabela">• {{ $dv }}</div>
                 @endforeach
               @endif
             </td>
@@ -232,63 +319,99 @@
         @endforeach
       </tbody>
     </table>
+    <div class="fonte-tabela">{{ $fonteRodape }}</div>
   @else
-    <p class="muted">Nenhum plano de contingência cadastrado para os riscos do escopo selecionado.</p>
+    <p class="nota-padrao">Nenhum plano de contingência cadastrado para os riscos do escopo selecionado.</p>
   @endif
 
+  {{-- ================= CAPÍTULO 03 ================= --}}
+  @php $cap3 = $capitulos[2]; @endphp
+  <div class="divisoria" data-no-num="1" data-divisoria-bg="1" data-toc-id="{{ $cap3['id'] }}">
+    <table class="divisoria-tabela">
+      <tr>
+        <td class="divisoria-topo">
+          <div class="divisoria-entidade">{{ $orgaoComSigla }}</div>
+          <div class="divisoria-rotulo">{{ $cap3['rotulo'] }}</div>
+          <div class="divisoria-fio"></div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-centro">
+          <div class="divisoria-titulo">{{ $cap3['codigo'] }} {{ mb_strtoupper($cap3['titulo'], 'UTF-8') }}</div>
+          <div class="divisoria-roteiro">
+            <div class="divisoria-roteiro-label">SEÇÕES DO CAPÍTULO</div>
+            @foreach($cap3['subsecoes'] as $sub)
+              <div class="divisoria-roteiro-item">{{ $sub['codigo'] }} {{ $sub['titulo'] }}</div>
+            @endforeach
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td class="divisoria-rodape">{{ $tituloDocumento }} — {{ $subtituloCapa }}</td>
+      </tr>
+    </table>
+  </div>
+
+  <h2 class="abnt-sec2 primeira" data-toc-id="sec-3-1">3.1 Lacunas de Cobertura (Riscos Ativos sem Plano B)</h2>
   @if(!empty($pc['riscos_sem_contingencia']))
-    <h2>2. Lacunas de Cobertura (Riscos Ativos sem Contingência Definida)</h2>
-    <table>
+    @php $tabelaNum++; @endphp
+    <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Riscos institucionais ativos sem plano de contingência definido</div>
+    <table class="abnt-tabela">
       <thead>
         <tr>
-          <th style="width: 9%">Código</th>
+          <th style="width: 9%;">Código</th>
           <th>Risco Institucional</th>
-          <th style="width: 14%">Nível / Atuação</th>
-          <th style="width: 18%">Responsáveis</th>
-          <th class="num" style="width: 13%">Desvios</th>
+          <th style="width: 15%;">Nível / Atuação</th>
+          <th style="width: 19%;">Responsáveis</th>
+          <th class="num" style="width: 11%;">Desvios</th>
         </tr>
       </thead>
       <tbody>
         @foreach($pc['riscos_sem_contingencia'] as $lac)
           <tr>
-            <td><strong>{{ $lac['codigo'] }}</strong></td>
+            <td class="center"><strong>{{ $lac['codigo'] }}</strong></td>
             <td>{{ $lac['titulo'] }}</td>
-            <td>{{ $lac['nivel_inerente'] }} / {{ $lac['atuacao'] }}</td>
-            <td>{{ $lac['responsaveis'] }}</td>
+            <td class="center">{{ $lac['nivel_inerente'] }} / {{ $lac['atuacao'] }}</td>
+            <td class="center">{{ $lac['responsaveis'] }}</td>
             <td class="num">{{ $lac['desvios_ativos'] }}</td>
           </tr>
         @endforeach
       </tbody>
     </table>
+    <div class="fonte-tabela">{{ $fonteRodape }}</div>
+  @else
+    <p class="nota-padrao">Todos os riscos ativos do escopo possuem plano de contingência definido.</p>
   @endif
 
-  <h2>{{ !empty($pc['riscos_sem_contingencia']) ? '3' : '2' }}. Registro de Incidentes, Repactuações e Acionamentos</h2>
+  <h2 class="abnt-sec2" data-toc-id="sec-3-2">3.2 Registro de Incidentes, Repactuações e Acionamentos</h2>
   @if(!empty($pc['historico_incidentes']))
-    <table>
+    @php $quadroNum++; @endphp
+    <div class="legenda-tabela">Quadro {{ $quadroNum }} – Histórico de incidentes, repactuações e acionamentos contingenciais</div>
+    <table class="abnt-quadro">
       <thead>
         <tr>
-          <th style="width: 11%">Data</th>
-          <th style="width: 12%">Origem</th>
-          <th style="width: 14%">Risco / Plano</th>
+          <th style="width: 11%;">Data</th>
+          <th style="width: 12%;">Origem</th>
+          <th style="width: 15%;">Risco / Plano</th>
           <th>Descrição da Ocorrência</th>
-          <th style="width: 24%">Impacto Observado</th>
+          <th style="width: 24%;">Impacto Observado</th>
         </tr>
       </thead>
       <tbody>
         @foreach($pc['historico_incidentes'] as $inc)
           <tr>
-            <td>{{ $inc['data_ocorrencia'] }}</td>
-            <td>{{ $inc['origem'] }}</td>
-            <td>
+            <td class="center">{{ $inc['data_ocorrencia'] }}</td>
+            <td class="center">{{ $inc['origem'] }}</td>
+            <td class="center">
               <strong>{{ $inc['risco_codigo'] }}</strong>
               @if($inc['contingencia_titulo'] !== '-')
-                <br><span class="muted">{{ $inc['contingencia_titulo'] }}</span>
+                <div class="detalhe-tabela">{{ $inc['contingencia_titulo'] }}</div>
               @endif
             </td>
             <td>
               {{ $inc['descricao'] }}
               @if($inc['registrado_por'] !== '-')
-                <br><span class="muted">Por: {{ $inc['registrado_por'] }}</span>
+                <div class="detalhe-tabela">Por: {{ $inc['registrado_por'] }}</div>
               @endif
             </td>
             <td>{{ $inc['impacto_real'] }}</td>
@@ -296,8 +419,10 @@
         @endforeach
       </tbody>
     </table>
+    <div class="fonte-tabela">{{ $fonteRodape }}</div>
   @else
-    <p class="muted">Nenhum incidente ou acionamento registrado no banco para os riscos deste escopo.</p>
+    <p class="nota-padrao">Nenhum incidente ou acionamento registrado no banco para os riscos deste escopo.</p>
   @endif
+
 </body>
 </html>

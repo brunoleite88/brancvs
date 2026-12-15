@@ -11,6 +11,13 @@ export interface CatalogoOption {
   descricao?: string;
 }
 
+export interface EscalaNumericaOption {
+  value: number;
+  label: string;
+  sigla: string;
+  descricao: string;
+}
+
 export interface UnidadeOption {
   id: string;
   sigla: string;
@@ -280,6 +287,7 @@ export interface RiscoItem {
   responsavel_usuario_id?: string | null;
   responsavel_usuario_nome?: string | null;
   responsaveis_siglas: string;
+  grau_mitigacao?: string | null;
   indice_mitigacao_pct: number | null;
   qtd_acoes_atrasadas: number;
   alertas_dinamicos?: RiscoAlertasDinamicos;
@@ -345,8 +353,21 @@ export interface RiscoPayload {
 export interface MatrizCelula {
   relevancia: RelevanciaRisco;
   necessidade_atuacao: NecessidadeAtuacao;
+  score?: number;
   nivel: NivelRisco;
+  nivel_label?: string;
   total: number;
+  intensidade?: number;
+}
+
+export interface MatrizPICelula {
+  probabilidade: number;
+  impacto: number;
+  score: number;
+  nivel: NivelRisco;
+  nivel_label: string;
+  total: number;
+  intensidade: number;
 }
 
 export interface GestaoRiscosPainel {
@@ -376,6 +397,7 @@ export interface GestaoRiscosPainel {
     repactuacoes_pendentes_riscos?: number;
   };
   matriz: {
+    max_total?: number;
     colunas: { value: NecessidadeAtuacao; label: string }[];
     linhas: {
       relevancia: RelevanciaRisco;
@@ -383,11 +405,23 @@ export interface GestaoRiscosPainel {
       celulas: MatrizCelula[];
     }[];
   };
+  matriz_probabilidade_impacto?: {
+    max_total: number;
+    colunas: { value: number; label: string; sigla: string }[];
+    linhas: {
+      probabilidade: number;
+      probabilidade_label: string;
+      probabilidade_sigla: string;
+      celulas: MatrizPICelula[];
+    }[];
+  };
   exposicao_por_eixo: EixoExposicaoItem[];
   riscos: RiscoItem[];
   catalogos: {
     relevancias: CatalogoOption[];
     atuacoes: CatalogoOption[];
+    probabilidades?: EscalaNumericaOption[];
+    impactos?: EscalaNumericaOption[];
     categorias: CatalogoOption[];
     status_risco: CatalogoOption[];
     tipos_fator: CatalogoOption[];
@@ -407,11 +441,14 @@ export interface GestaoRiscosPainel {
 }
 
 export type TipoDocumentoRisco = 'PLANO_RISCOS' | 'PLANO_CONTINGENCIAS';
+export type OrientacaoDocumentoRisco = 'paisagem' | 'retrato';
 
 export interface GestaoRiscosFiltros {
   busca?: string;
   relevancia?: string;
   necessidade_atuacao?: string;
+  probabilidade?: string | number;
+  impacto?: string | number;
   nivel_inerente?: string;
   categoria?: string;
   status?: string;
@@ -420,4 +457,5 @@ export interface GestaoRiscosFiltros {
   eixo_tematico_id?: string;
   planejamento_objetivo_id?: string;
   tipo_documento?: TipoDocumentoRisco;
+  orientacao?: OrientacaoDocumentoRisco;
 }

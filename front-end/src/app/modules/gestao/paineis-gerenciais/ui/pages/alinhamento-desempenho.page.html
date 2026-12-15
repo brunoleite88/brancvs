@@ -1,19 +1,32 @@
 <app-breadcrumb></app-breadcrumb>
 
-<div class="container-fluid px-4 py-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+<div class="sigma-list-page">
+  <div class="sigma-list-header">
+    <div>
+      <h2 class="sigma-list-title">Metas e Entregas</h2>
+      <p class="sigma-list-subtitle">Alinhamento estratégico ao PEI, avanço físico real e delegação das ações setoriais por unidade</p>
+    </div>
+    <div class="sigma-toolbar-right">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="exportarPdf()"
+        [disabled]="carregandoAlgum()"
+      >
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Exportar PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="sigma-filter-box mb-3">
     <painel-filtros
       [unidadeInicialId]="unidadeInicialId()"
       [unidadeInicialSigla]="unidadeInicialSigla()"
       [unidadeInicialNome]="unidadeInicialNome()"
-      tooltipDatas="Serão apresentados dados referentes a Ações e Planos de Ação Setoriais vigentes no intervalo selecionado para a consulta."
+      tooltipDatas="Dados reais referentes às ações e planos de ação setoriais vigentes no intervalo selecionado."
       (filtrosChange)="onFiltrosChange($event)"
       (unidadeChange)="onUnidadeChange($event)"
-      class="flex-grow-1" />
-
-    <br-button emphasis="secondary" (click)="exportarPdf()" class="btn-exportar" [isLoading]="carregandoAlgum()" [disabled]="carregandoAlgum()">
-      <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Exportar PDF
-    </br-button>
+    />
   </div>
 
   <div class="row g-3">
@@ -23,6 +36,7 @@
         [carregando]="carregandoAlinhamento()"
         [titulo]="textos.alinhamento.titulo"
         [informacaoAdicional]="textos.alinhamento.info"
+        [cores]="coresAlinhamento"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillAlinhamento()"
@@ -36,6 +50,7 @@
         [carregando]="carregandoAvaliacoesPE()"
         [titulo]="textos.avaliacoesPE.titulo"
         [informacaoAdicional]="textos.avaliacoesPE.info"
+        [cores]="coresExecucao"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillAvaliacoesPE()"
@@ -49,6 +64,7 @@
         [carregando]="carregandoAvaliacoesPT()"
         [titulo]="textos.avaliacoesPT.titulo"
         [informacaoAdicional]="textos.avaliacoesPT.info"
+        [cores]="coresDelegacao"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillAvaliacoesPT()"

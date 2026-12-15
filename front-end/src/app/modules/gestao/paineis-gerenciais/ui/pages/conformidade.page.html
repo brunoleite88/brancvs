@@ -1,18 +1,31 @@
 <app-breadcrumb></app-breadcrumb>
 
-<div class="container-fluid px-4 py-3">
-  <div class="d-flex justify-content-between align-items-center mb-3">
+<div class="sigma-list-page">
+  <div class="sigma-list-header">
+    <div>
+      <h2 class="sigma-list-title">Conformidade</h2>
+      <p class="sigma-list-subtitle">Regularidade de check-ins mensais, situação de homologação, pontualidade de prazos, Corregedoria e cobertura de planos</p>
+    </div>
+    <div class="sigma-toolbar-right">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        (click)="exportarPdf()"
+        [disabled]="carregandoAlgum()"
+      >
+        <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i>Exportar PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="sigma-filter-box mb-3">
     <painel-filtros
       [unidadeInicialId]="unidadeInicialId()"
       [unidadeInicialSigla]="unidadeInicialSigla()"
       [unidadeInicialNome]="unidadeInicialNome()"
       (filtrosChange)="onFiltrosChange($event)"
       (unidadeChange)="onUnidadeChange($event)"
-      class="flex-grow-1" />
-
-    <br-button emphasis="secondary" (click)="exportarPdf()" class="btn-exportar" [isLoading]="carregandoAlgum()" [disabled]="carregandoAlgum()">
-      <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Exportar PDF
-    </br-button>
+    />
   </div>
 
   <div class="row g-3">
@@ -22,6 +35,7 @@
         [carregando]="carregandoRegistroExecucaoPE()"
         [titulo]="textos.registroExecucaoPE.titulo"
         [informacaoAdicional]="textos.registroExecucaoPE.info"
+        [cores]="coresCheckin"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillRegistroExecucaoPE()"
@@ -37,6 +51,7 @@
         [carregando]="carregandoAvaliacaoPE()"
         [titulo]="textos.avaliacaoPE.titulo"
         [informacaoAdicional]="textos.avaliacaoPE.info"
+        [cores]="coresFluxoPlanos"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillAvaliacaoPE()"
@@ -52,11 +67,10 @@
         [carregando]="carregandoRegistroExecucaoPT()"
         [titulo]="textos.registroExecucaoPT.titulo"
         [informacaoAdicional]="textos.registroExecucaoPT.info"
+        [cores]="coresCorregedoria"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillRegistroExecucaoPT()"
-        [saibaMaisRoute]="['relatorios', 'planos-trabalho']"
-        [saibaMaisQueryParams]="saibaMaisRegistroExecucaoPT()"
         (unidadeClick)="onDrillDown(3, $event)"
         (voltarClick)="onVoltarDrill(3)" />
     </div>
@@ -67,11 +81,10 @@
         [carregando]="carregandoAvaliacaoPT()"
         [titulo]="textos.avaliacaoPT.titulo"
         [informacaoAdicional]="textos.avaliacaoPT.info"
+        [cores]="coresPrazos"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillAvaliacaoPT()"
-        [saibaMaisRoute]="['relatorios', 'planos-trabalho']"
-        [saibaMaisQueryParams]="saibaMaisAvaliacaoPT()"
         (unidadeClick)="onDrillDown(4, $event)"
         (voltarClick)="onVoltarDrill(4)" />
     </div>
@@ -82,6 +95,7 @@
         [carregando]="carregandoUnidadesExecutorasPE()"
         [titulo]="textos.unidadesExecutorasPE.titulo"
         [informacaoAdicional]="textos.unidadesExecutorasPE.info"
+        [cores]="coresCobertura"
         [origemDados]="origemDados"
         [siglaPai]="unidadeInicialSigla()"
         [drillAtivo]="!!drillUnidadesExecutorasPE()"

@@ -1,4 +1,16 @@
+.sigma-pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 .pagination-info {
-  font-size: var(--font-size-scale-down-01);
-  color: var(--color-secondary-06);
+  font-size: 0.875rem;
+  color: var(--sigma-text-secondary, #64748b);
+}
+
+.sigma-pagination-controls {
+  margin-left: auto;
 }

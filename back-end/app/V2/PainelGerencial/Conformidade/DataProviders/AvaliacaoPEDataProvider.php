@@ -15,11 +15,20 @@ use App\V2\PainelGerencial\Traits\ResolveHierarquiaPainel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
+/**
+ * Situação real de homologação e vigência dos Planos de Ação Setoriais
+ * a partir de `planos_entregas.status`.
+ */
 class AvaliacaoPEDataProvider
 {
     use ResolveHierarquiaPainel;
 
-    private const SEGMENTOS = ['Avaliado', 'Aguardando'];
+    private const SEGMENTOS = [
+        'Ativo / Homologado',
+        'Em Homologação',
+        'Concluído / Avaliado',
+        'Em Elaboração',
+    ];
 
     public function __construct(
         private readonly UnidadeRepository $unidadeRepository,
@@ -51,49 +60,36 @@ class AvaliacaoPEDataProvider
         ))->ordenarSubordinadasPorTotal();
     }
 
-    /**
-     */
     private function calcularDistribuicao(Unidade $unidade, FiltrosPainelDTO $filtros): DistribuicaoUnidadeDTO
     {
         $unidadeIds = $this->idsComTodasSubordinadas($unidade);
-
         $baseQuery = $this->buildBaseQuery($unidadeIds, $filtros);
 
-        // Avaliados: PEs com status AVALIADO
-        $avaliados = (clone $baseQuery)
-            ->where('status', StatusEnum::AVALIADO->value)
-            ->count();
+        $contagens = (clone $baseQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
 
-        // Aguardando: PEs concluídos (não avaliados) cuja conclusão foi há <= 30 dias
-        $aguardando = (clone $baseQuery)
-            ->where('status', StatusEnum::CONCLUIDO->value)
-            ->whereExists(function ($sub) {
-                $sub->selectRaw('1')
-                    ->from('status_justificativas')
-                    ->whereColumn('status_justificativas.plano_entrega_id', 'planos_entregas.id')
-                    ->where('status_justificativas.codigo', 'CONCLUIDO')
-                    ->whereNull('status_justificativas.deleted_at')
-                    ->whereRaw('CURDATE() <= DATE_ADD(CAST(status_justificativas.created_at AS DATE), INTERVAL 30 DAY)');
-            })
-            ->count();
+        $ativos = (int) ($contagens[StatusEnum::ATIVO->value] ?? 0);
+        $homologando = (int) ($contagens[StatusEnum::HOMOLOGANDO->value] ?? 0);
+        $concluidos = (int) ($contagens[StatusEnum::CONCLUIDO->value] ?? 0)
+            + (int) ($contagens[StatusEnum::AVALIADO->value] ?? 0);
+        $totalTodos = (int) $contagens->sum();
+        $elaboracao = max(0, $totalTodos - $ativos - $homologando - $concluidos);
 
-        $total = $avaliados + $aguardando;
-
-        if ($total === 0) {
-            return new DistribuicaoUnidadeDTO($unidade->id, $unidade->sigla, [0, 0], 0);
+        if ($totalTodos === 0) {
+            return new DistribuicaoUnidadeDTO($unidade->id, $unidade->sigla, [0, 0, 0, 0], 0);
         }
 
         return new DistribuicaoUnidadeDTO(
             unidadeId: $unidade->id,
             unidadeSigla: $unidade->sigla,
-            valores: [$avaliados, $aguardando],
-            total: $total,
+            valores: [$ativos, $homologando, $concluidos, $elaboracao],
+            total: $totalTodos,
         );
     }
 
     /**
-     * PEs concluídos ou avaliados (passíveis de avaliação).
-     *
      * @param string[] $unidadeIds
      */
     private function buildBaseQuery(array $unidadeIds, FiltrosPainelDTO $filtros): Builder
@@ -103,14 +99,14 @@ class AvaliacaoPEDataProvider
         $query = PlanoEntrega::query()
             ->whereIn('unidade_id', $unidadeIds)
             ->whereNull('deleted_at')
-            ->whereIn('status', [StatusEnum::CONCLUIDO->value, StatusEnum::AVALIADO->value]);
+            ->whereNotIn('status', [StatusEnum::CANCELADO->value, StatusEnum::SUSPENSO->value]);
 
         if ($filtros->isSituacaoAtual()) {
             $query->where('data_inicio', '<=', $hoje)
                 ->where('data_fim', '>=', $hoje);
         }
 
-        if ($filtros->isHistorico()) {
+        if ($filtros->isHistorico() && $filtros->dataInicio && $filtros->dataFim) {
             $query->where('data_inicio', '<=', $filtros->dataFim)
                 ->where('data_fim', '>=', $filtros->dataInicio);
         }

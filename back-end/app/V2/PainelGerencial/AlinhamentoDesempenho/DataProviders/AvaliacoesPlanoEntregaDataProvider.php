@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\V2\PainelGerencial\AlinhamentoDesempenho\DataProviders;
 
-use App\Models\Avaliacao;
-use App\Models\PlanoEntrega;
-use App\Models\TipoAvaliacaoNota;
+use App\Enums\StatusEnum;
+use App\Models\PlanoEntregaEntrega;
 use App\Models\Unidade;
 use App\Repository\UnidadeRepository;
 use App\V2\PainelGerencial\DTOs\DistribuicaoUnidadeDTO;
@@ -15,11 +14,20 @@ use App\V2\PainelGerencial\DTOs\IndicadorDTO;
 use App\V2\PainelGerencial\Traits\ResolveHierarquiaPainel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Collection as SupportCollection;
 
+/**
+ * Estágio real de execução das ações/entregas nos Planos de Ação Setoriais
+ * a partir de `planos_entregas_entregas.progresso_realizado`.
+ */
 class AvaliacoesPlanoEntregaDataProvider
 {
     use ResolveHierarquiaPainel;
+
+    private const SEGMENTOS = [
+        'Concluída (100%)',
+        'Em andamento (1%–99%)',
+        'Não iniciada (0%)',
+    ];
 
     public function __construct(
         private readonly UnidadeRepository $unidadeRepository,
@@ -38,81 +46,46 @@ class AvaliacoesPlanoEntregaDataProvider
         /** @var Collection<int, Unidade> $filhas */
         $filhas = $hierarquia['filhas'];
 
-        $todosIds = $this->idsComTodasSubordinadas($unidade);
-        $notas = $this->obterNotas($todosIds);
-        $segmentos = $notas->pluck('label')->toArray();
-        $notaIds = $notas->pluck('id')->toArray();
-
         $distribuicoes = [];
-        $distribuicoes[] = $this->calcularDistribuicao($unidade, $filtros, $notaIds);
+        $distribuicoes[] = $this->calcularDistribuicao($unidade, $filtros);
 
         foreach ($filhas as $filha) {
-            $distribuicoes[] = $this->calcularDistribuicao($filha, $filtros, $notaIds);
+            $distribuicoes[] = $this->calcularDistribuicao($filha, $filtros);
         }
 
         return (new IndicadorDTO(
-            segmentos: $segmentos,
+            segmentos: self::SEGMENTOS,
             distribuicoes: $distribuicoes,
         ))->ordenarSubordinadasPorTotal();
     }
 
-    /**
-     * Busca as notas de avaliação de PE a partir do programa dos planos avaliados no escopo.
-     *
-     * Premissa: todos os programas utilizam a mesma escala de avaliação (mesmos 5 níveis).
-     * Caso programas com escalas diferentes coexistam no escopo, apenas a escala do primeiro
-     * programa encontrado será utilizada como referência para segmentos e labels.
-     *
-     * @param string[] $unidadeIds
-     * @return SupportCollection<int, array{id: string, label: string}>
-     */
-    private function obterNotas(array $unidadeIds): SupportCollection
-    {
-        $tipoAvaliacaoId = PlanoEntrega::query()
-            ->whereIn('planos_entregas.unidade_id', $unidadeIds)
-            ->whereHas('avaliacoes')
-            ->whereNull('planos_entregas.deleted_at')
-            ->join('programas', 'programas.id', '=', 'planos_entregas.programa_id')
-            ->value('programas.tipo_avaliacao_plano_entrega_id');
-
-        if (!$tipoAvaliacaoId) {
-            return collect();
-        }
-
-        return TipoAvaliacaoNota::query()
-            ->where('tipo_avaliacao_id', $tipoAvaliacaoId)
-            ->whereNull('deleted_at')
-            ->orderBy('sequencia')
-            ->get()
-            ->map(fn (TipoAvaliacaoNota $nota) => [
-                'id' => $nota->id,
-                'label' => trim((string) $nota->nota, '"'),
-            ]);
-    }
-
-    /**
-     * @param string[] $notaIds
-     */
-    private function calcularDistribuicao(Unidade $unidade, FiltrosPainelDTO $filtros, array $notaIds): DistribuicaoUnidadeDTO
+    private function calcularDistribuicao(Unidade $unidade, FiltrosPainelDTO $filtros): DistribuicaoUnidadeDTO
     {
         $unidadeIds = $this->idsComTodasSubordinadas($unidade);
+        $baseQuery = $this->buildBaseQuery($unidadeIds, $filtros);
 
-        $contagens = $this->buildBaseQuery($unidadeIds, $filtros)
-            ->selectRaw('tipo_avaliacao_nota_id, COUNT(*) as total')
-            ->groupBy('tipo_avaliacao_nota_id')
-            ->pluck('total', 'tipo_avaliacao_nota_id');
+        $row = (clone $baseQuery)
+            ->selectRaw('
+                COUNT(*) as total,
+                SUM(CASE WHEN COALESCE(progresso_realizado, 0) >= 100 THEN 1 ELSE 0 END) as concluidas,
+                SUM(CASE WHEN COALESCE(progresso_realizado, 0) > 0 AND COALESCE(progresso_realizado, 0) < 100 THEN 1 ELSE 0 END) as em_andamento,
+                SUM(CASE WHEN COALESCE(progresso_realizado, 0) <= 0 THEN 1 ELSE 0 END) as nao_iniciadas
+            ')
+            ->first();
 
-        $valores = array_map(
-            fn (string $notaId) => (int) ($contagens[$notaId] ?? 0),
-            $notaIds
-        );
-
-        $total = array_sum($valores);
+        $total = (int) ($row->total ?? 0);
+        if ($total === 0) {
+            return new DistribuicaoUnidadeDTO($unidade->id, $unidade->sigla, [0, 0, 0], 0);
+        }
 
         return new DistribuicaoUnidadeDTO(
             unidadeId: $unidade->id,
             unidadeSigla: $unidade->sigla,
-            valores: $valores,
+            valores: [
+                (int) ($row->concluidas ?? 0),
+                (int) ($row->em_andamento ?? 0),
+                (int) ($row->nao_iniciadas ?? 0),
+            ],
             total: $total,
         );
     }
@@ -122,23 +95,36 @@ class AvaliacoesPlanoEntregaDataProvider
      */
     private function buildBaseQuery(array $unidadeIds, FiltrosPainelDTO $filtros): Builder
     {
-        $hoje = now()->toDateString();
-
-        $query = Avaliacao::query()
-            ->whereNotNull('plano_entrega_id')
-            ->whereNull('deleted_at')
-            ->whereHas('planoEntrega', function (Builder $q) use ($unidadeIds, $filtros, $hoje) {
-                $q->whereIn('unidade_id', $unidadeIds);
-                if ($filtros->isSituacaoAtual()) {
-                    $q->where('data_inicio', '<=', $hoje)
-                        ->where('data_fim', '>=', $hoje);
-                }
-                if ($filtros->isHistorico()) {
-                    $q->where('data_inicio', '<=', $filtros->dataFim)
-                        ->where('data_fim', '>=', $filtros->dataInicio);
-                }
+        $query = PlanoEntregaEntrega::query()
+            ->whereNull('planos_entregas_entregas.deleted_at')
+            ->whereHas('planoEntrega', function (Builder $plano) use ($unidadeIds): void {
+                $plano->whereIn('unidade_id', $unidadeIds)
+                    ->whereNull('deleted_at')
+                    ->whereNotIn('status', [StatusEnum::CANCELADO->value, StatusEnum::SUSPENSO->value]);
             });
 
+        if ($filtros->isSituacaoAtual()) {
+            $hoje = now()->toDateString();
+            $this->aplicarIntersecaoPeriodo($query, $hoje, $hoje);
+        }
+
+        if ($filtros->isHistorico() && $filtros->dataInicio && $filtros->dataFim) {
+            $this->aplicarIntersecaoPeriodo($query, $filtros->dataInicio, $filtros->dataFim);
+        }
+
         return $query;
+    }
+
+    private function aplicarIntersecaoPeriodo(Builder $query, string $inicio, string $fim): void
+    {
+        $query->whereRaw(
+            '(
+                (? between DATE(data_inicio) and DATE(COALESCE(data_fim, data_inicio)))
+                or (? between DATE(data_inicio) and DATE(COALESCE(data_fim, data_inicio)))
+                or (DATE(data_inicio) between ? and ?)
+                or (DATE(COALESCE(data_fim, data_inicio)) between ? and ?)
+            )',
+            [$inicio, $fim, $inicio, $fim, $inicio, $fim]
+        );
     }
 }

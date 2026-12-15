@@ -5,6 +5,7 @@ import {
   EntregaCatalogoItem,
   GestaoRiscosFiltros,
   GestaoRiscosPainel,
+  OrientacaoDocumentoRisco,
   RiscoItem,
   RiscoPayload,
   StatusContingencia,
@@ -137,20 +138,22 @@ export class GestaoRiscosApiClient extends TenantV2ResourceApiBase {
 
   baixarPdf(
     filtros: GestaoRiscosFiltros = {},
-    tipoDocumento: TipoDocumentoRisco = 'PLANO_RISCOS'
+    tipoDocumento: TipoDocumentoRisco = 'PLANO_RISCOS',
+    orientacao: OrientacaoDocumentoRisco = 'paisagem'
   ): Observable<Blob> {
     return this.http.get(this.resourceUrl('/relatorio/pdf'), {
-      params: this.toQueryParams({ ...filtros, tipo_documento: tipoDocumento }),
+      params: this.toQueryParams({ ...filtros, tipo_documento: tipoDocumento, orientacao }),
       responseType: 'blob',
     });
   }
 
   baixarDocx(
     filtros: GestaoRiscosFiltros = {},
-    tipoDocumento: TipoDocumentoRisco = 'PLANO_RISCOS'
+    tipoDocumento: TipoDocumentoRisco = 'PLANO_RISCOS',
+    orientacao: OrientacaoDocumentoRisco = 'paisagem'
   ): Observable<Blob> {
     return this.http.get(this.resourceUrl('/relatorio/docx'), {
-      params: this.toQueryParams({ ...filtros, tipo_documento: tipoDocumento }),
+      params: this.toQueryParams({ ...filtros, tipo_documento: tipoDocumento, orientacao }),
       responseType: 'blob',
     });
   }

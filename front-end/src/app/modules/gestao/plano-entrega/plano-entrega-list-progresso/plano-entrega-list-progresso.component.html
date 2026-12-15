@@ -18,11 +18,40 @@
         <span *ngIf="row.data_fim"> {{dao!.getDateFormatted(row.data_fim)}}</span>
       </ng-template>
     </column>
-    <column [title]="'Registro execução'" [width]="350" [template]="columnProgresso" [editTemplate]="columnProgresso" [columnEditTemplate]="selectable ? undefined : columnProgresso">
+    <column [title]="'Progresso\nSituação'" [width]="170" [template]="columnProgressoValor" [editTemplate]="columnProgressoValor">
+      <ng-template let-row="row" #columnProgressoValor>
+        <div class="d-flex flex-column gap-1 small">
+          <div class="d-flex align-items-center justify-content-between fw-semibold text-dark">
+            <span>{{row.progresso_realizado ?? 0}}%</span>
+            <span class="text-muted fw-normal" *ngIf="row.realizado">{{planoEntregaService.getValorRealizado(row)}}</span>
+          </div>
+          <div class="progress" style="height: 4px;">
+            <div class="progress-bar" [class.bg-success]="(row.progresso_realizado || 0) >= 100" [style.width.%]="row.progresso_realizado || 0"></div>
+          </div>
+          <span *ngIf="row.status_execucao" class="text-muted" style="font-size: 0.75rem;">
+            {{statusExecucaoLabel(row.status_execucao)}}
+          </span>
+        </div>
+      </ng-template>
+    </column>
+    <column [title]="'Registro execução'" [width]="320" [template]="columnProgresso" [editTemplate]="columnProgresso" [columnEditTemplate]="selectable ? undefined : columnProgresso">
       <ng-template let-row="row" #columnProgresso>
-        <div *ngIf="row.registro_execucao" class="mt-2 p-2 bg-light rounded border-start border-3 border-info">
-          <small class="text-muted d-block mb-1"><i class="bi bi-chat-left-text"></i> Registro de Execução:</small>
-          <div class="text-break small">{{row.registro_execucao}}</div>
+        <div *ngIf="row.registro_execucao" class="small">
+          <div class="text-muted mb-1" *ngIf="row.usuario?.nome">{{row.usuario.nome}}</div>
+          <div class="text-break text-dark">{{row.registro_execucao}}</div>
+        </div>
+      </ng-template>
+    </column>
+    <column [title]="'Evidências'" [width]="200" [template]="columnEvidencia" [editTemplate]="columnEvidencia">
+      <ng-template let-row="row" #columnEvidencia>
+        <div class="d-flex flex-column gap-1 small">
+          <span *ngIf="row.processo_sei" class="text-dark">
+            SEI: {{row.processo_sei}}
+          </span>
+          <a *ngIf="isSafeHttpUrl(row.link_evidencia)" [href]="row.link_evidencia" target="_blank" rel="noopener noreferrer" class="text-truncate" style="max-width: 190px;" [title]="row.link_evidencia">
+            Abrir evidência
+          </a>
+          <span *ngIf="!row.processo_sei && !isSafeHttpUrl(row.link_evidencia)" class="text-muted">—</span>
         </div>
       </ng-template>
     </column>

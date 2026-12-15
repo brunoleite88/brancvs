@@ -16,22 +16,23 @@
     font-size: var(--font-size-scale-down-01);
 
     a {
-      color: var(--interactive);
+      color: var(--sigma-text-secondary, #64748b);
       text-decoration: none;
 
       &:hover {
+        color: var(--sigma-brand-black, #0a0a0a);
         text-decoration: underline;
       }
     }
 
     span {
-      color: var(--color-secondary-07);
-      font-weight: var(--font-weight-semi-bold);
+      color: var(--sigma-text-primary, #1e293b);
+      font-weight: 500;
     }
 
     i {
       font-size: var(--font-size-scale-down-02);
-      color: var(--color-secondary-04);
+      color: var(--sigma-text-secondary, #64748b);
     }
   }
 }

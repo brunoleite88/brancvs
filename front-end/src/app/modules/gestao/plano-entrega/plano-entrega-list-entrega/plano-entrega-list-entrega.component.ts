@@ -192,6 +192,9 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
     const btns = [];
     if(this.isDisabled || this.isEntregaBloqueadaPorAprovacao(row)) btns.push(Object.assign({ onClick: this.consult.bind(this) }, this.OPTION_INFORMACOES));
     const statusComHistorico = ['ATIVO', 'CONCLUIDO', 'AVALIADO', 'SUSPENSO', 'CANCELADO'];
+    if (this.execucao && this.entity?.status === 'ATIVO' && this.auth.hasPermissionTo('MOD_PENT_ENTR_PRO_INCL')) {
+        btns.push({ label: "Registrar Execução", icon: "bi bi-check2-circle", color: 'btn-outline-success', onClick: this.registrarExecucao.bind(this) });
+    }
     if((this.execucao || this.isDisabled) && this.entity && statusComHistorico.includes(this.entity.status)){
         btns.push({ label: this.lex.translate("Históricos de Execução"), icon: "bi bi-activity", color: 'btn-outline-secondary', onClick: this.showProgresso.bind(this) });   
     } 
@@ -372,6 +375,17 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
     });
   }
 
+  public async registrarExecucao(entrega: PlanoEntregaEntrega){
+    this.go.navigate({route: ['gestao', 'plano-entrega', 'entrega', 'progresso', entrega.id, 'new']}, {
+      modal: true,
+      modalClose: (modalResult) => {
+        if (modalResult) {
+          this.parent?.refresh(this.entity?.id);
+        }
+      }
+    });
+  }
+
   public async showDetalhes(entrega: PlanoEntregaEntrega){
     this.go.navigate({route: ['gestao', 'plano-entrega', 'entrega', entrega.id, "detalhes"]}, {
       metadata: {
@@ -463,21 +477,25 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
   
   public async onColumnMetaSave(row: any) {
     try {
-      let realizado = this.planoEntregaService.getEntregaValor(row.entrega,this.formEdit.controls.realizado.value);
-      const valorMeta = this.formEdit?.controls.meta.value;
-      const valorRealizado = this.formEdit?.controls.realizado.value;
-      let totalRealizado = row.progresso_realizado;
-      if (valorRealizado) {
-        totalRealizado = !isNaN(valorRealizado) ? Math.min(((valorRealizado / valorMeta) * 100), 100).toFixed(0) || 0 : 0;
+      const realizado = this.planoEntregaService.getEntregaValor(row.entrega, this.formEdit.controls.realizado.value);
+      const valorMeta = Number(this.formEdit?.controls.meta.value);
+      const rawRealizado = this.formEdit?.controls.realizado.value;
+      const valorRealizado = Number(rawRealizado);
+      let totalRealizado = row.progresso_realizado ?? 0;
+      if (rawRealizado !== null && rawRealizado !== undefined && rawRealizado !== '' && !isNaN(valorRealizado) && !isNaN(valorMeta) && valorMeta > 0) {
+        totalRealizado = Number(Math.min(Math.max((valorRealizado / valorMeta) * 100, 0), 100).toFixed(2));
       }
       const saved = await this.dao!.update(row.id, {
         realizado: realizado,
-        progresso_realizado: totalRealizado,
-        _monitor: false
+        progresso_realizado: totalRealizado
       });
 
-      row.realizado = realizado;
-      if(valorMeta && valorRealizado) row.progresso_realizado = totalRealizado;
+      row.realizado = (saved as any)?.realizado ?? realizado;
+      row.progresso_realizado = (saved as any)?.progresso_realizado ?? totalRealizado;
+      if (saved) {
+        row.ultimo_progresso_at = (saved as any).ultimo_progresso_at ?? row.ultimo_progresso_at;
+        row.ultimo_registro_execucao = (saved as any).ultimo_registro_execucao ?? row.ultimo_registro_execucao;
+      }
 
       return !!saved;
     } catch (error) {
@@ -491,22 +509,25 @@ export class PlanoEntregaListEntregaComponent extends PageFrameBase {
   }
 
   public async onColumnChecklistSave(row: any) {
-    let realizado = Math.round(parseInt(this.planoEntregaService.getValorMeta(row)) * this.formEdit.controls.progresso_realizado.value/100);
+    const progresso = Number(this.formEdit.controls.progresso_realizado.value ?? 0);
+    const metaNumerica = Number(this.planoEntregaService.getValor(row.meta || {}));
+    const realizadoNum = !isNaN(metaNumerica) && metaNumerica > 0
+      ? Math.round(metaNumerica * progresso / 100)
+      : 0;
+    const novoRealizado = this.planoEntregaService.getEntregaValor(row.entrega, realizadoNum);
     try {
       const saved = await this.dao!.update(row.id, {
-        progresso_realizado: this.formEdit.controls.progresso_realizado.value,
-        realizado: this.planoEntregaService.getEntregaValor(row.entrega, realizado),
+        progresso_realizado: progresso,
+        realizado: novoRealizado,
         checklist: this.checklist
       });
-      row.progresso_realizado = this.formEdit.controls.progresso_realizado.value;
+      row.progresso_realizado = (saved as any)?.progresso_realizado ?? progresso;
       row.checklist = this.checklist;
-      if (typeof row.realizado.porcentagem != "undefined") {
-        row.realizado.porcentagem = realizado;
-      } else if (typeof row.realizado.quantitativo != "undefined") {
-        row.realizado.quantitativo = realizado;
-      } else if (typeof row.realizado.valor != "undefined") {
-        row.realizado.valor = realizado;
-      };
+      row.realizado = (saved as any)?.realizado ?? novoRealizado;
+      if (saved) {
+        row.ultimo_progresso_at = (saved as any).ultimo_progresso_at ?? row.ultimo_progresso_at;
+        row.ultimo_registro_execucao = (saved as any).ultimo_registro_execucao ?? row.ultimo_registro_execucao;
+      }
       return !!saved;
     } catch (error) {
       return false;
