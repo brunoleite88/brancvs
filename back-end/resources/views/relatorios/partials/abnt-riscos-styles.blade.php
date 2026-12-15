@@ -1,14 +1,18 @@
 @php
-  $alturaUtilMm = $paisagem ? 154 : 242;
-  $alturaTopoPreMm = $paisagem ? 18 : 40;
-  $alturaRodapePreMm = $paisagem ? 14 : 28;
-  $padTopRostoMm = $paisagem ? 2 : 8;
+  $alturaUtilMm = $paisagem ? 150 : 236;
+  $alturaTopoPreMm = $paisagem ? 22 : 36;
+  $alturaCentroPreMm = $paisagem ? 110 : 174;
+  $alturaTopoRostoMm = $paisagem ? 14 : 24;
+  $alturaCorpoRostoMm = $paisagem ? 116 : 178;
+  $alturaRodapePreMm = $paisagem ? 18 : 26;
+  $padTopRostoMm = $paisagem ? 2 : 6;
   $recuoNatureza = $paisagem ? '4mm 0 6mm 11cm' : '14mm 0 14mm 7cm';
   $marginSumarioTituloMm = $paisagem ? 6 : 12;
   $sumarioPaddingTd = $paisagem ? '2pt 0 1.5pt 0' : '3.5pt 0 2.5pt 0';
   $sumarioCapPadTop = $paisagem ? '5pt' : '8pt';
-  $alturaTopoDivMm = $paisagem ? 28 : 44;
-  $alturaRodapeDivMm = $paisagem ? 14 : 26;
+  $alturaTopoDivMm = $paisagem ? 28 : 40;
+  $alturaCentroDivMm = $paisagem ? 96 : 158;
+  $alturaRodapeDivMm = $paisagem ? 14 : 22;
   $tamanhoTituloDiv = $paisagem ? '24pt' : '26pt';
 @endphp
 <style>
@@ -45,22 +49,28 @@
     border: none;
   }
 
-  .pre-topo {
-    vertical-align: top;
-    text-align: center;
-    height: {{ $alturaTopoPreMm }}mm;
-  }
+    .pre-topo {
+      vertical-align: top;
+      text-align: center;
+      height: {{ $alturaTopoPreMm }}mm;
+    }
 
-  .pre-centro {
-    vertical-align: middle;
-    text-align: center;
-  }
+    .folha-rosto .pre-topo {
+      height: {{ $alturaTopoRostoMm }}mm;
+    }
 
-  .pre-rosto-corpo {
-    vertical-align: top;
-    text-align: center;
-    padding-top: {{ $padTopRostoMm }}mm;
-  }
+    .pre-centro {
+      vertical-align: middle;
+      text-align: center;
+      height: {{ $alturaCentroPreMm }}mm;
+    }
+
+    .pre-rosto-corpo {
+      vertical-align: middle;
+      text-align: center;
+      height: {{ $alturaCorpoRostoMm }}mm;
+      padding-top: {{ $padTopRostoMm }}mm;
+    }
 
   .pre-rodape {
     vertical-align: bottom;
@@ -180,7 +190,7 @@
 
   .divisoria-topo {
     vertical-align: top;
-    padding: 4mm 4mm 0 4mm;
+    padding: 2mm 4mm 0 4mm;
     height: {{ $alturaTopoDivMm }}mm;
   }
 
@@ -208,7 +218,8 @@
 
   .divisoria-centro {
     vertical-align: middle;
-    padding: 4mm;
+    padding: 2mm 4mm;
+    height: {{ $alturaCentroDivMm }}mm;
   }
 
   .divisoria-titulo {
@@ -432,8 +443,20 @@
     text-align: center;
   }
 
-  .num { text-align: center; white-space: nowrap; }
-  .center { text-align: center; }
+  table.abnt-quadro td.num,
+  table.abnt-quadro td.center,
+  table.abnt-tabela td.num,
+  table.abnt-tabela td.center,
+  .num,
+  .center {
+    text-align: center;
+  }
+
+  table.abnt-quadro td.num,
+  table.abnt-tabela td.num,
+  .num {
+    white-space: nowrap;
+  }
 
   /* Matriz heatmap ABNT */
   table.abnt-matriz {

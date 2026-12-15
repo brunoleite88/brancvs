@@ -6,4 +6,8 @@ import { Component } from '@angular/core';
   styleUrls: ['./relatorio-plano-entrega-hub.component.scss'],
   standalone: false,
 })
-export class RelatorioPlanoEntregaHubComponent {}
+export class RelatorioPlanoEntregaHubComponent {
+  readonly cartilhaRoute = {
+    route: ['relatorios', 'cartilha-acoes-setoriais'],
+  };
+}

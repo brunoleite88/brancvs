@@ -15,6 +15,22 @@ import { RelatorioCargaIndividualSiapeComponent } from "./relatorio-carga-indivi
 
 const routes: Routes = [
   {
+    path: 'cartilha-acoes-setoriais',
+    loadComponent: () =>
+      import('./relatorio-cartilha-acoes-setoriais/ui/cartilha.page').then(
+        (m) => m.CartilhaAcoesSetoriaisPage
+      ),
+    canActivate: [AuthGuard],
+    resolve: { config: ConfigResolver },
+    runGuardsAndResolvers: 'always',
+    data: {
+      title: "Cartilha de Ações Setoriais",
+      breadcrumb: "Cartilha de Ações Setoriais",
+      breadcrumbParents: [{ label: 'Relatórios' }, { label: 'Ações Setoriais', route: ['relatorios', 'planos-entrega'] }],
+      permission: ['MOD_RELATORIO_PE', 'MOD_RELATORIOS', 'MOD_PLAN_INST']
+    }
+  },
+  {
     path: 'exportacao',
     loadChildren: () => import('./relatorio-geracao/routes').then((m) => m.routes),
     canActivate: [AuthGuard],
@@ -80,14 +96,8 @@ const routes: Routes = [
   },
   {
     path: 'planos-entrega/cadastrados',
-    component: RelatorioPlanoEntregaComponent,
-    canActivate: [AuthGuard],
-    resolve: { config: ConfigResolver },
-    runGuardsAndResolvers: 'always',
-    data: {
-      title: "Relatório de Ações Setoriais",
-      breadcrumb: "Ações Setoriais Cadastradas",
-    }
+    redirectTo: 'cartilha-acoes-setoriais',
+    pathMatch: 'full'
   },
   {
     path: 'entregas',
