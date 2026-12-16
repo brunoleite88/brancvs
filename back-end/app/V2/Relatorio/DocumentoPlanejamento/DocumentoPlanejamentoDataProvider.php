@@ -117,6 +117,8 @@ class DocumentoPlanejamentoDataProvider
             $plano->infraestrutura ?? null,
             $this->gerarInfraestruturaPadrao($plano)
         );
+        $diagnosticoWorkshop = $this->resolverTextoEditorialOpcional($plano->diagnostico_workshop ?? null);
+        $diagnosticoAlinhamento = $this->resolverTextoEditorialOpcional($plano->diagnostico_alinhamento ?? null);
 
         $estruturaEstrategica = $this->carregarEstruturaEstrategica($plano->id);
         $sintesePlanos = $this->carregarSintesePlanosAcao($plano->id);
@@ -144,8 +146,14 @@ class DocumentoPlanejamentoDataProvider
             'orientacao' => $orientacao,
         ];
 
+        $tituloDocumento = !empty($plano->entidade_sigla)
+            ? "Planejamento Estratégico {$plano->entidade_sigla}"
+            : 'Documento Final do Planejamento Estratégico';
+
+        $mapaImagem = $this->resolverMapaEstrategicoImagem($plano);
+
         return [
-            'titulo_documento' => 'Documento Final do Planejamento Estratégico',
+            'titulo_documento' => $tituloDocumento,
             'plano' => [
                 'id' => $plano->id,
                 'nome' => $plano->nome,
@@ -165,11 +173,17 @@ class DocumentoPlanejamentoDataProvider
                 'gerado_em' => $hoje->format('d/m/Y H:i'),
             ],
             'opcoes' => $opcoes,
-            'estrutura_capitulos' => $this->montarEstruturaCapitulos($opcoes),
+            'estrutura_capitulos' => $this->montarEstruturaCapitulos(
+                $opcoes,
+                $diagnosticoWorkshop !== null,
+                $diagnosticoAlinhamento !== null
+            ),
             'secoes' => [
                 'introducao' => $introducao,
                 'historico' => $historico,
                 'infraestrutura' => $infraestrutura,
+                'diagnostico_workshop' => $diagnosticoWorkshop,
+                'diagnostico_alinhamento' => $diagnosticoAlinhamento,
                 'referencial' => [
                     'missao' => trim((string) ($plano->missao ?? '')),
                     'visao' => trim((string) ($plano->visao ?? '')),
@@ -178,6 +192,7 @@ class DocumentoPlanejamentoDataProvider
                 ],
                 'analises' => $this->montarAnalisesAmbientais($plano->swot ?? null, $plano->pestal ?? null),
                 'mapa_estrategico' => $estruturaEstrategica['eixos'],
+                'mapa_estrategico_imagem' => $mapaImagem,
                 'plano_objetivos_metas' => $estruturaEstrategica['eixos'],
                 'sintese_planos_acao' => $sintesePlanos,
                 'projetos_estruturantes' => $projetosEstruturantes,
@@ -212,6 +227,34 @@ class DocumentoPlanejamentoDataProvider
             return 'Encerrado';
         }
         return 'Vigente';
+    }
+
+    private function resolverTextoEditorialOpcional(?string $valorBanco): ?array
+    {
+        $textoLimpo = trim((string) ($valorBanco ?? ''));
+        if ($textoLimpo === '') {
+            return null;
+        }
+        return $this->resolverTextoEditorial($textoLimpo, '');
+    }
+
+    private function resolverMapaEstrategicoImagem(object $plano): ?array
+    {
+        $caminho = base_path('resources/assets/images/mapa_estrategico_pge_ma_2027_2030.png');
+        if (!is_file($caminho)) {
+            return null;
+        }
+
+        $sigla = strtoupper(trim((string) ($plano->entidade_sigla ?? '')));
+        if ($sigla !== '' && $sigla !== 'PGE-MA') {
+            return null;
+        }
+
+        return [
+            'url' => 'assets/images/mapa_estrategico_pge_ma_2027_2030.png',
+            'path' => $caminho,
+            'alt' => 'Mapa Estratégico da PGE-MA (2027–2030)',
+        ];
     }
 
     private function resolverTextoEditorial(?string $valorBanco, string $textoPadrao): array
@@ -314,7 +357,14 @@ class DocumentoPlanejamentoDataProvider
                 if ($l === '') {
                     continue;
                 }
-                if (preg_match('/^(?:•|-|\*)\s+(.+)$/u', $l, $m)) {
+                if (preg_match('/^###\s+(.+)$/u', $l, $ms)) {
+                    $descarregarTexto();
+                    $descarregarItens();
+                    $blocos[] = [
+                        'tipo' => 'subtitulo',
+                        'texto' => trim($ms[1]),
+                    ];
+                } elseif (preg_match('/^(?:•|-|\*)\s+(.+)$/u', $l, $m)) {
                     $descarregarTexto();
                     $bufferItens[] = trim($m[1]);
                 } else {
@@ -557,7 +607,7 @@ class DocumentoPlanejamentoDataProvider
                 'id' => $kr->id,
                 'sequencia' => (int) ($kr->sequencia ?? 0),
                 'nome' => $kr->nome,
-                'fundamentacao' => trim((string) ($kr->fundamentacao ?? '')),
+                'fundamentacao' => $this->limparFundamentacaoRedundante($kr->fundamentacao ?? null),
                 'tipo_nome' => $kr->tipo_objetivo_nome ?: 'Meta (KR)',
                 'qtd_entregas' => count($krEntregas),
                 'qtd_unidades' => count($krUnidades),
@@ -571,12 +621,30 @@ class DocumentoPlanejamentoDataProvider
             'id' => $obj->id,
             'sequencia' => (int) ($obj->sequencia ?? 0),
             'nome' => $obj->nome,
-            'fundamentacao' => trim((string) ($obj->fundamentacao ?? '')),
+            'fundamentacao' => $this->limparFundamentacaoRedundante($obj->fundamentacao ?? null),
             'tipo_nome' => $obj->tipo_objetivo_nome ?: 'Objetivo Estratégico',
             'qtd_entregas' => count($entregasObj),
             'qtd_unidades' => count($unidadesObj),
             'krs' => $krs,
         ];
+    }
+
+    /**
+     * Remove rótulos boilerplate gerados automaticamente na carga inicial, preservando fundamentações reais.
+     */
+    private function limparFundamentacaoRedundante(?string $fundamentacao): string
+    {
+        $texto = trim((string) ($fundamentacao ?? ''));
+        if ($texto === '') {
+            return '';
+        }
+        if (preg_match('/^Objetivo\s+Estrat[eé]gico\s+vinculado\s+ao\s+E\d+\.?$/iu', $texto)) {
+            return '';
+        }
+        if (preg_match('/^Key\s+Result\s+\[[^\]]+\]\s+da\s+PGE-MA\.?$/iu', $texto)) {
+            return '';
+        }
+        return $texto;
     }
 
     private function ehObjetivoEstrategico(object $item): bool
@@ -1128,8 +1196,11 @@ class DocumentoPlanejamentoDataProvider
     /**
      * Monta a estrutura canônica de capítulos e seções segundo as normas ABNT (NBR 6024).
      */
-    private function montarEstruturaCapitulos(array $opcoes): array
-    {
+    private function montarEstruturaCapitulos(
+        array $opcoes,
+        bool $temWorkshop = false,
+        bool $temAlinhamento = false
+    ): array {
         $capitulos = [];
         $numCap = 1;
 
@@ -1149,15 +1220,30 @@ class DocumentoPlanejamentoDataProvider
         ];
         $numCap++;
 
-        if (!empty($opcoes['incluir_swot']) || !empty($opcoes['incluir_pestal'])) {
+        $temDiagAnalises = !empty($opcoes['incluir_swot']) || !empty($opcoes['incluir_pestal']);
+        if ($temWorkshop || $temAlinhamento || $temDiagAnalises) {
             $subs = [];
             $sub = 1;
-            if (!empty($opcoes['incluir_swot'])) {
-                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'swot', 'id' => 'sec-swot', 'titulo' => 'Matriz SWOT / FOFA'];
+            if ($temWorkshop) {
+                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'workshop', 'id' => 'sec-workshop', 'titulo' => 'Workshop de Planejamento Estratégico'];
                 $sub++;
             }
-            if (!empty($opcoes['incluir_pestal'])) {
-                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'pestal', 'id' => 'sec-pestal', 'titulo' => 'Diagnóstico Macroambiental (PESTAL)'];
+            if ($temAlinhamento) {
+                $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'alinhamento', 'id' => 'sec-alinhamento', 'titulo' => 'Reuniões de Alinhamento Setorial e Repactuação de Metas'];
+                $sub++;
+            }
+            if ($temDiagAnalises) {
+                if ($temWorkshop || $temAlinhamento) {
+                    $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'diagnosticos_realizados', 'id' => 'sec-diagnosticos', 'titulo' => 'Diagnósticos Realizados'];
+                } else {
+                    if (!empty($opcoes['incluir_swot'])) {
+                        $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'swot', 'id' => 'sec-swot', 'titulo' => 'Matriz SWOT / FOFA'];
+                        $sub++;
+                    }
+                    if (!empty($opcoes['incluir_pestal'])) {
+                        $subs[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'pestal', 'id' => 'sec-pestal', 'titulo' => 'Diagnóstico Macroambiental (PESTAL)'];
+                    }
+                }
             }
             $capitulos[] = [
                 'numero' => $numCap,
@@ -1196,7 +1282,7 @@ class DocumentoPlanejamentoDataProvider
                 $sub++;
             }
             if (!empty($opcoes['incluir_projetos_estruturantes'])) {
-                $subsDesd[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'projetos', 'id' => 'sec-projetos', 'titulo' => 'Projetos Estruturantes e Grupos Transversais'];
+                $subsDesd[] = ['codigo' => "{$numCap}.{$sub}", 'chave' => 'projetos', 'id' => 'sec-projetos', 'titulo' => 'Projetos Estruturantes e Grupos Transversais Sugeridos'];
             }
             $capitulos[] = [
                 'numero' => $numCap,

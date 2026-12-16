@@ -457,6 +457,19 @@
     ul.lista-celula li {
       margin-bottom: 2pt;
     }
+
+    .mapa-visual-box {
+      margin: 8pt 0 12pt 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+
+    .mapa-visual-box img {
+      max-width: 100%;
+      max-height: {{ $paisagem ? '125mm' : '155mm' }};
+      height: auto;
+      display: inline-block;
+    }
   </style>
 </head>
 <body>
@@ -545,7 +558,7 @@
               @if($doc['opcoes']['incluir_projetos_estruturantes'])
                 <tr>
                   <th>Projetos Estruturantes</th>
-                  <td>{{ $doc['totais']['projetos_estruturantes'] }} projetos estruturantes e grupos transversais vinculados</td>
+                  <td>{{ $doc['totais']['projetos_estruturantes'] }} projetos estruturantes e grupos transversais sugeridos</td>
                 </tr>
               @endif
               @if(!empty($doc['opcoes']['incluir_riscos_estrategicos']))
@@ -662,7 +675,9 @@
             @endif
             @if(!empty($ed['sec']['blocos']))
               @foreach($ed['sec']['blocos'] as $b)
-                @if(($b['tipo'] ?? '') === 'lista')
+                @if(($b['tipo'] ?? '') === 'subtitulo')
+                  <h3 class="abnt-sec3">{{ $b['texto'] ?? '' }}</h3>
+                @elseif(($b['tipo'] ?? '') === 'lista')
                   <ul class="abnt-lista">
                     @foreach($b['itens'] ?? [] as $item)
                       <li>{{ $item }}</li>
@@ -711,14 +726,55 @@
         @endif
 
       @elseif($cap['chave'] === 'diagnostico')
-        @php $primeiroBloco = true; @endphp
+        @php
+          $primeiroBloco = true;
+          $diagEditoriais = [
+            ['sub' => $subsByChave['workshop'] ?? null, 'sec' => $doc['secoes']['diagnostico_workshop'] ?? null],
+            ['sub' => $subsByChave['alinhamento'] ?? null, 'sec' => $doc['secoes']['diagnostico_alinhamento'] ?? null],
+          ];
+        @endphp
 
-        @if(isset($subsByChave['swot']))
-          @php $subSwot = $subsByChave['swot']; $quadroNum++; @endphp
-          <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subSwot['id'] }}">{{ $subSwot['codigo'] }} {{ $subSwot['titulo'] }}</h2>
+        @foreach($diagEditoriais as $ded)
+          @if($ded['sub'] && $ded['sec'])
+            <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $ded['sub']['id'] }}">{{ $ded['sub']['codigo'] }} {{ $ded['sub']['titulo'] }}</h2>
+            @php $primeiroBloco = false; @endphp
+            @foreach($ded['sec']['blocos'] ?? [] as $b)
+              @if(($b['tipo'] ?? '') === 'subtitulo')
+                <h3 class="abnt-sec3">{{ $b['texto'] ?? '' }}</h3>
+              @elseif(($b['tipo'] ?? '') === 'lista')
+                <ul class="abnt-lista">
+                  @foreach($b['itens'] ?? [] as $item)
+                    <li>{{ $item }}</li>
+                  @endforeach
+                </ul>
+              @else
+                <p class="abnt">{{ $b['texto'] ?? '' }}</p>
+              @endif
+            @endforeach
+          @endif
+        @endforeach
+
+        @php
+          $subDiagRealizados = $subsByChave['diagnosticos_realizados'] ?? null;
+          $subDiagIdx = 1;
+        @endphp
+        @if($subDiagRealizados)
+          <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subDiagRealizados['id'] }}">{{ $subDiagRealizados['codigo'] }} {{ $subDiagRealizados['titulo'] }}</h2>
           @php $primeiroBloco = false; @endphp
+          <p class="abnt">Tanto o primeiro workshop de apresentação da metodologia quanto as reuniões com chefias foram essenciais para a coleta de fatores ambientais internos e externos. Desses dados, pôde-se construir as análises a seguir:</p>
+        @endif
+
+        @if(($subDiagRealizados && !empty($doc['opcoes']['incluir_swot'])) || isset($subsByChave['swot']))
+          @php $quadroNum++; @endphp
+          @if($subDiagRealizados)
+            <h3 class="abnt-sec3">{{ $subDiagRealizados['codigo'] }}.{{ $subDiagIdx++ }} Matriz SWOT / FOFA</h3>
+          @else
+            @php $subSwot = $subsByChave['swot']; @endphp
+            <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subSwot['id'] }}">{{ $subSwot['codigo'] }} {{ $subSwot['titulo'] }}</h2>
+            @php $primeiroBloco = false; @endphp
+          @endif
           @if($doc['secoes']['analises']['possui_swot'])
-            <p class="abnt">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças) considerados na formulação estratégica deste ciclo.</p>
+            <p class="abnt">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças), considerados no Workshop de apresentação de metodologia, nas reuniões técnicas e diálogos com chefias, a serem utilizados na formulação estratégica deste ciclo. O quadro a seguir organiza de forma objetiva os achados:</p>
             <div class="legenda-tabela">Quadro {{ $quadroNum }} – Matriz de Análise Ambiental (SWOT / FOFA)</div>
             <table class="abnt-quadro">
               <thead>
@@ -780,12 +836,17 @@
           @endif
         @endif
 
-        @if(isset($subsByChave['pestal']))
-          @php $subPestal = $subsByChave['pestal']; $quadroNum++; @endphp
+        @if(($subDiagRealizados && !empty($doc['opcoes']['incluir_pestal'])) || isset($subsByChave['pestal']))
+          @php $quadroNum++; @endphp
           <div class="bloco-quadro-coeso">
-            <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subPestal['id'] }}">{{ $subPestal['codigo'] }} {{ $subPestal['titulo'] }}</h2>
+            @if($subDiagRealizados)
+              <h3 class="abnt-sec3">{{ $subDiagRealizados['codigo'] }}.{{ $subDiagIdx++ }} Diagnóstico Macroambiental (PESTAL)</h3>
+            @else
+              @php $subPestal = $subsByChave['pestal']; @endphp
+              <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subPestal['id'] }}">{{ $subPestal['codigo'] }} {{ $subPestal['titulo'] }}</h2>
+            @endif
             @if($doc['secoes']['analises']['possui_pestal'])
-              <p class="abnt">O diagnóstico macroambiental (PESTAL) avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais.</p>
+              <p class="abnt">Além da Matriz SWOT, outro diagnóstico importante a ser considerado antes da formulação de estratégias institucionais é o diagnóstico macroambiental (PESTAL), que avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais. Das discussões realizadas internamente, foram destacados alguns contextos, conforme o quadro a seguir:</p>
               <div class="legenda-tabela">Quadro {{ $quadroNum }} – Diagnóstico Macroambiental (PESTAL)</div>
               <table class="abnt-quadro">
                 <thead>
@@ -821,14 +882,31 @@
         @endif
 
       @elseif($cap['chave'] === 'arquitetura')
-        @php $subMapa = $subsByChave['mapa']; @endphp
+        @php
+          $subMapa = $subsByChave['mapa'];
+          $mapaImgPath = $doc['secoes']['mapa_estrategico_imagem']['path'] ?? null;
+          $mapaJpgPath = is_string($mapaImgPath) ? preg_replace('/\.png$/i', '.jpg', $mapaImgPath) : null;
+          $mapaImgDataUri = null;
+          if (is_string($mapaJpgPath) && is_file($mapaJpgPath)) {
+            $mapaImgDataUri = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($mapaJpgPath));
+          } elseif (is_string($mapaImgPath) && is_file($mapaImgPath)) {
+            $mapaImgDataUri = 'data:image/png;base64,' . base64_encode((string) file_get_contents($mapaImgPath));
+          }
+          $siglaOrg = !empty($doc['plano']['entidade_sigla']) ? ' pela ' . $doc['plano']['entidade_sigla'] : '';
+        @endphp
         <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subMapa['id'] }}">{{ $subMapa['codigo'] }} {{ $subMapa['titulo'] }}</h2>
-        <p class="abnt">A arquitetura estratégica organiza-se em {{ $doc['totais']['eixos'] }} eixos temáticos, compreendendo {{ $doc['totais']['objetivos'] }} objetivos estratégicos e {{ $doc['totais']['krs'] }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.</p>
+        <p class="abnt">A arquitetura estratégica desenhada{{ $siglaOrg }} organiza-se em {{ $doc['totais']['eixos'] }} eixos temáticos, compreendendo {{ $doc['totais']['objetivos'] }} objetivos estratégicos e {{ $doc['totais']['krs'] }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.</p>
+
+        @if($mapaImgDataUri)
+          <div class="mapa-visual-box">
+            <img src="{{ $mapaImgDataUri }}" alt="{{ $doc['secoes']['mapa_estrategico_imagem']['alt'] ?? 'Mapa Estratégico Institucional' }}">
+          </div>
+        @endif
 
         @forelse($doc['secoes']['mapa_estrategico'] as $idxEixo => $eixo)
           <div class="eixo-bloco-abnt">
             <h3 class="abnt-sec3">{{ $subMapa['codigo'] }}.{{ $idxEixo + 1 }} {{ $eixo['nome'] }}</h3>
-            <p class="nota-padrao">Composição: {{ $eixo['qtd_objetivos'] }} objetivos estratégicos, {{ $eixo['qtd_krs'] }} resultados-chave (KRs) e {{ $eixo['qtd_entregas'] }} entregas vinculadas.</p>
+            <p class="nota-padrao">Composição: {{ $eixo['qtd_objetivos'] }} {{ (int) $eixo['qtd_objetivos'] === 1 ? 'objetivo estratégico' : 'objetivos estratégicos' }}, {{ $eixo['qtd_krs'] }} {{ (int) $eixo['qtd_krs'] === 1 ? 'resultado-chave (KR)' : 'resultados-chave (KRs)' }} e {{ $eixo['qtd_entregas'] }} {{ (int) $eixo['qtd_entregas'] === 1 ? 'entrega vinculada' : 'entregas vinculadas' }}.</p>
             <ul class="abnt-lista">
               @foreach($eixo['objetivos'] as $obj)
                 <li>{{ $obj['nome'] }}</li>
@@ -840,8 +918,12 @@
         @endforelse
 
         @if(isset($subsByChave['objetivos']))
-          @php $subObj = $subsByChave['objetivos']; @endphp
+          @php
+            $subObj = $subsByChave['objetivos'];
+            $orgLabel = $doc['plano']['entidade_sigla'] ?: $doc['plano']['entidade_nome'];
+          @endphp
           <h2 class="abnt-sec2" data-toc-id="{{ $subObj['id'] }}">{{ $subObj['codigo'] }} {{ $subObj['titulo'] }}</h2>
+          <p class="abnt">Os objetivos estratégicos definidos pela direção da {{ $orgLabel }} para o ciclo de 2027-2030 foram segmentados em metas pactuadas com as unidades responsáveis pela execução ou apoio e foram discriminadas da seguinte forma:</p>
           @forelse($doc['secoes']['plano_objetivos_metas'] as $eixo)
             @php $tabelaNum++; @endphp
             <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Objetivos Estratégicos e Metas (KRs): {{ $eixo['nome'] }}</div>
@@ -868,7 +950,7 @@
                   @foreach($obj['krs'] as $kr)
                     <tr>
                       <td>
-                        <div class="kr-linha">Meta (KR): {{ $kr['nome'] }}</div>
+                        <div class="kr-linha">{{ $kr['nome'] }}</div>
                         @if(!empty($kr['fundamentacao']))
                           <div class="detalhe-tabela" style="padding-left: 5mm;">{{ $kr['fundamentacao'] }}</div>
                         @endif
@@ -897,7 +979,7 @@
             $tabelaNum++;
           @endphp
           <h2 class="abnt-sec2 primeira" data-toc-id="{{ $subPlanos['id'] }}">{{ $subPlanos['codigo'] }} {{ $subPlanos['titulo'] }}</h2>
-          <p class="abnt">O desdobramento tático-operacional do ciclo contempla {{ $resPlanos['total_planos'] }} planos de ação setoriais distribuídos em {{ $resPlanos['total_unidades'] }} unidades administrativas e finalísticas, totalizando {{ $resPlanos['total_entregas'] }} entregas vinculadas às metas estratégicas institucionais.</p>
+          <p class="abnt">O desdobramento tático-operacional do ciclo contempla {{ $resPlanos['total_planos'] }} planos de ação setoriais distribuídos em {{ $resPlanos['total_unidades'] }} unidades administrativas e finalísticas, totalizando {{ $resPlanos['total_entregas'] }} entregas vinculadas às metas estratégicas institucionais. Esses planos de ação foram alinhados diretamente com os chefes das unidades em reuniões bilaterais e/ou por manifestações por escrito em processos administrativos e servem como cadernos de iniciativas orientadoras de ações e projetos aos gestores, com o propósito de auxiliar no atingimento das metas propostas pela instituição. Eles foram compilados conforme tabela a seguir:</p>
 
           @if(!empty($doc['secoes']['sintese_planos_acao']['planos']))
             <div class="legenda-tabela">Tabela {{ $tabelaNum }} – Síntese dos Planos de Ação Setoriais por Unidade</div>
@@ -936,7 +1018,7 @@
             $quadroNum++;
           @endphp
           <h2 class="abnt-sec2 {{ $primeiroBloco ? 'primeira' : '' }}" data-toc-id="{{ $subProj['id'] }}">{{ $subProj['codigo'] }} {{ $subProj['titulo'] }}</h2>
-          <p class="abnt">Estão vinculados ao planejamento {{ $resProj['total_projetos'] }} projetos estruturantes e grupos transversais estratégicos, reunindo {{ $resProj['total_marcos'] }} marcos e entregáveis programados para execução coordenada entre unidades.</p>
+          <p class="abnt">Estão vinculados ao planejamento {{ $resProj['total_projetos'] }} propostas de projetos estruturantes e grupos transversais estratégicos, que reúnem marcos e entregáveis programados para execução coordenada entre unidades.</p>
 
           @if(!empty($doc['secoes']['projetos_estruturantes']['projetos']))
             <div class="legenda-tabela">Quadro {{ $quadroNum }} – Portfólio de Projetos Estruturantes e Grupos Transversais</div>

@@ -1,140 +1,367 @@
 <!-- Seleção do planejamento -->
 <editable-form [form]="form!" noButtons>
-    <div class="row mt-2">
-        <input-select #planejamentoInstitucional [size]="12" controlName="planejamento_id"
-            [control]="form!.controls.planejamento_id" [items]="planejamentos"
-            (change)="onPlanejamentoChange()"></input-select>
-    </div>
-    <!-- Cabeçalho -->
-    <separator transparent collapse title="Missão, visão, resultados e valores">
-        <planejamento-show [planejamento]="planejamento" *ngIf="planejamento"></planejamento-show>
-    </separator>
-    <!-- Eixos Header Switch -->
-    <div class="row my-3 align-items-center">
-        <div class="col-12 d-flex justify-content-between align-items-center">
-            <span class="text-muted small fw-semibold text-uppercase tracking-wider">
-                <i class="bi bi-diagram-3 me-1"></i> Mapa de Objetivos e Resultados-Chave (KRs)
-            </span>
-            <input-switch [size]="4" labelPosition="left" label="Exibir todos os eixos" controlName="todos"
+    <div class="row mt-2 align-items-end g-2">
+        <div class="col-12 col-lg-6">
+            <input-select #planejamentoInstitucional [size]="12" controlName="planejamento_id"
+                [control]="form!.controls.planejamento_id" [items]="planejamentos"
+                (change)="onPlanejamentoChange()"></input-select>
+        </div>
+        <div class="col-12 col-lg-6 d-flex flex-wrap justify-content-lg-end align-items-center gap-2 pb-1">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Modo de visualização do Mapa Estratégico">
+                <button type="button" class="btn" [ngClass]="modoVisao === 'bsc' ? 'btn-dark' : 'btn-outline-secondary'"
+                    (click)="modoVisao = 'bsc'">
+                    <i class="bi bi-grid-3x2-gap me-1"></i>Mapa BSC
+                </button>
+                <button type="button" class="btn" [ngClass]="modoVisao === 'detalhado' ? 'btn-dark' : 'btn-outline-secondary'"
+                    (click)="modoVisao = 'detalhado'">
+                    <i class="bi bi-diagram-3 me-1"></i>Detalhado (KRs)
+                </button>
+            </div>
+
+            <button *ngIf="canEdit" type="button" class="btn btn-sm"
+                [ngClass]="gerenciandoPilares ? 'btn-secondary' : 'btn-outline-secondary'"
+                (click)="toggleGerenciarPilares()">
+                <i class="bi bi-layers me-1"></i>Pilares BSC
+            </button>
+
+            <input-switch [size]="4" labelPosition="left" label="Exibir todos" controlName="todos"
                 [control]="form!.controls.todos" (change)="onTodosChange()"></input-switch>
         </div>
     </div>
 
-    <!-- Cards de Eixos -->
-    <div *ngFor="let eixo of eixos" class="eixo-card shadow-sm mb-4" [style.border-left-color]="eixo.eixo.cor || '#0d6efd'">
-        <!-- Cabeçalho do Eixo -->
-        <div class="eixo-header">
-            <div class="d-flex align-items-center flex-wrap gap-2">
-                <span class="badge rounded-pill px-3 py-2 text-white fw-bold shadow-sm" [style.background-color]="eixo.eixo.cor || '#0d6efd'">
-                    <i class="bi bi-compass me-1"></i> Eixo Estratégico
-                </span>
-                <h5 class="eixo-title mb-0 fw-bold text-dark">{{eixo.eixo.nome}}</h5>
+    <!-- Painel Retrátil: Gerenciamento de Pilares BSC e Vinculação de Eixos -->
+    <div *ngIf="canEdit && gerenciandoPilares" class="bsc-admin-panel my-3 p-3 rounded border bg-white shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <div>
+                <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-layers me-1"></i>Cadastro de Pilares do Balanced Scorecard (BSC)</h6>
+                <small class="text-muted">Gerencie as perspectivas do Mapa Estratégico e vincule cada Eixo Temático ao seu pilar.</small>
             </div>
-            <div class="eixo-actions d-flex align-items-center gap-2">
-                <span class="badge bg-light text-secondary border px-2 py-1">
-                    <i class="bi bi-card-checklist me-1"></i>{{eixo.objetivos?.length || 0}} objetivo(s)
-                </span>
-                <action-button *ngIf="canEdit" icon="bi bi-plus-circle" label="Novo Objetivo" color="btn-outline-primary btn-sm" [data]="eixo"
-                    [onClick]="onObjetivoAddClick.bind(this)"></action-button>
-            </div>
+            <button type="button" class="btn-close btn-sm" aria-label="Fechar" (click)="toggleGerenciarPilares()"></button>
         </div>
 
-        <!-- Corpo do Eixo / Grid de Objetivos -->
-        <div class="eixo-body">
-            <div class="objetivos row g-3 w-100 m-0" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, eixo)">
-                <!-- Placeholder para Arrastar Objetivo -->
-                <div class="col-12 col-md-6 col-xl-4" dndPlaceholderRef>
-                    <div class="objetivo-placeholder border-dashed p-3 rounded d-flex flex-column justify-content-center">
-                        <p class="placeholder-glow m-0">
-                            <span class="placeholder col-6 mb-2"></span><br>
-                            <span class="placeholder col-10"></span>
-                        </p>
+        <div class="row g-3">
+            <div class="col-12 col-xl-6">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-3 col-sm-2">
+                        <label class="form-label small fw-semibold mb-1">Ordem</label>
+                        <input type="number" min="1" class="form-control form-control-sm" [(ngModel)]="pilarEditando.ordem" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="col-9 col-sm-6">
+                        <label class="form-label small fw-semibold mb-1">Nome do Pilar BSC</label>
+                        <input type="text" class="form-control form-control-sm" placeholder="Ex.: Sociedade e Resultados"
+                            [(ngModel)]="pilarEditando.nome" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="col-4 col-sm-2">
+                        <label class="form-label small fw-semibold mb-1">Cor</label>
+                        <input type="color" class="form-control form-control-sm form-control-color w-100"
+                            [(ngModel)]="pilarEditando.cor" [ngModelOptions]="{standalone: true}">
+                    </div>
+                    <div class="col-8 col-sm-2 d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-primary w-100" [disabled]="salvandoPilar || !(pilarEditando.nome || '').trim()"
+                            (click)="salvarPilar()">
+                            {{ pilarEditando.id ? 'Atualizar' : 'Salvar' }}
+                        </button>
+                        <button *ngIf="pilarEditando.id" type="button" class="btn btn-sm btn-outline-secondary" (click)="resetarFormularioPilar()" title="Cancelar edição">
+                            <i class="bi bi-x"></i>
+                        </button>
                     </div>
                 </div>
 
-                <!-- Empty State quando não há objetivos -->
-                <div *ngIf="!eixo.objetivos?.length" class="col-12">
-                    <div class="empty-dropzone p-4 text-center rounded">
-                        <i class="bi bi-inbox fs-3 text-muted d-block mb-1"></i>
-                        <span class="text-secondary fw-semibold">Nenhum objetivo cadastrado para este eixo.</span>
-                        <p *ngIf="canEdit" class="text-muted small mb-0 mt-1">Arraste um objetivo de outro eixo ou clique no botão "+ Novo Objetivo" acima.</p>
-                    </div>
-                </div>
+                <table class="table table-sm table-bordered align-middle mb-0 small">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="text-center" style="width: 55px">Ordem</th>
+                            <th>Pilar BSC</th>
+                            <th class="text-center" style="width: 90px">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let p of pilaresBsc">
+                            <td class="text-center fw-semibold">{{ p.ordem }}</td>
+                            <td>
+                                <span class="d-inline-block rounded-1 me-2 align-middle" [style.background-color]="p.cor || '#2D3744'" style="width: 12px; height: 12px;"></span>
+                                <span class="fw-medium">{{ p.nome }}</span>
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-link btn-sm p-0 me-2 text-secondary" (click)="editarPilar(p)" title="Editar">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-danger" (click)="excluirPilar(p)" title="Excluir">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-                <!-- Lista de Objetivos do Eixo -->
-                <div *ngFor="let objetivo of eixo.objetivos" class="col-12 col-md-6 col-xl-4" [dndDisableIf]="!canEdit"
-                    [dndDraggable]="objetivo" (dndEnd)="onObjetivoDragEnd($event)"
-                    (dndMoved)="onObjetivoDragged(objetivo, eixo, 'move')" (dndStart)="onObjetivoDragStart($event)"
-                    dndType="objetivo" dndEffectAllowed="move">
-                    <div class="objetivo-card shadow-sm h-100 d-flex flex-column justify-content-between">
-                        <!-- Topo do Card: Nome e Arraste -->
-                        <div>
-                            <div class="objetivo-header p-3 pb-2 d-flex align-items-start">
-                                <span *ngIf="canEdit" dndHandle class="drag-handle me-2 text-muted" title="Arraste para mover">
-                                    <i class="bi bi-grip-vertical fs-5"></i>
-                                </span>
-                                <div class="objetivo-nome fw-semibold text-dark flex-grow-1 text-break">
-                                    {{objetivo.nome}}
-                                </div>
-                            </div>
-
-                            <!-- Corpo: Sub-objetivos (KRs) -->
-                            <div class="objetivo-body px-3 pb-2">
-                                <div class="subobjetivos-container" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, objetivo)">
-                                    <div class="subobjetivo-placeholder border-dashed p-2 my-2 rounded text-muted small" dndPlaceholderRef>
-                                        <span class="placeholder w-75"></span>
-                                    </div>
-                                    <ng-container *ngFor="let subobjetivo of objetivo.objetivos"
-                                        [ngTemplateOutlet]="subobjetivos"
-                                        [ngTemplateOutletContext]="{objetivo: subobjetivo, pai: objetivo}"></ng-container>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Template Recursivo de Sub-objetivos -->
-                        <ng-template #subobjetivos let-objetivo="objetivo" let-pai="pai">
-                            <div class="subobjetivo-item p-2 mb-2 rounded border" [dndDisableIf]="!canEdit" [dndDraggable]="objetivo"
-                                (dndEnd)="onObjetivoDragEnd($event)" (dndMoved)="onObjetivoDragged(objetivo, pai, 'move')"
-                                (dndStart)="onObjetivoDragStart($event)" dndType="objetivo" dndEffectAllowed="move">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div class="d-flex align-items-start me-2 flex-grow-1">
-                                        <span *ngIf="canEdit" dndHandle class="drag-handle-sub text-muted me-1" title="Arraste para mover">
-                                            <i class="bi bi-grip-vertical"></i>
-                                        </span>
-                                        <span class="subobjetivo-title text-break small fw-medium text-dark">
-                                            {{objetivo.nome}}
-                                        </span>
-                                    </div>
-                                    <action-button noArrow [button]="subObjetivosMenu" [data]="objetivo"></action-button>
-                                </div>
-                                <div class="subobjetivos-nested mt-1" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, objetivo)">
-                                    <div class="border-dashed p-1 my-1 rounded small" dndPlaceholderRef><span class="placeholder w-75"></span></div>
-                                    <ng-container *ngFor="let sub of objetivo.objetivos"
-                                        [ngTemplateOutlet]="subobjetivos"
-                                        [ngTemplateOutletContext]="{objetivo: sub, pai: objetivo}"></ng-container>
-                                </div>
-                            </div>
-                        </ng-template>
-
-                        <!-- Rodapé do Card: Contadores e Ações -->
-                        <div class="objetivo-footer p-2 px-3 border-top bg-light rounded-bottom d-flex justify-content-between align-items-center">
-                            <span class="badge bg-white text-muted border small">
-                                <i class="bi bi-bullseye me-1"></i>{{objetivo.objetivos?.length || 0}} KR(s)
-                            </span>
-                            <div class="action-buttons d-flex gap-1">
-                                <action-button icon="bi bi-file-earmark-bar-graph" hint="Entregas do Objetivo" [data]="objetivo"
-                                    [onClick]="this.onObjetivoClick.bind(this)" color="btn-light text-primary btn-sm px-2"></action-button>
-                                <action-button *ngIf="canEdit" icon="bi bi-pencil-square" hint="Editar Objetivo" [data]="objetivo"
-                                    [onClick]="this.onObjetivoEditClick.bind(this)" color="btn-light text-secondary btn-sm px-2"></action-button>
-                                <action-button *ngIf="canEdit" icon="bi bi-trash" hint="Excluir Objetivo" [data]="objetivo"
-                                    [onClick]="this.onObjetivoDeleteClick.bind(this)" color="btn-light text-danger btn-sm px-2"></action-button>
-                            </div>
-                        </div>
-                    </div>
+            <div class="col-12 col-xl-6">
+                <div class="small fw-semibold mb-2 text-secondary">Vinculação rápida de Eixos aos Pilares BSC</div>
+                <div class="table-responsive" style="max-height: 230px; overflow-y: auto;">
+                    <table class="table table-sm table-bordered align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Eixo Temático</th>
+                                <th style="width: 220px">Pilar BSC</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let item of eixos">
+                                <td>
+                                    <span class="d-inline-block rounded-1 me-2 align-middle" [style.background-color]="item.eixo.cor || '#1D429B'" style="width: 10px; height: 10px;"></span>
+                                    {{ tituloCurtoEixo(item.eixo) }}
+                                </td>
+                                <td>
+                                    <select class="form-select form-select-sm"
+                                        [ngModel]="item.eixo.pilar_bsc_id || ''"
+                                        [ngModelOptions]="{standalone: true}"
+                                        (ngModelChange)="alterarPilarDoEixo(item.eixo, $event)">
+                                        <option value="">Sem pilar vinculado</option>
+                                        <option *ngFor="let p of pilaresBsc" [value]="p.id">{{ p.ordem }}. {{ p.nome }}</option>
+                                    </select>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
-    <!-- Espaço -->
+
+    <!-- ================================================================== -->
+    <!-- VISÃO 1 (PADRÃO): MAPA ESTRATÉGICO EM PADRÃO BSC (APROVADO)        -->
+    <!-- ================================================================== -->
+    <div *ngIf="modoVisao === 'bsc' && planejamento" class="bsc-map-canvas mt-3">
+        <!-- Faixa Superior: MISSÃO | VALORES | VISÃO -->
+        <div class="bsc-mvv-bar">
+            <div class="bsc-mvv-col">
+                <div class="bsc-mvv-title">MISSÃO</div>
+                <div class="bsc-mvv-text">{{ planejamento.missao || 'Não informada.' }}</div>
+            </div>
+            <div class="bsc-mvv-col bsc-mvv-mid">
+                <div class="bsc-mvv-title">VALORES</div>
+                <div class="bsc-mvv-text">{{ valoresFormatados || 'Não informados.' }}</div>
+            </div>
+            <div class="bsc-mvv-col">
+                <div class="bsc-mvv-title">VISÃO</div>
+                <div class="bsc-mvv-text">{{ planejamento.visao || 'Não informada.' }}</div>
+            </div>
+        </div>
+
+        <!-- Faixas Horizontais por Pilar BSC -->
+        <div *ngFor="let grupo of gruposBsc" class="bsc-band">
+            <div class="bsc-pilar-label" [style.background-color]="grupo.pilar.cor || '#2D3744'">
+                <span>{{ grupo.pilar.nome }}</span>
+            </div>
+
+            <div class="bsc-pilar-eixos">
+                <div *ngIf="!grupo.eixos.length" class="bsc-eixo-empty">
+                    Nenhum eixo vinculado a este pilar neste planejamento.
+                </div>
+
+                <div *ngFor="let eixoItem of grupo.eixos"
+                    class="bsc-eixo-box"
+                    [style.flex-grow]="eixoItem.objetivos.length || 1"
+                    [style.background-color]="corSuave(eixoItem.eixo.cor, 0.055)"
+                    [style.border-color]="corSuave(eixoItem.eixo.cor, 0.30)">
+
+                    <div class="bsc-eixo-header">
+                        <span class="bsc-eixo-title" [style.color]="eixoItem.eixo.cor || '#1D429B'">
+                            {{ tituloCurtoEixo(eixoItem.eixo) }}
+                        </span>
+                        <button *ngIf="canEdit" type="button" class="bsc-eixo-add-btn"
+                            [style.color]="eixoItem.eixo.cor || '#1D429B'"
+                            title="Adicionar objetivo neste eixo"
+                            (click)="onObjetivoAddClick(eixoItem)">
+                            <i class="bi bi-plus-lg"></i>
+                        </button>
+                    </div>
+
+                    <div class="bsc-objetivos-grid"
+                        [style.grid-template-columns]="'repeat(' + (eixoItem.objetivos.length > 0 ? eixoItem.objetivos.length : 1) + ', minmax(115px, 1fr))'">
+                        <div *ngIf="!eixoItem.objetivos.length" class="bsc-obj-empty">
+                            Sem objetivos cadastrados
+                        </div>
+
+                        <button *ngFor="let obj of eixoItem.objetivos; let idxObj = index"
+                            type="button"
+                            class="bsc-obj-tile"
+                            [class.is-selected]="objetivoSelecionado?.objetivo?.id === obj.id"
+                            [style.background-color]="eixoItem.eixo.cor || '#1D429B'"
+                            (click)="selecionarObjetivo(eixoItem, obj)"
+                            [title]="'Clique para ver metas (KRs) e entregas de ' + obj.nome">
+                            <span class="bsc-obj-code">{{ codigoObjetivo(eixoItem.eixo, obj, idxObj) }}</span>
+                            <span class="bsc-obj-name">{{ tituloObjetivoLimpo(obj) }}</span>
+                            <span class="bsc-obj-meta">{{ obj.objetivos?.length || 0 }} {{ (obj.objetivos?.length || 0) === 1 ? 'meta' : 'metas' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Painel de Detalhe do Objetivo Selecionado (KRs + Ações) -->
+        <div *ngIf="objetivoSelecionado as sel" class="bsc-detail-drawer mt-3 p-3 rounded border bg-white shadow-sm"
+            [style.border-left]="'5px solid ' + (sel.eixo.eixo.cor || '#1D429B')">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 pb-2 mb-2 border-bottom">
+                <div>
+                    <div class="small fw-semibold mb-1" [style.color]="sel.eixo.eixo.cor || '#1D429B'">
+                        {{ tituloCurtoEixo(sel.eixo.eixo) }}
+                    </div>
+                    <h6 class="mb-0 fw-bold text-dark">{{ sel.objetivo.nome }}</h6>
+                </div>
+                <div class="d-flex align-items-center gap-1">
+                    <button type="button" class="btn btn-sm btn-outline-primary" (click)="onObjetivoClick(sel.objetivo)">
+                        <i class="bi bi-file-earmark-bar-graph me-1"></i>Entregas
+                    </button>
+                    <button *ngIf="canEdit" type="button" class="btn btn-sm btn-outline-secondary" (click)="onObjetivoEditClick(sel.objetivo)">
+                        <i class="bi bi-pencil-square me-1"></i>Editar
+                    </button>
+                    <button *ngIf="canEdit" type="button" class="btn btn-sm btn-outline-danger" (click)="onObjetivoDeleteClick(sel.objetivo)">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                    <button type="button" class="btn-close ms-2" aria-label="Fechar detalhes" (click)="fecharDetalheObjetivo()"></button>
+                </div>
+            </div>
+
+            <div *ngIf="sel.objetivo.objetivos && sel.objetivo.objetivos.length > 0; else semKrsTpl">
+                <div class="small fw-semibold text-secondary mb-2">Metas Pactuadas (KRs)</div>
+                <div class="list-group list-group-flush">
+                    <div *ngFor="let kr of sel.objetivo.objetivos" class="list-group-item px-0 py-2 d-flex justify-content-between align-items-center gap-2">
+                        <span class="small text-dark">{{ kr.nome }}</span>
+                        <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                            <button type="button" class="btn btn-sm btn-light border text-primary" (click)="onObjetivoClick(kr)" title="Ver entregas desta meta">
+                                <i class="bi bi-file-earmark-bar-graph"></i>
+                            </button>
+                            <button *ngIf="canEdit" type="button" class="btn btn-sm btn-light border text-secondary" (click)="onObjetivoEditClick(kr)" title="Editar meta">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <button *ngIf="canEdit" type="button" class="btn btn-sm btn-light border text-danger" (click)="onObjetivoDeleteClick(kr)" title="Excluir meta">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <ng-template #semKrsTpl>
+                <div class="small text-muted">Nenhuma meta (KR) vinculada a este objetivo.</div>
+            </ng-template>
+        </div>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- VISÃO 2: DETALHADA (DRAG & DROP DE OBJETIVOS E KRs)                -->
+    <!-- ================================================================== -->
+    <ng-container *ngIf="modoVisao === 'detalhado'">
+        <separator transparent collapse title="Missão, visão, resultados e valores">
+            <planejamento-show [planejamento]="planejamento" *ngIf="planejamento"></planejamento-show>
+        </separator>
+
+        <div *ngFor="let eixo of eixos" class="eixo-card shadow-sm mb-4 mt-3" [style.border-left-color]="eixo.eixo.cor || '#0d6efd'">
+            <div class="eixo-header">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    <span class="badge rounded-pill px-3 py-2 text-white fw-bold shadow-sm" [style.background-color]="eixo.eixo.cor || '#0d6efd'">
+                        <i class="bi bi-compass me-1"></i> Eixo Estratégico
+                    </span>
+                    <h5 class="eixo-title mb-0 fw-bold text-dark">{{eixo.eixo.nome}}</h5>
+                </div>
+                <div class="eixo-actions d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-secondary border px-2 py-1">
+                        <i class="bi bi-card-checklist me-1"></i>{{eixo.objetivos.length}} objetivo(s)
+                    </span>
+                    <action-button *ngIf="canEdit" icon="bi bi-plus-circle" label="Novo Objetivo" color="btn-outline-primary btn-sm" [data]="eixo"
+                        [onClick]="onObjetivoAddClick.bind(this)"></action-button>
+                </div>
+            </div>
+
+            <div class="eixo-body">
+                <div class="objetivos row g-3 w-100 m-0" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, eixo)">
+                    <div class="col-12 col-md-6 col-xl-4" dndPlaceholderRef>
+                        <div class="objetivo-placeholder border-dashed p-3 rounded d-flex flex-column justify-content-center">
+                            <p class="placeholder-glow m-0">
+                                <span class="placeholder col-6 mb-2"></span><br>
+                                <span class="placeholder col-10"></span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div *ngIf="!eixo.objetivos.length" class="col-12">
+                        <div class="empty-dropzone p-4 text-center rounded">
+                            <i class="bi bi-inbox fs-3 text-muted d-block mb-1"></i>
+                            <span class="text-secondary fw-semibold">Nenhum objetivo cadastrado para este eixo.</span>
+                            <p *ngIf="canEdit" class="text-muted small mb-0 mt-1">Arraste um objetivo de outro eixo ou clique no botão "+ Novo Objetivo" acima.</p>
+                        </div>
+                    </div>
+
+                    <div *ngFor="let objetivo of eixo.objetivos" class="col-12 col-md-6 col-xl-4" [dndDisableIf]="!canEdit"
+                        [dndDraggable]="objetivo" (dndEnd)="onObjetivoDragEnd($event)"
+                        (dndMoved)="onObjetivoDragged(objetivo, eixo, 'move')" (dndStart)="onObjetivoDragStart($event)"
+                        dndType="objetivo" dndEffectAllowed="move">
+                        <div class="objetivo-card shadow-sm h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="objetivo-header p-3 pb-2 d-flex align-items-start">
+                                    <span *ngIf="canEdit" dndHandle class="drag-handle me-2 text-muted" title="Arraste para mover">
+                                        <i class="bi bi-grip-vertical fs-5"></i>
+                                    </span>
+                                    <div class="objetivo-nome fw-semibold text-dark flex-grow-1 text-break">
+                                        {{objetivo.nome}}
+                                    </div>
+                                </div>
+
+                                <div class="objetivo-body px-3 pb-2">
+                                    <div class="subobjetivos-container" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, objetivo)">
+                                        <div class="subobjetivo-placeholder border-dashed p-2 my-2 rounded text-muted small" dndPlaceholderRef>
+                                            <span class="placeholder w-75"></span>
+                                        </div>
+                                        <ng-container *ngFor="let subobjetivo of objetivo.objetivos"
+                                            [ngTemplateOutlet]="subobjetivos"
+                                            [ngTemplateOutletContext]="{objetivo: subobjetivo, pai: objetivo}"></ng-container>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <ng-template #subobjetivos let-objetivo="objetivo" let-pai="pai">
+                                <div class="subobjetivo-item p-2 mb-2 rounded border" [dndDisableIf]="!canEdit" [dndDraggable]="objetivo"
+                                    (dndEnd)="onObjetivoDragEnd($event)" (dndMoved)="onObjetivoDragged(objetivo, pai, 'move')"
+                                    (dndStart)="onObjetivoDragStart($event)" dndType="objetivo" dndEffectAllowed="move">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="d-flex align-items-start me-2 flex-grow-1">
+                                            <span *ngIf="canEdit" dndHandle class="drag-handle-sub text-muted me-1" title="Arraste para mover">
+                                                <i class="bi bi-grip-vertical"></i>
+                                            </span>
+                                            <span class="subobjetivo-title text-break small fw-medium text-dark">
+                                                {{objetivo.nome}}
+                                            </span>
+                                        </div>
+                                        <action-button noArrow [button]="subObjetivosMenu" [data]="objetivo"></action-button>
+                                    </div>
+                                    <div class="subobjetivos-nested mt-1" [dndDropzone]="['objetivo']" (dndDrop)="onObjetivoDrop($event, objetivo)">
+                                        <div class="border-dashed p-1 my-1 rounded small" dndPlaceholderRef><span class="placeholder w-75"></span></div>
+                                        <ng-container *ngFor="let sub of objetivo.objetivos"
+                                            [ngTemplateOutlet]="subobjetivos"
+                                            [ngTemplateOutletContext]="{objetivo: sub, pai: objetivo}"></ng-container>
+                                    </div>
+                                </div>
+                            </ng-template>
+
+                            <div class="objetivo-footer p-2 px-3 border-top bg-light rounded-bottom d-flex justify-content-between align-items-center">
+                                <span class="badge bg-white text-muted border small">
+                                    <i class="bi bi-bullseye me-1"></i>{{objetivo.objetivos?.length || 0}} KR(s)
+                                </span>
+                                <div class="action-buttons d-flex gap-1">
+                                    <action-button icon="bi bi-file-earmark-bar-graph" hint="Entregas do Objetivo" [data]="objetivo"
+                                        [onClick]="this.onObjetivoClick.bind(this)" color="btn-light text-primary btn-sm px-2"></action-button>
+                                    <action-button *ngIf="canEdit" icon="bi bi-pencil-square" hint="Editar Objetivo" [data]="objetivo"
+                                        [onClick]="this.onObjetivoEditClick.bind(this)" color="btn-light text-secondary btn-sm px-2"></action-button>
+                                    <action-button *ngIf="canEdit" icon="bi bi-trash" hint="Excluir Objetivo" [data]="objetivo"
+                                        [onClick]="this.onObjetivoDeleteClick.bind(this)" color="btn-light text-danger btn-sm px-2"></action-button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </ng-container>
+
     <div class="row my-3"></div>
 </editable-form>

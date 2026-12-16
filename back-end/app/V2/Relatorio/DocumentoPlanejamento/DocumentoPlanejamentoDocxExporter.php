@@ -18,6 +18,9 @@ class DocumentoPlanejamentoDocxExporter
 {
     private const NS_W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
     private const NS_R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+    private const NS_WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
+    private const NS_A = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+    private const NS_PIC = 'http://schemas.openxmlformats.org/drawingml/2006/picture';
     private const COR_DIVISORIA = '0F2B4C';
     private const COR_DIVISORIA_ACENTO = '6C90B8';
     private const A4_W_DXA = 11906;
@@ -45,22 +48,27 @@ class DocumentoPlanejamentoDocxExporter
         }
 
         $layout = $this->resolverLayout($doc['opcoes'] ?? []);
+        $mapaImgPath = $doc['secoes']['mapa_estrategico_imagem']['path'] ?? null;
+        $temMapaImg = is_string($mapaImgPath) && $mapaImgPath !== '' && is_file($mapaImgPath);
 
-        $zip->addFromString('[Content_Types].xml', $this->buildContentTypesXml());
+        $zip->addFromString('[Content_Types].xml', $this->buildContentTypesXml($temMapaImg));
         $zip->addFromString('_rels/.rels', $this->buildRootRelsXml());
-        $zip->addFromString('word/_rels/document.xml.rels', $this->buildDocumentRelsXml());
+        $zip->addFromString('word/_rels/document.xml.rels', $this->buildDocumentRelsXml($temMapaImg));
         $zip->addFromString('word/styles.xml', $this->buildStylesXml($layout));
         $zip->addFromString('word/settings.xml', $this->buildSettingsXml());
         $zip->addFromString('word/header_abnt.xml', $this->buildHeaderAbntXml());
         $zip->addFromString('word/header_vazio.xml', $this->buildHeaderVazioXml());
-        $zip->addFromString('word/document.xml', $this->buildDocumentXml($doc, $layout));
+        if ($temMapaImg) {
+            $zip->addFile($mapaImgPath, 'word/media/mapa_estrategico.png');
+        }
+        $zip->addFromString('word/document.xml', $this->buildDocumentXml($doc, $layout, $temMapaImg ? $mapaImgPath : null));
 
         $zip->close();
 
         return $docxPath;
     }
 
-    private function buildDocumentXml(array $doc, array $layout): string
+    private function buildDocumentXml(array $doc, array $layout, ?string $mapaImgPath = null): string
     {
         $plano = $doc['plano'];
         $secoes = $doc['secoes'];
@@ -99,9 +107,9 @@ class DocumentoPlanejamentoDocxExporter
             if ($cap['chave'] === 'contextualizacao') {
                 $body .= $this->buildCapituloContextualizacao($subsByChave, $secoes);
             } elseif ($cap['chave'] === 'diagnostico') {
-                $body .= $this->buildCapituloDiagnostico($subsByChave, $secoes, $fonteRodape, $quadroNum, $layout['larguraUtil']);
+                $body .= $this->buildCapituloDiagnostico($subsByChave, $secoes, $opcoes, $fonteRodape, $quadroNum, $layout['larguraUtil']);
             } elseif ($cap['chave'] === 'arquitetura') {
-                $body .= $this->buildCapituloArquitetura($subsByChave, $secoes, $totais, $fonteRodape, $tabelaNum, $layout['larguraUtil']);
+                $body .= $this->buildCapituloArquitetura($subsByChave, $secoes, $totais, $plano, $fonteRodape, $tabelaNum, $layout['larguraUtil'], $mapaImgPath);
             } elseif ($cap['chave'] === 'desdobramento') {
                 $body .= $this->buildCapituloDesdobramento($subsByChave, $secoes, $fonteRodape, $tabelaNum, $quadroNum, $layout['larguraUtil']);
             } elseif ($cap['chave'] === 'riscos') {
@@ -115,7 +123,7 @@ class DocumentoPlanejamentoDocxExporter
         }
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-            . '<w:document xmlns:w="' . self::NS_W . '" xmlns:r="' . self::NS_R . '">'
+            . '<w:document xmlns:w="' . self::NS_W . '" xmlns:r="' . self::NS_R . '" xmlns:wp="' . self::NS_WP . '" xmlns:a="' . self::NS_A . '" xmlns:pic="' . self::NS_PIC . '">'
             . '<w:body>'
             . $body
             . $this->sectPrAbntNumerado($layout)
@@ -308,7 +316,7 @@ class DocumentoPlanejamentoDocxExporter
         $fichaRows[] = ['Estrutura Estratégica', "{$totais['eixos']} eixos temáticos, {$totais['objetivos']} objetivos estratégicos e {$totais['krs']} resultados-chave (KRs)"];
         $fichaRows[] = ['Desdobramento Setorial', "{$totais['planos_acao']} planos de ação em {$totais['unidades_executoras']} unidades ({$totais['entregas_planos']} entregas registradas)"];
         if (!empty($opcoes['incluir_projetos_estruturantes'])) {
-            $fichaRows[] = ['Projetos Estruturantes', "{$totais['projetos_estruturantes']} projetos estruturantes e grupos transversais vinculados"];
+            $fichaRows[] = ['Projetos Estruturantes', "{$totais['projetos_estruturantes']} projetos estruturantes e grupos transversais sugeridos"];
         }
         if (!empty($opcoes['incluir_riscos_estrategicos'])) {
             $riscosTot = $totais['riscos_estrategicos'] ?? 0;
@@ -610,7 +618,13 @@ class DocumentoPlanejamentoDocxExporter
         $blocos = $secao['blocos'] ?? null;
         if (is_array($blocos) && !empty($blocos)) {
             foreach ($blocos as $bloco) {
-                if (($bloco['tipo'] ?? '') === 'lista') {
+                $tipo = $bloco['tipo'] ?? '';
+                if ($tipo === 'subtitulo') {
+                    $texto = trim((string) ($bloco['texto'] ?? ''));
+                    if ($texto !== '') {
+                        $xml .= $this->heading3($texto);
+                    }
+                } elseif ($tipo === 'lista') {
                     $xml .= $this->renderBulletList($bloco['itens'] ?? [], '');
                 } else {
                     $texto = trim((string) ($bloco['texto'] ?? ''));
@@ -628,89 +642,149 @@ class DocumentoPlanejamentoDocxExporter
         return $xml;
     }
 
-    private function buildCapituloDiagnostico(array $subs, array $secoes, string $fonteRodape, int &$quadroNum, int $larguraUtil): string
-    {
+    private function buildCapituloDiagnostico(
+        array $subs,
+        array $secoes,
+        array $opcoes,
+        string $fonteRodape,
+        int &$quadroNum,
+        int $larguraUtil
+    ): string {
         $xml = '';
         $primeiro = true;
 
-        if (isset($subs['swot'])) {
-            $sub = $subs['swot'];
-            $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
+        if (isset($subs['workshop']) && is_array($secoes['diagnostico_workshop'] ?? null)) {
+            $xml .= $this->renderEditorialSection($subs['workshop'], $secoes['diagnostico_workshop'], '', $primeiro);
             $primeiro = false;
-            if ($secoes['analises']['possui_swot']) {
-                $quadroNum++;
-                $xml .= $this->bodyParagraph('A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças) considerados na formulação estratégica deste ciclo.');
-                $xml .= $this->captionParagraph("Quadro {$quadroNum} – Matriz de Análise Ambiental (SWOT / FOFA)");
-                $swot = $secoes['analises']['swot'];
-                $wMeio = (int) floor($larguraUtil / 2);
-                $xml .= $this->richDataTable(
-                    ['Ambiente Interno', 'Ambiente Externo'],
-                    [
-                        [
-                            $this->buildAnalysisBlockCellXml($swot['forcas']),
-                            $this->buildAnalysisBlockCellXml($swot['oportunidades']),
-                        ],
-                        [
-                            $this->buildAnalysisBlockCellXml($swot['fraquezas']),
-                            $this->buildAnalysisBlockCellXml($swot['ameacas']),
-                        ],
-                    ],
-                    [$wMeio, $larguraUtil - $wMeio],
-                    true,
-                    [],
-                    false // SWOT pode ter muitos itens, permite quebra de página se necessário
-                );
-                $xml .= $this->sourceParagraph($fonteRodape);
-            } else {
-                $xml .= $this->bodyParagraph('Matriz SWOT / FOFA não registrada para este planejamento.');
-            }
         }
 
-        if (isset($subs['pestal'])) {
-            $sub = $subs['pestal'];
-            $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
-            if ($secoes['analises']['possui_pestal']) {
-                $quadroNum++;
-                $xml .= $this->bodyParagraph('O diagnóstico macroambiental (PESTAL) avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais.');
-                $xml .= $this->captionParagraph("Quadro {$quadroNum} – Diagnóstico Macroambiental (PESTAL)");
-                $pestalRows = [];
-                foreach ($secoes['analises']['pestal'] as $dim) {
-                    $itensXml = !empty($dim['itens'])
-                        ? $this->buildCellBulletListXml($dim['itens'])
-                        : $this->cellParagraph('Não informado.');
-                    $pestalRows[] = [
-                        $this->cellParagraph((string) $dim['titulo'], ['bold' => true]),
-                        $itensXml,
-                    ];
-                }
-                $wDim = (int) round($larguraUtil * 0.24);
-                $xml .= $this->richDataTable(
-                    ['Dimensão', 'Análise Contextual'],
-                    $pestalRows,
-                    [$wDim, $larguraUtil - $wDim],
-                    true
-                );
-                $xml .= $this->sourceParagraph($fonteRodape);
-            } else {
-                $xml .= $this->bodyParagraph('Diagnóstico PESTAL não registrado para este planejamento.');
+        if (isset($subs['alinhamento']) && is_array($secoes['diagnostico_alinhamento'] ?? null)) {
+            $xml .= $this->renderEditorialSection($subs['alinhamento'], $secoes['diagnostico_alinhamento'], '', $primeiro);
+            $primeiro = false;
+        }
+
+        if (isset($subs['diagnosticos_realizados'])) {
+            $subDiag = $subs['diagnosticos_realizados'];
+            $xml .= $this->heading2("{$subDiag['codigo']} {$subDiag['titulo']}", $primeiro);
+            $primeiro = false;
+            $xml .= $this->bodyParagraph('Tanto o primeiro workshop de apresentação da metodologia quanto as reuniões com chefias foram essenciais para a coleta de fatores ambientais internos e externos. Desses dados, pôde-se construir as análises a seguir:');
+
+            $subIdx = 1;
+            if (!empty($opcoes['incluir_swot'])) {
+                $xml .= $this->heading3("{$subDiag['codigo']}.{$subIdx} Matriz SWOT / FOFA");
+                $xml .= $this->renderBlocoSwot($secoes, $fonteRodape, $quadroNum, $larguraUtil);
+                $subIdx++;
+            }
+            if (!empty($opcoes['incluir_pestal'])) {
+                $xml .= $this->heading3("{$subDiag['codigo']}.{$subIdx} Diagnóstico Macroambiental (PESTAL)");
+                $xml .= $this->renderBlocoPestal($secoes, $fonteRodape, $quadroNum, $larguraUtil);
+            }
+        } else {
+            if (isset($subs['swot'])) {
+                $sub = $subs['swot'];
+                $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
+                $primeiro = false;
+                $xml .= $this->renderBlocoSwot($secoes, $fonteRodape, $quadroNum, $larguraUtil);
+            }
+
+            if (isset($subs['pestal'])) {
+                $sub = $subs['pestal'];
+                $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
+                $xml .= $this->renderBlocoPestal($secoes, $fonteRodape, $quadroNum, $larguraUtil);
             }
         }
 
         return $xml;
     }
 
-    private function buildCapituloArquitetura(array $subs, array $secoes, array $totais, string $fonteRodape, int &$tabelaNum, int $larguraUtil): string
+    private function renderBlocoSwot(array $secoes, string $fonteRodape, int &$quadroNum, int $larguraUtil): string
     {
+        if (empty($secoes['analises']['possui_swot'])) {
+            return $this->bodyParagraph('Matriz SWOT / FOFA não registrada para este planejamento.');
+        }
+        $quadroNum++;
+        $xml = $this->bodyParagraph('A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças), considerados no Workshop de apresentação de metodologia, nas reuniões técnicas e diálogos com chefias, a serem utilizados na formulação estratégica deste ciclo. O quadro a seguir organiza de forma objetiva os achados:');
+        $xml .= $this->captionParagraph("Quadro {$quadroNum} – Matriz de Análise Ambiental (SWOT / FOFA)");
+        $swot = $secoes['analises']['swot'];
+        $wMeio = (int) floor($larguraUtil / 2);
+        $xml .= $this->richDataTable(
+            ['Ambiente Interno', 'Ambiente Externo'],
+            [
+                [
+                    $this->buildAnalysisBlockCellXml($swot['forcas']),
+                    $this->buildAnalysisBlockCellXml($swot['oportunidades']),
+                ],
+                [
+                    $this->buildAnalysisBlockCellXml($swot['fraquezas']),
+                    $this->buildAnalysisBlockCellXml($swot['ameacas']),
+                ],
+            ],
+            [$wMeio, $larguraUtil - $wMeio],
+            true,
+            [],
+            false
+        );
+        $xml .= $this->sourceParagraph($fonteRodape);
+        return $xml;
+    }
+
+    private function renderBlocoPestal(array $secoes, string $fonteRodape, int &$quadroNum, int $larguraUtil): string
+    {
+        if (empty($secoes['analises']['possui_pestal'])) {
+            return $this->bodyParagraph('Diagnóstico PESTAL não registrado para este planejamento.');
+        }
+        $quadroNum++;
+        $xml = $this->bodyParagraph('Além da Matriz SWOT, outro diagnóstico importante a ser considerado antes da formulação de estratégias institucionais é o diagnóstico macroambiental (PESTAL), que avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais. Das discussões realizadas internamente, foram destacados alguns contextos, conforme o quadro a seguir:');
+        $xml .= $this->captionParagraph("Quadro {$quadroNum} – Diagnóstico Macroambiental (PESTAL)");
+        $pestalRows = [];
+        foreach ($secoes['analises']['pestal'] as $dim) {
+            $itensXml = !empty($dim['itens'])
+                ? $this->buildCellBulletListXml($dim['itens'])
+                : $this->cellParagraph('Não informado.');
+            $pestalRows[] = [
+                $this->cellParagraph((string) $dim['titulo'], ['bold' => true]),
+                $itensXml,
+            ];
+        }
+        $wDim = (int) round($larguraUtil * 0.24);
+        $xml .= $this->richDataTable(
+            ['Dimensão', 'Análise Contextual'],
+            $pestalRows,
+            [$wDim, $larguraUtil - $wDim],
+            true
+        );
+        $xml .= $this->sourceParagraph($fonteRodape);
+        return $xml;
+    }
+
+    private function buildCapituloArquitetura(
+        array $subs,
+        array $secoes,
+        array $totais,
+        array $plano,
+        string $fonteRodape,
+        int &$tabelaNum,
+        int $larguraUtil,
+        ?string $mapaImgPath = null
+    ): string {
         $subMapa = $subs['mapa'];
+        $siglaOrg = !empty($plano['entidade_sigla']) ? " pela {$plano['entidade_sigla']}" : '';
         $xml = $this->heading2("{$subMapa['codigo']} {$subMapa['titulo']}", true);
-        $xml .= $this->bodyParagraph("A arquitetura estratégica organiza-se em {$totais['eixos']} eixos temáticos, compreendendo {$totais['objetivos']} objetivos estratégicos e {$totais['krs']} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.");
+        $xml .= $this->bodyParagraph("A arquitetura estratégica desenhada{$siglaOrg} organiza-se em {$totais['eixos']} eixos temáticos, compreendendo {$totais['objetivos']} objetivos estratégicos e {$totais['krs']} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.");
+
+        if ($mapaImgPath !== null && is_file($mapaImgPath)) {
+            $xml .= $this->imageParagraph($mapaImgPath, 'rId6', $larguraUtil, 'Mapa Estratégico Institucional');
+        }
 
         if (empty($secoes['mapa_estrategico'])) {
             $xml .= $this->bodyParagraph('Nenhum eixo ou objetivo cadastrado neste planejamento.');
         } else {
             foreach ($secoes['mapa_estrategico'] as $idx => $eixo) {
                 $xml .= $this->heading3("{$subMapa['codigo']}." . ($idx + 1) . " {$eixo['nome']}");
-                $xml .= $this->noteParagraph("Composição: {$eixo['qtd_objetivos']} objetivos estratégicos, {$eixo['qtd_krs']} resultados-chave (KRs) e {$eixo['qtd_entregas']} entregas vinculadas.");
+                $lblObj = ((int) $eixo['qtd_objetivos'] === 1) ? 'objetivo estratégico' : 'objetivos estratégicos';
+                $lblKr = ((int) $eixo['qtd_krs'] === 1) ? 'resultado-chave (KR)' : 'resultados-chave (KRs)';
+                $lblEnt = ((int) $eixo['qtd_entregas'] === 1) ? 'entrega vinculada' : 'entregas vinculadas';
+                $xml .= $this->noteParagraph("Composição: {$eixo['qtd_objetivos']} {$lblObj}, {$eixo['qtd_krs']} {$lblKr} e {$eixo['qtd_entregas']} {$lblEnt}.");
                 $nomesObj = array_map(fn(array $o) => $o['nome'], $eixo['objetivos']);
                 $xml .= $this->renderBulletList($nomesObj, 'Sem objetivos vinculados.');
             }
@@ -719,6 +793,8 @@ class DocumentoPlanejamentoDocxExporter
         if (isset($subs['objetivos'])) {
             $subObj = $subs['objetivos'];
             $xml .= $this->heading2("{$subObj['codigo']} {$subObj['titulo']}");
+            $orgLabel = $plano['entidade_sigla'] ?: $plano['entidade_nome'];
+            $xml .= $this->bodyParagraph("Os objetivos estratégicos definidos pela direção da {$orgLabel} para o ciclo de 2027-2030 foram segmentados em metas pactuadas com as unidades responsáveis pela execução ou apoio e foram discriminadas da seguinte forma:");
             if (empty($secoes['plano_objetivos_metas'])) {
                 $xml .= $this->bodyParagraph('Sem objetivos e metas registrados.');
             } else {
@@ -741,7 +817,7 @@ class DocumentoPlanejamentoDocxExporter
                             $this->cellParagraph((string) $obj['qtd_unidades'], ['align' => 'center']),
                         ];
                         foreach ($obj['krs'] as $kr) {
-                            $cellKr = $this->cellParagraph("Meta (KR): {$kr['nome']}", ['leftIndent' => 240]);
+                            $cellKr = $this->cellParagraph((string) $kr['nome'], ['leftIndent' => 240]);
                             if (!empty($kr['fundamentacao'])) {
                                 $cellKr .= $this->cellDetailParagraph((string) $kr['fundamentacao'], 240);
                             }
@@ -778,7 +854,7 @@ class DocumentoPlanejamentoDocxExporter
             $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
             $primeiro = false;
             $xml .= $this->bodyParagraph(
-                "O desdobramento tático-operacional do ciclo contempla {$resumo['total_planos']} planos de ação setoriais distribuídos em {$resumo['total_unidades']} unidades administrativas e finalísticas, totalizando {$resumo['total_entregas']} entregas vinculadas às metas estratégicas institucionais."
+                "O desdobramento tático-operacional do ciclo contempla {$resumo['total_planos']} planos de ação setoriais distribuídos em {$resumo['total_unidades']} unidades administrativas e finalísticas, totalizando {$resumo['total_entregas']} entregas vinculadas às metas estratégicas institucionais. Esses planos de ação foram alinhados diretamente com os chefes das unidades em reuniões bilaterais e/ou por manifestações por escrito em processos administrativos e servem como cadernos de iniciativas orientadoras de ações e projetos aos gestores, com o propósito de auxiliar no atingimento das metas propostas pela instituição. Eles foram compilados conforme tabela a seguir:"
             );
 
             $planos = $secoes['sintese_planos_acao']['planos'];
@@ -818,7 +894,7 @@ class DocumentoPlanejamentoDocxExporter
             $resProj = $projSec['resumo'];
             $xml .= $this->heading2("{$sub['codigo']} {$sub['titulo']}", $primeiro);
             $xml .= $this->bodyParagraph(
-                "Estão vinculados ao planejamento {$resProj['total_projetos']} projetos estruturantes e grupos transversais estratégicos, reunindo {$resProj['total_marcos']} marcos e entregáveis programados para execução coordenada entre unidades."
+                "Estão vinculados ao planejamento {$resProj['total_projetos']} propostas de projetos estruturantes e grupos transversais estratégicos, que reúnem marcos e entregáveis programados para execução coordenada entre unidades."
             );
 
             if (!empty($projSec['projetos'])) {
@@ -1407,12 +1483,59 @@ class DocumentoPlanejamentoDocxExporter
             . '</w:styles>';
     }
 
-    private function buildContentTypesXml(): string
+    private function imageParagraph(string $imgPath, string $relId, int $larguraUtilDxa, string $altText): string
     {
+        $info = @getimagesize($imgPath);
+        $origW = ($info && !empty($info[0])) ? (int) $info[0] : 3200;
+        $origH = ($info && !empty($info[1])) ? (int) $info[1] : 2080;
+
+        $maxW = (int) round($larguraUtilDxa * 635);
+        $maxH = (int) round(7600 * 635);
+        $ratio = $origH / max(1, $origW);
+        $cx = $maxW;
+        $cy = (int) round($cx * $ratio);
+        if ($cy > $maxH) {
+            $cy = $maxH;
+            $cx = (int) round($cy / $ratio);
+        }
+        $altEsc = $this->esc($altText);
+
+        return '<w:p><w:pPr><w:spacing w:before="140" w:after="180"/><w:jc w:val="center"/></w:pPr>'
+            . '<w:r><w:drawing>'
+            . '<wp:inline distT="0" distB="0" distL="0" distR="0">'
+            . "<wp:extent cx=\"{$cx}\" cy=\"{$cy}\"/>"
+            . '<wp:effectExtent l="0" t="0" r="0" b="0"/>'
+            . "<wp:docPr id=\"101\" name=\"{$altEsc}\" descr=\"{$altEsc}\"/>"
+            . '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+            . '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+            . '<pic:pic>'
+            . '<pic:nvPicPr>'
+            . "<pic:cNvPr id=\"102\" name=\"mapa_estrategico.png\" descr=\"{$altEsc}\"/>"
+            . '<pic:cNvPicPr><a:picLocks noChangeAspect="1"/></pic:cNvPicPr>'
+            . '</pic:nvPicPr>'
+            . '<pic:blipFill>'
+            . "<a:blip r:embed=\"{$relId}\"/>"
+            . '<a:stretch><a:fillRect/></a:stretch>'
+            . '</pic:blipFill>'
+            . '<pic:spPr>'
+            . "<a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{$cx}\" cy=\"{$cy}\"/></a:xfrm>"
+            . '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+            . '</pic:spPr>'
+            . '</pic:pic>'
+            . '</a:graphicData></a:graphic>'
+            . '</wp:inline>'
+            . '</w:drawing></w:r></w:p>';
+    }
+
+    private function buildContentTypesXml(bool $temPng = false): string
+    {
+        $pngDefault = $temPng ? '<Default Extension="png" ContentType="image/png"/>' : '';
+
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
             . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
             . '<Default Extension="xml" ContentType="application/xml"/>'
+            . $pngDefault
             . '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
             . '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
             . '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
@@ -1429,14 +1552,19 @@ class DocumentoPlanejamentoDocxExporter
             . '</Relationships>';
     }
 
-    private function buildDocumentRelsXml(): string
+    private function buildDocumentRelsXml(bool $temMapaImg = false): string
     {
+        $imgRel = $temMapaImg
+            ? '<Relationship Id="rId6" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/mapa_estrategico.png"/>'
+            : '';
+
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             . '<Relationships xmlns="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
             . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
             . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header_abnt.xml"/>'
             . '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
             . '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header_vazio.xml"/>'
+            . $imgRel
             . '</Relationships>';
     }
 

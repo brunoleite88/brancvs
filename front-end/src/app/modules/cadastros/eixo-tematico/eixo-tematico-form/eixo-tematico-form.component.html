@@ -9,8 +9,12 @@
             </div>
             <div class="col">
                 <input-select [size]="3" label="Ícone" icon="fas fa-sign-out-alt" controlName="icone" [items]="lookup.ICONES" required></input-select>
-                <input-color [size]="3" background label="Cor" controlName="cor" required></input-color>    
+                <input-color [size]="3" background label="Cor" controlName="cor" required></input-color>
             </div>
+        </div>
+        <div class="row mt-2">
+            <input-select [size]="9" label="Pilar BSC (Mapa Estratégico)" icon="bi bi-layers" controlName="pilar_bsc_id" [control]="form!.controls.pilar_bsc_id" [items]="pilaresBsc" nullable></input-select>
+            <input-number [size]="3" label="Ordem no Pilar" controlName="ordem_bsc" [control]="form!.controls.ordem_bsc"></input-number>
         </div>
     </div>
 </editable-form>

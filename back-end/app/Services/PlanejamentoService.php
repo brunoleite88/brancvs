@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Exceptions\ServerException;
 use App\Models\EixoTematico;
+use App\Models\PilarBsc;
 use App\Models\PlanejamentoObjetivo;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Unidade;
 use Illuminate\Support\Facades\DB;
 use App\Services\UsuarioService;
@@ -60,8 +62,14 @@ class PlanejamentoService extends ServiceBase
     }
 
     public function proxyExtra($rows, $data, $count) {
-        $eixos = EixoTematico::all();
+        $temBsc = Schema::hasTable('pilares_bsc');
+        $eixos = $temBsc
+            ? EixoTematico::orderBy('ordem_bsc')->orderBy('nome')->get()
+            : EixoTematico::all();
         $result["eixos"] = $eixos->toArray();
+        $result["pilares_bsc"] = $temBsc
+            ? PilarBsc::orderBy('ordem')->orderBy('nome')->get()->toArray()
+            : [];
         return $result;
     }
 
