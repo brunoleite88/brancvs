@@ -523,6 +523,14 @@ export class AuthService {
     return this.isIntegrantePgaae() && this.isAdmin();
   }
 
+  public canAccessConfiguracoes(): boolean {
+    const nivel = this.usuario?.perfil?.nivel;
+    return this.isAdmin()
+      || this.isUsuarioDeveloper()
+      || nivel === Perfil.NIVEL.ADM_MASTER
+      || nivel === Perfil.NIVEL.ADM_NEGOCIAL;
+  }
+
   public hasPapelGestor(): boolean {
     if (
       this.usuario?.gerencia_titular

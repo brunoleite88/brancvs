@@ -93,7 +93,7 @@
 }
 
 .bsc-eixo-box {
-    flex: 1 1 220px;
+    flex: 1 1 0;
     border: 1px solid #cbd5e1;
     border-radius: 6px;
     padding: 8px 10px 10px 10px;
@@ -101,6 +101,7 @@
     flex-direction: column;
     gap: 8px;
     min-width: 0;
+    overflow: hidden;
 }
 
 .bsc-eixo-header {
@@ -224,6 +225,10 @@
         width: 100%;
         min-width: 0;
         padding: 8px 12px;
+    }
+
+    .bsc-eixo-box {
+        flex: 1 1 100% !important;
     }
 
     .bsc-objetivos-grid {

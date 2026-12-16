@@ -161,7 +161,7 @@
 
                 <div *ngFor="let eixoItem of grupo.eixos"
                     class="bsc-eixo-box"
-                    [style.flex-grow]="eixoItem.objetivos.length || 1"
+                    [style.flex]="(eixoItem.objetivos.length || 1) + ' 1 0'"
                     [style.background-color]="corSuave(eixoItem.eixo.cor, 0.055)"
                     [style.border-color]="corSuave(eixoItem.eixo.cor, 0.30)">
 
@@ -178,7 +178,7 @@
                     </div>
 
                     <div class="bsc-objetivos-grid"
-                        [style.grid-template-columns]="'repeat(' + (eixoItem.objetivos.length > 0 ? eixoItem.objetivos.length : 1) + ', minmax(115px, 1fr))'">
+                        [style.grid-template-columns]="'repeat(' + (eixoItem.objetivos.length > 0 ? eixoItem.objetivos.length : 1) + ', minmax(0, 1fr))'">
                         <div *ngIf="!eixoItem.objetivos.length" class="bsc-obj-empty">
                             Sem objetivos cadastrados
                         </div>

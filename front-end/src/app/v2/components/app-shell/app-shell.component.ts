@@ -104,7 +104,7 @@ export class AppShellV2Component implements OnInit {
   }
 
   get podeGerenciarMural(): boolean {
-    return this.auth.isAdmin() || this.auth.hasPermissionTo('MOD_CFG') || this.auth.canAccessDevModule();
+    return this.auth.canAccessConfiguracoes() || this.auth.canAccessDevModule();
   }
 
   abrirMuralAvisos(): void {
@@ -359,6 +359,8 @@ export class AppShellV2Component implements OnInit {
         return this.auth.canImpersonateUser();
       case 'MOD_PAINEL_GER_ACESSO':
         return this.auth.canViewPainelGerencial();
+      case 'MOD_CFG_ADMIN':
+        return this.auth.canAccessConfiguracoes();
       default:
         return this.auth.hasPermissionTo(permition);
     }

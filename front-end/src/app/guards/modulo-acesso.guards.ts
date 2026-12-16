@@ -62,3 +62,8 @@ export const projetosPainelGuard: CanActivateFn = guardComAcesso(
   (auth) => auth.canViewProjetosPainel(),
   'Usuário sem permissão para consultar o painel de Projetos.',
 );
+
+export const configuracoesAdminGuard: CanActivateFn = guardComAcesso(
+  (auth) => auth.canAccessConfiguracoes(),
+  'Acesso ao módulo Configurações restrito a administradores do sistema.',
+);
