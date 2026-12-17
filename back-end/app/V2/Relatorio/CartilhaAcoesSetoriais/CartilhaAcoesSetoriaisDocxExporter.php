@@ -116,8 +116,6 @@ class CartilhaAcoesSetoriaisDocxExporter
         $xml .= $this->legenda("Tabela {$tabelaNum} – Indicadores consolidados da Cartilha de Ações Setoriais");
         $wInd = $this->scaleWidths([6100, 2971], $larg);
         $indRows = [
-            [$this->cellParagraph('Unidades Organizacionais Abrangidas'), $this->cellParagraph((string) ($totais['unidades'] ?? 0), ['bold' => true, 'align' => 'center'])],
-            [$this->cellParagraph('Planos de Ação Setorial Considerados'), $this->cellParagraph((string) ($totais['planos'] ?? 0), ['bold' => true, 'align' => 'center'])],
             [$this->cellParagraph('Eixos Temáticos Estratégicos Mobilizados'), $this->cellParagraph((string) ($totais['eixos'] ?? 0), ['align' => 'center'])],
             [$this->cellParagraph('Metas Pactuadas (Resultados-Chave / KRs)'), $this->cellParagraph((string) ($totais['metas'] ?? 0), ['bold' => true, 'align' => 'center'])],
             [$this->cellParagraph('Ações Setoriais Desdobradas'), $this->cellParagraph((string) ($totais['acoes'] ?? 0), ['bold' => true, 'align' => 'center'])],
@@ -126,6 +124,8 @@ class CartilhaAcoesSetoriaisDocxExporter
         ];
         $xml .= $this->richDataTable(['Indicador de Monitoramento Setorial', 'Valor Apurado'], $indRows, $wInd, false);
         $xml .= $this->fonte($fonteRodape);
+
+        $krsComAcoes = $this->coletarAncorasKrDisponiveis($cartilha['unidades'] ?? []);
 
         $xml .= $this->heading2('1.2 Detalhamento das Metas (KRs) por Eixo Temático');
         $exibirColunaUnidades = ((int) ($totais['unidades'] ?? 0)) > 1;
@@ -144,11 +144,15 @@ class CartilhaAcoesSetoriaisDocxExporter
                 $rows = [];
                 foreach ($eixo['metas'] ?? [] as $m) {
                     $prog = number_format((float) ($m['progresso_medio'] ?? 0), 1, ',', '.') . '%';
+                    $anchor = $this->krAnchorSlug((string) ($m['codigo'] ?? ''));
+                    $colQtdAcoes = ($anchor !== '' && isset($krsComAcoes[$anchor]))
+                        ? $this->cellHyperlinkParagraph((string) $m['qtd_acoes'], $anchor)
+                        : $this->cellParagraph((string) $m['qtd_acoes'], ['align' => 'center']);
                     $linha = [
                         $this->cellParagraph((string) $m['codigo'], ['bold' => true, 'align' => 'center']),
                         $this->cellParagraph((string) $m['objetivo_nome']),
                         $this->cellParagraph((string) $m['nome']),
-                        $this->cellParagraph((string) $m['qtd_acoes'], ['align' => 'center']),
+                        $colQtdAcoes,
                     ];
                     if ($exibirColunaUnidades) {
                         $linha[] = $this->cellParagraph((string) $m['unidades_siglas'], ['align' => 'center']);
@@ -189,6 +193,8 @@ class CartilhaAcoesSetoriaisDocxExporter
 
         if (!empty($unidades)) {
             $wAcoes = $this->scaleWidths([820, 1995, 3630, 1090, 1536], $larg);
+            $ancorasEmitidas = [];
+            $bookmarkSeq = 100;
             foreach ($unidades as $unidade) {
                 foreach ($unidade['planos'] ?? [] as $plano) {
                     $xml .= $this->heading3("{$unidade['sigla']} – {$unidade['nome']} · Plano #{$plano['numero']}");
@@ -199,7 +205,14 @@ class CartilhaAcoesSetoriaisDocxExporter
 
                     $rows = [];
                     foreach ($plano['acoes'] ?? [] as $acao) {
-                        $colKr = $this->cellParagraph((string) ($acao['kr_codigo'] ?? '—'), ['bold' => true, 'align' => 'center']);
+                        $krCodigo = (string) ($acao['kr_codigo'] ?? '—');
+                        $anchor = $this->krAnchorSlug($krCodigo);
+                        $colKrOpts = ['bold' => true, 'align' => 'center'];
+                        if ($anchor !== '' && !isset($ancorasEmitidas[$anchor])) {
+                            $ancorasEmitidas[$anchor] = true;
+                            $colKrOpts['bookmark'] = ['id' => $bookmarkSeq++, 'name' => $anchor];
+                        }
+                        $colKr = $this->cellParagraph($krCodigo, $colKrOpts);
                         if (!empty($acao['pilar'])) {
                             $colKr .= $this->cellParagraph((string) $acao['pilar'], ['align' => 'center', 'size' => 17, 'color' => '444444']);
                         }
@@ -406,10 +419,7 @@ class CartilhaAcoesSetoriaisDocxExporter
             $fichaRows[] = ['Gestor Titular', (string) ($unidadeRaiz['gestor'] ?? 'Gestor não designado')];
         }
         $fichaRows[] = ['Vigência dos Planos', (string) ($cartilha['periodo'] ?? 'Ciclo 2027–2030') . ' (' . $this->plural((int) ($totais['planos'] ?? 0), 'plano', 'planos') . ' em ' . $this->plural((int) ($totais['unidades'] ?? 0), 'unidade', 'unidades') . ')'];
-        $fichaRows[] = ['Síntese Quantitativa', $this->plural((int) ($totais['eixos'] ?? 0), 'eixo temático', 'eixos temáticos') . ' · ' . $this->plural((int) ($totais['metas'] ?? 0), 'meta pactuada', 'metas pactuadas') . ' (KRs) · ' . $this->plural((int) ($totais['acoes'] ?? 0), 'ação setorial', 'ações setoriais') . " · Execução média: {$progGeral}"];
-        if (!empty($cartilha['filtros_aplicados'])) {
-            $fichaRows[] = ['Parâmetros e Filtros', implode(' | ', $cartilha['filtros_aplicados'])];
-        }
+        $fichaRows[] = ['Síntese Quantitativa', $this->plural((int) ($totais['eixos'] ?? 0), 'eixo temático', 'eixos temáticos') . ' · ' . $this->plural((int) ($totais['metas'] ?? 0), 'meta pactuada', 'metas pactuadas') . ' (KRs) · ' . $this->plural((int) ($totais['acoes'] ?? 0), 'ação setorial', 'ações setoriais')];
         $fichaRows[] = ['Data e Hora de Emissão', (string) ($cartilha['gerado_em'] ?? '')];
 
         $miolo .= $this->paragraph($notaNatureza, [
@@ -765,6 +775,47 @@ class CartilhaAcoesSetoriaisDocxExporter
         ], $opts));
     }
 
+    private function cellHyperlinkParagraph(string $text, string $anchor): string
+    {
+        $anchorEsc = $this->esc($anchor);
+        $textEsc = $this->esc($text);
+
+        return '<w:p>'
+            . '<w:pPr><w:spacing w:before="20" w:after="20" w:line="230" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>'
+            . "<w:hyperlink w:anchor=\"{$anchorEsc}\" w:history=\"1\">"
+            . '<w:r><w:rPr><w:b/><w:color w:val="0F2B4C"/><w:u w:val="single"/><w:sz w:val="19"/><w:szCs w:val="19"/></w:rPr>'
+            . "<w:t xml:space=\"preserve\">{$textEsc}</w:t></w:r>"
+            . '</w:hyperlink>'
+            . '</w:p>';
+    }
+
+    private function krAnchorSlug(string $codigo): string
+    {
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(trim($codigo))), '_');
+
+        return $slug !== '' ? 'kr_' . $slug : '';
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private function coletarAncorasKrDisponiveis(array $unidades): array
+    {
+        $mapa = [];
+        foreach ($unidades as $u) {
+            foreach ($u['planos'] ?? [] as $p) {
+                foreach ($p['acoes'] ?? [] as $a) {
+                    $slug = $this->krAnchorSlug((string) ($a['kr_codigo'] ?? ''));
+                    if ($slug !== '') {
+                        $mapa[$slug] = true;
+                    }
+                }
+            }
+        }
+
+        return $mapa;
+    }
+
     private function paragraph(string $text, array $opts = []): string
     {
         $pPr = '';
@@ -809,6 +860,11 @@ class CartilhaAcoesSetoriaisDocxExporter
         }
 
         $runsXml = $this->buildMultilineRuns($text, $rPr);
+        if (!empty($opts['bookmark']['name'])) {
+            $bmId = (int) ($opts['bookmark']['id'] ?? 1);
+            $bmName = $this->esc((string) $opts['bookmark']['name']);
+            $runsXml = "<w:bookmarkStart w:id=\"{$bmId}\" w:name=\"{$bmName}\"/>{$runsXml}<w:bookmarkEnd w:id=\"{$bmId}\"/>";
+        }
         return '<w:p>' . ($pPr !== '' ? "<w:pPr>{$pPr}</w:pPr>" : '') . $runsXml . '</w:p>';
     }
 

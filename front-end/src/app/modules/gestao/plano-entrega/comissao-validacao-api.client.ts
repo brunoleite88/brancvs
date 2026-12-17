@@ -56,7 +56,20 @@ export interface EntregaComissaoItem {
   impacto_classificacao: ImpactoClassificacao | null;
   validado_por_nome?: string | null;
   validado_at?: string | null;
-  objetivos: Array<{ id: string; nome: string; integra_okr: boolean; eixo?: string | null }>;
+  objetivos: Array<{
+    id: string;
+    nome: string;
+    integra_okr: boolean;
+    eixo?: string | null;
+    eixo_cor?: string | null;
+    pilar_bsc?: string | null;
+    pilar_bsc_cor?: string | null;
+    objetivo_pai?: string | null;
+    periodicidade?: string | null;
+    meta_final?: number | null;
+    unidade_medida?: string | null;
+    ano_meta_final?: number | null;
+  }>;
   ultimo_criterios?: Record<string, number | null> | null;
   historico_validacoes: PlanoEntregaEntregaValidacao[];
 }
@@ -99,7 +112,20 @@ export interface ComissaoFilaResponse {
   janelas: JanelaElaboracaoItem[];
   filtros_disponiveis: {
     unidades: Array<{ id: string; sigla: string; nome: string }>;
-    objetivos: Array<{ id: string; nome: string; integra_okr: boolean; eixo?: string | null }>;
+    objetivos: Array<{
+    id: string;
+    nome: string;
+    integra_okr: boolean;
+    eixo?: string | null;
+    eixo_cor?: string | null;
+    pilar_bsc?: string | null;
+    pilar_bsc_cor?: string | null;
+    objetivo_pai?: string | null;
+    periodicidade?: string | null;
+    meta_final?: number | null;
+    unidade_medida?: string | null;
+    ano_meta_final?: number | null;
+  }>;
   };
   planos: PlanoComissaoItem[];
   permissoes: { gerir_janelas: boolean; comissao_consultar: boolean; comissao_validar: boolean };

@@ -72,8 +72,15 @@ class ComissaoPlanoEntregaService
                     $q->whereNull('deleted_at')->orderBy('created_at');
                 },
                 'entregas.entrega:id,nome,tipo_indicador',
-                'entregas.objetivos.objetivo:id,nome,sequencia,integra_okr,eixo_tematico_id',
-                'entregas.objetivos.objetivo.eixoTematico:id,nome',
+                'entregas.objetivos.objetivo:id,nome,sequencia,integra_okr,eixo_tematico_id,objetivo_pai_id,objetivo_superior_id,periodicidade,meta_final,unidade_medida,ano_meta_final',
+                'entregas.objetivos.objetivo.eixoTematico:id,nome,cor,pilar_bsc_id',
+                'entregas.objetivos.objetivo.eixoTematico.pilarBsc:id,nome,cor,ordem',
+                'entregas.objetivos.objetivo.objetivoPai:id,nome,eixo_tematico_id',
+                'entregas.objetivos.objetivo.objetivoPai.eixoTematico:id,nome,cor,pilar_bsc_id',
+                'entregas.objetivos.objetivo.objetivoPai.eixoTematico.pilarBsc:id,nome,cor,ordem',
+                'entregas.objetivos.objetivo.objetivoSuperior:id,nome,eixo_tematico_id',
+                'entregas.objetivos.objetivo.objetivoSuperior.eixoTematico:id,nome,cor,pilar_bsc_id',
+                'entregas.objetivos.objetivo.objetivoSuperior.eixoTematico.pilarBsc:id,nome,cor,ordem',
                 'entregas.validador:id,nome',
                 'entregas.validacoes' => function ($q) {
                     $q->whereNull('deleted_at')->orderByDesc('created_at');
@@ -168,13 +175,25 @@ class ComissaoPlanoEntregaService
                 $objetivoIdsEntrega = [];
                 foreach ($entrega->objetivos as $vinculo) {
                     if ($vinculo->objetivo) {
-                        $objId = $vinculo->objetivo->id;
+                        $obj = $vinculo->objetivo;
+                        $objId = $obj->id;
+                        $objPai = $obj->objetivoPai ?? $obj->objetivoSuperior;
+                        $eixo = $obj->eixoTematico ?? $objPai?->eixoTematico;
+                        $pilar = $eixo?->pilarBsc;
                         $objetivoIdsEntrega[] = $objId;
                         $objetivoItem = [
                             'id' => $objId,
-                            'nome' => $vinculo->objetivo->nome,
-                            'integra_okr' => (bool) $vinculo->objetivo->integra_okr,
-                            'eixo' => $vinculo->objetivo->eixoTematico?->nome,
+                            'nome' => $obj->nome,
+                            'integra_okr' => (bool) $obj->integra_okr,
+                            'eixo' => $eixo?->nome,
+                            'eixo_cor' => $eixo?->cor,
+                            'pilar_bsc' => $pilar?->nome,
+                            'pilar_bsc_cor' => $pilar?->cor,
+                            'objetivo_pai' => $objPai?->nome,
+                            'periodicidade' => $obj->periodicidade,
+                            'meta_final' => $obj->meta_final !== null ? (float) $obj->meta_final : null,
+                            'unidade_medida' => $obj->unidade_medida,
+                            'ano_meta_final' => $obj->ano_meta_final,
                         ];
                         $objetivosEntrega[] = $objetivoItem;
                         $objetivosDisponiveis[$objId] = $objetivoItem;

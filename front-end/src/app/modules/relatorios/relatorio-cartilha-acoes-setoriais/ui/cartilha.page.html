@@ -237,15 +237,9 @@
               <tr>
                 <th>Síntese Quantitativa</th>
                 <td>
-                  {{ plural(doc.totais.eixos, 'eixo temático', 'eixos temáticos') }} · {{ plural(doc.totais.metas, 'meta pactuada', 'metas pactuadas') }} (KRs) · {{ plural(doc.totais.acoes, 'ação setorial', 'ações setoriais') }} · Execução média: {{ progressoGeralFmt() }}
+                  {{ plural(doc.totais.eixos, 'eixo temático', 'eixos temáticos') }} · {{ plural(doc.totais.metas, 'meta pactuada', 'metas pactuadas') }} (KRs) · {{ plural(doc.totais.acoes, 'ação setorial', 'ações setoriais') }}
                 </td>
               </tr>
-              @if (doc.filtros_aplicados.length > 0) {
-                <tr>
-                  <th>Parâmetros e Filtros</th>
-                  <td>{{ doc.filtros_aplicados.join(' | ') }}</td>
-                </tr>
-              }
               <tr>
                 <th>Data e Hora de Emissão</th>
                 <td>{{ doc.gerado_em }}</td>
@@ -331,8 +325,6 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td>Unidades Organizacionais Abrangidas</td><td class="num doc-tabular"><strong>{{ doc.totais.unidades }}</strong></td></tr>
-              <tr><td>Planos de Ação Setorial Considerados</td><td class="num doc-tabular"><strong>{{ doc.totais.planos }}</strong></td></tr>
               <tr><td>Eixos Temáticos Estratégicos Mobilizados</td><td class="num doc-tabular">{{ doc.totais.eixos }}</td></tr>
               <tr><td>Metas Pactuadas (Resultados-Chave / KRs)</td><td class="num doc-tabular"><strong>{{ doc.totais.metas }}</strong></td></tr>
               <tr><td>Ações Setoriais Desdobradas</td><td class="num doc-tabular"><strong>{{ doc.totais.acoes }}</strong></td></tr>
@@ -367,7 +359,20 @@
                         <td class="abnt-center"><strong>{{ meta.codigo }}</strong></td>
                         <td>{{ meta.objetivo_nome }}</td>
                         <td>{{ meta.nome }}</td>
-                        <td class="num doc-tabular">{{ meta.qtd_acoes }}</td>
+                        <td class="num doc-tabular">
+                          @if (temAcaoParaKr(meta.codigo)) {
+                            <button
+                              type="button"
+                              class="abnt-kr-link"
+                              [title]="'Ir para as ações da meta ' + meta.codigo"
+                              (click)="irPara(anchorKr(meta.codigo))"
+                            >
+                              {{ meta.qtd_acoes }}
+                            </button>
+                          } @else {
+                            {{ meta.qtd_acoes }}
+                          }
+                        </td>
                         @if (doc.totais.unidades > 1) {
                           <td class="abnt-center">{{ meta.unidades_siglas }}</td>
                         }
@@ -435,8 +440,8 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (acao of plano.acoes; track acao.id) {
-                      <tr>
+                    @for (acao of plano.acoes; track acao.id; let ai = $index) {
+                      <tr [attr.id]="anchorPrimeiraOcorrenciaKr(acao.kr_codigo, ui, pi, ai)">
                         <td class="abnt-center">
                           <strong>{{ acao.kr_codigo }}</strong>
                           @if (acao.pilar) {

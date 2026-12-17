@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import {
   ComissaoFilaResponse,
   ComissaoValidacaoApiClient,
@@ -32,6 +32,18 @@ export class PlanoEntregaComissaoComponent implements OnInit {
 
   public entregaAnalise: { plano: PlanoComissaoItem; entrega: EntregaComissaoItem } | null = null;
   public historicoAbertoId: string | null = null;
+  public metaDetalhesModal: {
+    codigo: string;
+    titulo: string;
+    descricaoLimpa: string;
+    objetivoPai: string | null;
+    eixo: string | null;
+    eixoCor: string;
+    pilarBsc: string | null;
+    pilarBscCor: string;
+    periodicidade: string | null;
+    metaFinalTexto: string | null;
+  } | null = null;
 
   public avaliacaoForm: {
     criterio_alinhamento_estrategico: number;
@@ -184,10 +196,27 @@ export class PlanoEntregaComissaoComponent implements OnInit {
     this.carregarFila();
   }
 
-  public extrairCodigosOkr(objetivos?: Array<{ nome: string; integra_okr: boolean }>): Array<{ codigo: string; titulo: string }> {
+  @HostListener('document:keydown.escape')
+  public onEscapeKey(): void {
+    if (this.metaDetalhesModal) {
+      this.fecharDetalhesMeta();
+    }
+  }
+
+  public abrirDetalhesMeta(item: NonNullable<PlanoEntregaComissaoComponent['metaDetalhesModal']>): void {
+    this.metaDetalhesModal = item;
+    this.cdRef.detectChanges();
+  }
+
+  public fecharDetalhesMeta(): void {
+    this.metaDetalhesModal = null;
+    this.cdRef.detectChanges();
+  }
+
+  public extrairCodigosOkr(objetivos?: EntregaComissaoItem['objetivos']): Array<NonNullable<PlanoEntregaComissaoComponent['metaDetalhesModal']>> {
     if (!objetivos?.length) return [];
     const vistos = new Set<string>();
-    const codigos: Array<{ codigo: string; titulo: string }> = [];
+    const codigos: Array<NonNullable<PlanoEntregaComissaoComponent['metaDetalhesModal']>> = [];
     for (const obj of objetivos) {
       const nome = (obj.nome || '').trim();
       if (!nome) continue;
@@ -198,7 +227,37 @@ export class PlanoEntregaComissaoComponent implements OnInit {
         || (nome.length > 14 ? nome.slice(0, 14) + '…' : nome);
       if (!vistos.has(codigo)) {
         vistos.add(codigo);
-        codigos.push({ codigo, titulo: nome });
+        const descricaoLimpa = nome
+          .replace(/^Meta\s*\(KR\)\s*:\s*/i, '')
+          .replace(/^\[[^\]]+\]\s*/, '')
+          .replace(/^KR\d+\s*:\s*/i, '')
+          .trim() || nome;
+
+        let metaFinalTexto: string | null = null;
+        if (obj.meta_final !== null && obj.meta_final !== undefined) {
+          const val = Number.isInteger(obj.meta_final) ? String(obj.meta_final) : String(obj.meta_final).replace('.', ',');
+          const unRaw = (obj.unidade_medida || '').trim();
+          const un = unRaw === '%' ? '%' : (unRaw ? ` ${unRaw}` : '');
+          const ano = obj.ano_meta_final ? ` (até ${obj.ano_meta_final})` : '';
+          metaFinalTexto = `${val}${un}${ano}`;
+        }
+
+        const periodicidadeFmt = obj.periodicidade
+          ? obj.periodicidade.charAt(0).toUpperCase() + obj.periodicidade.slice(1).toLowerCase()
+          : null;
+
+        codigos.push({
+          codigo,
+          titulo: nome,
+          descricaoLimpa,
+          objetivoPai: obj.objetivo_pai || null,
+          eixo: obj.eixo || null,
+          eixoCor: obj.eixo_cor || '#0f2b4c',
+          pilarBsc: obj.pilar_bsc || null,
+          pilarBscCor: obj.pilar_bsc_cor || '#2d3744',
+          periodicidade: periodicidadeFmt,
+          metaFinalTexto,
+        });
       }
     }
     return codigos;

@@ -1454,6 +1454,79 @@ html.petrvs {
     line-height: 1.4;
   }
 
+  .sigma-okr-btn {
+    background: transparent;
+    border: none;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: inherit;
+    color: var(--sigma-navy, #0f2b4c);
+    line-height: 1.4;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: rgba(15, 43, 76, 0.28);
+    text-underline-offset: 2px;
+    transition: background-color 0.15s ease, text-decoration-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      background-color: #f1f5f9;
+      text-decoration-color: #0f2b4c;
+      outline: none;
+    }
+  }
+
+  .sigma-meta-tree {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .sigma-meta-tree-row {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid #e2e8f0;
+
+    &:first-child {
+      padding-top: 0.15rem;
+    }
+
+    &:last-child {
+      border-bottom: none;
+      padding-bottom: 0.15rem;
+    }
+
+    &.is-level-2 {
+      padding-left: 1rem;
+    }
+
+    &.is-level-3 {
+      padding-left: 2rem;
+    }
+
+    &.is-level-4 {
+      padding-left: 3rem;
+    }
+  }
+
+  .sigma-meta-tree-label {
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 0.15rem;
+  }
+
+  .sigma-meta-tree-value {
+    font-size: 0.94rem;
+    color: #0f172a;
+    line-height: 1.45;
+  }
+
+  .sigma-meta-tree-meta {
+    margin-top: 0.35rem;
+    font-size: 0.84rem;
+    color: #475569;
+  }
+
   .sigma-progress-header {
     display: flex;
     justify-content: space-between;
