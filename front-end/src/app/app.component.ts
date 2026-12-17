@@ -605,7 +605,7 @@ export class AppComponent implements IAppComponent {
 
     const criarMenuConfiguracoes = () => ({
       name: this.lex.translate("Configurações"),
-      permition: ['MOD_CFG_ENTD', 'MOD_CFG_UND', 'MOD_CFG_USER', 'MOD_CFG_PERFS'],
+      permition: 'MOD_CFG_ADMIN',
       id: "navbarDropdownConfiguracoes",
       icon: 'bi bi-gear',
       menu: [

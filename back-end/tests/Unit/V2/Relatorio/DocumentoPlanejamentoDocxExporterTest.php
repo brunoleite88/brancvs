@@ -295,4 +295,62 @@ describe('DocumentoPlanejamentoDocxExporter - fidelidade Web e integridade OOXML
         ['paisagem', 11906],
         ['retrato', 16838],
     ]);
+
+    test('embute imagem do Mapa Estratégico e renderiza seções de Workshop, Alinhamento e Diagnósticos Realizados', function () {
+        $doc = documentoPlanejamentoFixture('retrato');
+        $imgPath = base_path('resources/assets/images/mapa_estrategico_pge_ma_2027_2030.png');
+        expect(is_file($imgPath))->toBeTrue();
+
+        $doc['estrutura_capitulos'][1]['subsecoes'] = [
+            ['id' => 'sec-workshop', 'codigo' => '2.1', 'chave' => 'workshop', 'titulo' => 'Workshop de Planejamento Estratégico'],
+            ['id' => 'sec-alinhamento', 'codigo' => '2.2', 'chave' => 'alinhamento', 'titulo' => 'Reuniões de Alinhamento Setorial e Repactuação de Metas'],
+            ['id' => 'sec-diagnosticos', 'codigo' => '2.3', 'chave' => 'diagnosticos_realizados', 'titulo' => 'Diagnósticos Realizados'],
+        ];
+        $doc['secoes']['diagnostico_workshop'] = [
+            'origem' => 'cadastrado',
+            'blocos' => [
+                ['tipo' => 'subtitulo', 'texto' => '2.1.1 Contexto e Propósito Institucional'],
+                ['tipo' => 'paragrafo', 'texto' => 'Workshop realizado em 23 de abril de 2025.'],
+            ],
+            'paragrafos' => ['Workshop realizado em 23 de abril de 2025.'],
+        ];
+        $doc['secoes']['diagnostico_alinhamento'] = [
+            'origem' => 'cadastrado',
+            'blocos' => [
+                ['tipo' => 'paragrafo', 'texto' => 'Rodadas bilaterais de alinhamento em 2025 e 2026.'],
+            ],
+            'paragrafos' => ['Rodadas bilaterais de alinhamento em 2025 e 2026.'],
+        ];
+        $doc['secoes']['mapa_estrategico_imagem'] = [
+            'url' => 'assets/images/mapa_estrategico_pge_ma_2027_2030.png',
+            'path' => $imgPath,
+            'alt' => 'Mapa Estratégico da PGE-MA (2027–2030)',
+        ];
+
+        $exporter = new DocumentoPlanejamentoDocxExporter();
+        $path = $exporter->exportToTempFile($doc);
+
+        try {
+            $zip = new ZipArchive();
+            expect($zip->open($path))->toBeTrue();
+
+            $docXml = (string) $zip->getFromName('word/document.xml');
+            $relsXml = (string) $zip->getFromName('word/_rels/document.xml.rels');
+            $ctXml = (string) $zip->getFromName('[Content_Types].xml');
+            $imgBytes = $zip->getFromName('word/media/mapa_estrategico.png');
+            $zip->close();
+
+            $dom = new DOMDocument();
+            expect($dom->loadXML($docXml))->toBeTrue();
+            expect($imgBytes)->toBeString()->not->toBeEmpty();
+            expect($ctXml)->toContain('Extension="png"');
+            expect($relsXml)->toContain('Target="media/mapa_estrategico.png"');
+            expect($docXml)->toContain('<a:blip r:embed="rId6"/>');
+            expect($docXml)->toContain('2.1.1 Contexto e Propósito Institucional');
+            expect($docXml)->toContain('2.3.1 Matriz SWOT / FOFA');
+            expect($docXml)->toContain('2.3.2 Diagnóstico Macroambiental (PESTAL)');
+        } finally {
+            @unlink($path);
+        }
+    });
 });

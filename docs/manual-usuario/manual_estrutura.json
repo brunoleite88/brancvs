@@ -1,0 +1,1290 @@
+{
+  "meta": {
+    "titulo": "Manual do Usuário — SIGMA",
+    "subtitulo": "Sistema Integrado de Gestão de Metas e Ações",
+    "sistema": "SIGMA — Sistema Integrado de Gestão de Metas e Ações",
+    "orgao": "Procuradoria Geral do Estado do Maranhão",
+    "sigla": "PGE-MA",
+    "unidade": "Procuradoria-Geral Adjunta para Assuntos Estratégicos (PGAAE) / Comissão de Planejamento",
+    "versao_sistema": "3.2.4",
+    "local": "São Luís – MA",
+    "ano": "2026",
+    "fonte_padrao": "Fonte: PGE-MA / SIGMA (2026).",
+    "nota_natureza": "Manual operacional oficial do Sistema Integrado de Gestão de Metas e Ações (SIGMA) da Procuradoria Geral do Estado do Maranhão (PGE-MA), destinado a procuradores, gestores setoriais, assessores, servidores e integrantes da Comissão de Planejamento e da Corregedoria-Geral, descrevendo telas reais, fluxos de trabalho, permissões e funcionalidades de cada módulo do sistema."
+  },
+  "capitulos": [
+    {
+      "id": "cap-acesso-navegacao",
+      "codigo": "1",
+      "rotulo": "CAPÍTULO 01",
+      "titulo": "Acesso e Navegação Geral",
+      "secoes": [
+        {
+          "id": "sec-1-1-apresentacao",
+          "codigo": "1.1",
+          "titulo": "Apresentação do SIGMA e Perfis de Acesso",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O Sistema Integrado de Gestão de Metas e Ações (SIGMA) é a plataforma institucional da Procuradoria-Geral do Estado do Maranhão (PGE-MA) dedicada ao acompanhamento contínuo do Planejamento Estratégico (ciclo 2027–2030), à operacionalização dos planos de ação setoriais, ao monitoramento de indicadores e riscos estratégicos e à gestão do Relatório Mensal de Atividades junto à Corregedoria-Geral."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "A visualização dos menus e a habilitação de botões de edição no SIGMA adaptam-se automaticamente à lotação e ao perfil de acesso do usuário autenticado, observando a seguinte segmentação de governança:"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Perfis de acesso e escopo funcional no SIGMA",
+              "colunas": ["Perfil / Lotação", "Escopo de Visualização e Ação"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Servidor / Procurador (Execução)", "Acessa Ações Individuais (Minhas Ações, Calendário Individual e Relatório Mensal de Atividades), Ocorrências, Mural de Avisos e relatórios públicos institucionais."],
+                ["Gestor Setorial (Chefia de Unidade)", "Além das funções individuais, elabora e executa o Plano de Ação Setorial da sua unidade, registra check-ins mensais, delega ações para subordinados, acompanha o Calendário Setorial e acessa os Painéis Gerenciais."],
+                ["Comissão de Planejamento (CP)", "Acessa integralmente o menu Planejamento (Planejamento Institucional, Mapa Estratégico BSC, Indicadores/KPIs, Gestão de Riscos, Eixos Temáticos), valida Planos de Ação Setoriais e exporta o Documento Final e as Cartilhas de qualquer unidade."],
+                ["Corregedoria-Geral (CG)", "Acessa o Painel da Corregedoria com poderes de análise, acompanhamento, homologação e diligência sobre os Relatórios Mensais de Atividades de todas as unidades."],
+                ["Administrador / PGAAE", "Administra entidades, unidades, usuários, perfis, comunicados do Mural de Avisos e recursos técnicos de manutenção do sistema."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-1-2-login",
+          "codigo": "1.2",
+          "titulo": "Tela de Login e Autenticação",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O acesso ao SIGMA é realizado por meio de navegador web atualizado, no endereço institucional disponibilizado pela PGE-MA. Ao abrir o sistema, o usuário é direcionado à tela de autenticação, dividida entre o painel visual institucional à esquerda e o cartão de credenciais à direita."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_01_tela_login.png",
+              "legenda": "Tela de autenticação (Login) do SIGMA"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Para ingressar no sistema, informe seu usuário ou e-mail institucional e a senha correspondente, clicando em seguida no botão Acessar Sistema. Enquanto os campos obrigatórios não forem preenchidos, o botão permanece desabilitado por segurança."
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Elementos e funções da Tela de Login",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Usuário ou E-mail", "Campo de identificação do usuário (ex.: nome.sobrenome@pge.ma.gov.br). Ao receber foco, a borda destaca-se em dourado conforme o padrão visual do SIGMA."],
+                ["Senha", "Campo mascarado para inserção da senha pessoal e intransferível do usuário."],
+                ["Acessar Sistema", "Valida as credenciais informadas e direciona o usuário à Tela Inicial (Home)."],
+                ["Autenticação Institucional (quando habilitada)", "Permite acesso federado via gov.br ou Microsoft 365 conforme configuração do ambiente institucional."],
+                ["Botão VLibras (canto direito)", "Recurso oficial de acessibilidade em Língua Brasileira de Sinais (Libras) disponível em todas as telas do sistema."],
+                ["Rodapé de Versão", "Exibe a identificação institucional e a versão corrente do SIGMA em operação."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-1-3-home",
+          "codigo": "1.3",
+          "titulo": "Tela Inicial (Home): Destaques do Usuário e da Unidade",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Após a autenticação, o SIGMA apresenta a Tela Inicial (Home), concebida como um painel de entrada rápido que concentra, em uma única visão, as pendências pessoais do usuário, os atalhos estratégicos prioritários e o panorama operacional da unidade selecionada."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_02_home_destaques_usuario.png",
+              "legenda": "Tela Inicial (Home) — Cabeçalho, Destaques do Usuário e Outros Destaques"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Blocos da parte superior da Tela Inicial (Home)",
+              "colunas": ["Bloco / Cartão", "O que exibe e quais ações permite"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Saudação e Trilha de Navegação (Breadcrumb)", "Indica a localização atual no sistema (Home) e saúda o usuário autenticado conforme o período do dia."],
+                ["Meu Relatório Mensal", "Mostra o mês de referência, a situação atual do Relatório Mensal de Atividades (ex.: Em rascunho, Enviado ou Homologado) e a contagem de atos registrados. Os botões Editar Relatório e Acessar abrem diretamente o preenchimento mensal."],
+                ["Minhas Ações e Calendário", "Consolida a quantidade de ações delegadas ao usuário, ações sem check-in no mês vigente e tarefas operacionais em curso ou concluídas, com atalhos diretos para Minhas Ações e Calendário."],
+                ["Homologações e Validações", "Alerta gestores e integrantes da Corregedoria ou da Comissão de Planejamento sobre relatórios ou planos pendentes de análise, com atalhos diretos para Corregedoria e Visualizar."],
+                ["Outros destaques", "Conjunto de atalhos rápidos para módulos estratégicos conforme permissão do usuário: Cockpit do Gabinete, Painéis Gerenciais, Projetos Estruturantes e Mapa Estratégico."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao rolar a Tela Inicial, o usuário encontra a seção Destaques da Unidade, que consolida em tempo real a cobertura dos planos de ação setoriais, os quantitativos de estrutura e equipe, a distribuição das ações estratégicas por pilar e a Agenda de Marcos e Prazos."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_03_home_destaques_unidade.png",
+              "legenda": "Tela Inicial (Home) — Destaques da Unidade, Indicadores e Agenda de Marcos e Prazos"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Elementos da seção Destaques da Unidade",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Seletor de Unidade", "Permite alternar a unidade exibida nos indicadores da Home dentre as áreas às quais o usuário possui acesso."],
+                ["Interruptor Subordinadas", "Quando ativado, agrega nos indicadores e na agenda os dados da unidade selecionada somados aos de todas as suas unidades subordinadas."],
+                ["Plano de Ação Setorial Vigente", "Card clicável que leva diretamente à tela de Execução do plano de ação vigente da unidade."],
+                ["Alertas de Cobertura (Lacunas)", "Exibe cartões de atenção para Unidades sem Planos de Ação Setoriais vigentes e Integrantes com pendência de Relatório Mensal, permitindo clicar para inspecionar a lista detalhada."],
+                ["Cartões de Síntese (Unidades, Membros e Servidores, Ações Estratégicas)", "Mostram os totais reais do escopo filtrado: unidades executoras, integrantes ativos e total de ações estratégicas segmentadas pelos 3 Ps (Prazo, Presença e Padronização) e Outros Eixos."],
+                ["Agenda de Marcos e Prazos", "Calendário mensal integrado com filtros rápidos (Todos, Atenção e Próximos), contagem de registros no mês e link Calendário completo para visualização expandida."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-1-4-menu-lateral",
+          "codigo": "1.4",
+          "titulo": "Menu Lateral de Navegação",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O menu principal do SIGMA é acessado pelo botão de três barras (hambúrguer) localizado no canto superior esquerdo da barra preta institucional. Ao clicar, um painel lateral desliza sobre a tela exibindo todas as áreas disponíveis para o perfil do usuário. Clicar em uma pasta com seta expande seus submenus; clicar no botão fechar (×) ou fora do painel recolhe o menu."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_04_menu_lateral.png",
+              "legenda": "Menu lateral de navegação principal do SIGMA com a pasta Ações Setoriais expandida"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Estrutura de módulos do Menu Lateral",
+              "colunas": ["Item do Menu", "Finalidade Principal"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Home", "Retorna à Tela Inicial com os destaques do usuário e da unidade."],
+                ["Ações Setoriais", "Reúne o ciclo completo dos Planos de Ação Setoriais: Elaboração, Validação da Comissão, Execução, Calendário e Avaliação."],
+                ["Ações Individuais", "Agrupa Minhas Ações, Calendário Individual e Meu Relatório Mensal de Atividades."],
+                ["Projetos Estruturantes", "Gerencia os projetos transversais e grupos de trabalho vinculados ao Planejamento Estratégico (GT-01 a GT-10 e demais iniciativas)."],
+                ["Ocorrências", "Registra e acompanha ocorrências operacionais e administrativas relevantes."],
+                ["Corregedoria", "Acesso ao Painel da Corregedoria para consulta e homologação de relatórios mensais (edição restrita à unidade Corregedoria)."],
+                ["Planejamento", "Módulo estratégico da Comissão de Planejamento: Planejamentos Institucionais (com Mapa BSC), Indicadores/KPIs, Gestão de Riscos, Cadeias de Valor, Programas de Gestão, Eixos Temáticos e Elementos."],
+                ["Relatórios", "Emissão da Cartilha de Ações Setoriais, Documento Final do Planejamento, Entregas, Agentes Públicos, Unidades e Exportação de Relatórios."],
+                ["Painéis Gerenciais", "Acesso aos painéis executivos e analíticos (Cockpit do Gabinete, Metas e Entregas e Conformidade)."],
+                ["Configurações", "Administração de Entidades, Unidades, Usuários e Perfis (conforme permissão)."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-1-5-barra-superior",
+          "codigo": "1.5",
+          "titulo": "Barra Superior: Mural de Avisos, Troca de Unidade e Perfil",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "A barra superior permanece fixa em todas as telas do SIGMA, oferecendo acesso imediato a quatro controles essenciais no canto superior direito: Mural de Avisos, Troca de Unidade / Matrícula, Painel de Perfil e botão Sair."
+            },
+            {
+              "tipo": "subtitulo",
+              "texto": "1.5.1 Mural de Avisos e Prazos"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "O botão Mural de Avisos exibe entre parênteses a quantidade de pendências e comunicados ativos. Ao ser aberto (automaticamente no primeiro acesso da sessão ou sob demanda pelo cabeçalho), apresenta duas abas: Ações e Prazos, que lista prazos próximos ou pendentes (como envio do Relatório Mensal ou ações prioritárias) com botão Acessar direto para cada item; e Comunicados Institucionais, onde a administração publica avisos gerais. O botão Preferências permite configurar quais alertas serão exibidos, e o botão Li e estou ciente fecha o mural registrando ciência."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_05_mural_avisos.png",
+              "legenda": "Modal do Mural de Avisos e Prazos com alertas operacionais e comunicados institucionais"
+            },
+            {
+              "tipo": "subtitulo",
+              "texto": "1.5.2 Troca de Unidade / Matrícula"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Usuários vinculados a mais de uma unidade ou função (por exemplo, lotação principal, PGAAE e Comissão de Planejamento) podem alternar o contexto ativo sem precisar sair do sistema. Basta clicar no botão com a sigla da unidade atual na barra superior, selecionar a unidade desejada na janela Trocar Unidade / Matrícula e aguardar a atualização automática dos menus e permissões correspondentes."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_06_trocar_unidade.png",
+              "legenda": "Janela modal Trocar Unidade / Matrícula para alternância de contexto institucional"
+            },
+            {
+              "tipo": "subtitulo",
+              "texto": "1.5.3 Painel de Perfil, Preferências e Encerramento de Sessão"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao clicar no nome do usuário na barra superior, abre-se o Painel de Perfil contendo foto, nome completo, e-mail institucional e links rápidos para Perfil (dados cadastrais), Preferências (incluindo tema visual do sistema — Institucional SIGMA, Claro ou Escuro — e configuração de alertas do Mural) e, para gestores de unidade, atalhos diretos para editar a Unidade e gerenciar seus Integrantes. Para encerrar a sessão com segurança, utilize sempre o botão Sair no canto superior direito."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/01_07_painel_perfil.png",
+              "legenda": "Painel de Perfil do usuário na barra superior do SIGMA"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Resumo dos controles da Barra Superior",
+              "colunas": ["Controle", "Ação Executada"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Botão Hambúrguer (≡)", "Abre ou recolhe o menu lateral principal de módulos."],
+                ["Mural de Avisos (N)", "Abre o modal com Ações e Prazos pendentes e Comunicados Institucionais."],
+                ["Unidade (Matrícula)", "Exibe a unidade ativa e abre o modal para troca de unidade de trabalho."],
+                ["Nome do Usuário", "Abre o Painel de Perfil com acesso a Perfil, Preferências e, para gestores, Unidade e Integrantes."],
+                ["Sair", "Encerra a sessão autenticada de forma segura e retorna à Tela de Login."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-acoes-setoriais",
+      "codigo": "2",
+      "rotulo": "CAPÍTULO 02",
+      "titulo": "Ações Setoriais",
+      "secoes": [
+        {
+          "id": "sec-2-1-elaboracao",
+          "codigo": "2.1",
+          "titulo": "Elaboração (Planos de Ação Setoriais)",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Elaboração, acessado em Ações Setoriais > Elaboração, concentra o cadastro, a consulta, a edição e o gerenciamento do ciclo de vida dos Planos de Ação Setoriais de cada unidade da PGE-MA. Cada plano formaliza a vigência do ciclo estratégico e consolida as ações e entregas vinculadas aos Objetivos Estratégicos e Resultados-Chave (KRs) do Planejamento Institucional."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_01_elaboracao_listagem.png",
+              "legenda": "Tela de listagem e filtros de Ações Setoriais > Elaboração"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles, filtros e colunas de Ações Setoriais > Elaboração",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Unidades Subordinadas / Vinculados", "Interruptores na barra superior que ampliam a visualização para incluir planos de unidades subordinadas ou de todas as unidades vinculadas ao usuário."],
+                ["Botão + Incluir", "Abre o formulário para criação de um novo Plano de Ação Setorial (disponível a gestores e integrantes com permissão de inclusão)."],
+                ["Painel de Filtros", "Permite filtrar por Meus planos, Nome, Unidade, Status, Arquivados, Planejamento Institucional, Data (Início e Fim) e Mostrar os deletados (para perfis de auditoria), com botões Filtrar e Limpar."],
+                ["Coluna Expansível (+) e Contagem", "Exibe a quantidade de ações/entregas do plano; ao clicar no sinal (+), expande a lista de entregas diretamente na grade sem sair da página."],
+                ["#ID, Nome, Início e Fim", "Identificam o número sequencial do plano, o título setorial e o período de vigência pactuado (ex.: 01/01/2027 a 31/12/2030)."],
+                ["Planejamento Institucional e Status Avaliação", "Indicam o plano estratégico ao qual o plano setorial está vinculado e sua situação atual no fluxo (Incluído, Homologando, Homologado/Ativo, Concluído ou Avaliado)."],
+                ["Botões Informações (i) e Opções (...)", "O ícone (i) abre a visualização completa do plano; o menu (...) disponibiliza ações contextuais conforme o status e permissão (Alterar, Clonar, Enviar para Validação, Homologar, Concluir, Arquivar, Consultar Logs)."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao clicar no ícone de consulta (i) ou editar um plano de ação, o sistema abre a janela com os metadados do plano (Unidade, Programa Institucional, Vigência, Nome, Planejamento Institucional e Cadeia de Valor) e a tabela Ações e Entregas, detalhando cada entrega, demandante, destinatário, datas, meta planejada, meta executada e progresso."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_02_elaboracao_consulta_plano.png",
+              "legenda": "Janela de consulta detalhada de um Plano de Ação Setorial e suas Ações e Entregas"
+            }
+          ]
+        },
+        {
+          "id": "sec-2-2-validacao-comissao",
+          "codigo": "2.2",
+          "titulo": "Validação da Comissão de Planejamento",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Validação da Comissão, acessado em Ações Setoriais > Validação da Comissão, é o ambiente dedicado à Comissão de Planejamento (CP) para analisar, qualificar, aprovar ou devolver com ressalvas os planos e entregas submetidos pelas unidades durante as janelas formais de elaboração ou revisão."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_03_validacao_comissao.png",
+              "legenda": "Tela de Validação da Comissão de Planejamento com filtros e indicadores de fila"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, indicadores e ações da Validação da Comissão",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Filtros e Atualizar Fila", "O botão Filtros exibe ou recolhe a barra de pesquisa; Atualizar Fila recarrega a fila de validação em tempo real."],
+                ["Critérios de Filtro", "Filtra por Janela / Ciclo de elaboração, Unidade, Status da Entrega (Aguardando Análise, Corrigida, Devolvida c/ Ressalva, Aprovada, Rascunho), classificação de Impacto (Alto, Médio, Baixo), Objetivo / KR e Busca textual."],
+                ["Indicadores Clicáveis (Faixa de KPIs)", "Exibe os totais de Planos no ciclo, Aguardando análise, Aprovadas, Com ressalvas, Impacto médio (escala objetiva de 0 a 100 pontos) e Legado intacto (planos já homologados de ciclos anteriores). Clicar em um indicador aplica o filtro de status correspondente."],
+                ["Fila de Análise por Entrega", "Quando existem planos em janela aberta, lista cada entrega com parecer técnico, pontuação de impacto e botões para Aprovar ou Devolver com Ressalva à unidade de origem."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-2-3-execucao",
+          "codigo": "2.3",
+          "titulo": "Execução (Check-in, Delegação e Conclusão do Plano)",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Execução, acessado em Ações Setoriais > Execução, é o principal espaço operacional para que chefias e equipes registrem o avanço mensal das ações pactuadas, deleguem responsabilidades para integrantes da unidade e concluam o plano ao término da execução. Todos os percentuais registrados nessa tela alimentam automaticamente os indicadores de desempenho dos Painéis Gerenciais e da Gestão de Riscos."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_04_execucao_acoes_setoriais.png",
+              "legenda": "Painel de Execução de Ações Setoriais com indicadores, filtros e grade de ações"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles e colunas da tela de Execução de Ações Setoriais",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Unidades Subordinadas", "Interruptor que inclui na listagem as ações das unidades subordinadas à unidade selecionada."],
+                ["Concluir Plano / Cancelar Conclusão", "Permite ao gestor formalizar a conclusão do plano de ação setorial (encaminhando-o para Avaliação) ou reverter a conclusão antes de avaliado."],
+                ["Atualização em Lote", "Ativa o modo de edição rápida diretamente na tabela para atualizar o progresso de múltiplas ações simultaneamente e salvar de uma só vez."],
+                ["Filtros (Unidade, Responsável, Situação, Planos, Busca)", "Permite restringir a lista por unidade, responsável individual (inclusive Sem responsável ou Minhas ações delegadas), situação (Sem check-in no mês, Atrasadas, Em andamento, Concluídas), status do plano e busca por texto, KR ou processo SEI."],
+                ["Faixa de Indicadores", "Resume em tempo real: Ações no escopo, Progresso médio (%), Concluídas, Sem check-in no mês e Atrasadas."],
+                ["Colunas da Grade", "Apresenta o código do OKR (KR vinculado), Ação / Entrega com descrição operacional, Responsável (Unidade ou integrante delegado), Meta / Prazo, barra de Progresso, data do Último Check-in e coluna Opções."],
+                ["Botões da Coluna Opções", "Cada ação dispõe de: (1) botão Check-in para registrar avanço; (2) ícone de usuário para delegar a ação a um integrante da unidade; e (3) ícone de relógio para consultar o histórico completo de check-ins."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao clicar no botão Check-in de qualquer ação, abre-se o modal Registrar Check-in de Execução, no qual o gestor ou responsável delegado informa o avanço físico e documental do período."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_05_execucao_modal_checkin.png",
+              "legenda": "Modal Registrar Check-in de Execução com atalhos de percentual, justificativa e evidências"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Campos do modal Registrar Check-in de Execução",
+              "colunas": ["Campo / Botão", "Finalidade"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Cabeçalho de Contexto", "Exibe a unidade, o plano, o título da ação, a meta, o prazo pactuado, o papel da unidade (Líder ou Coexecutor) e eventuais unidades coexecutoras."],
+                ["Valor Realizado", "Campo numérico para registrar a quantidade efetivamente executada frente à meta estipulada."],
+                ["% Concluído (obrigatório)", "Percentual de conclusão da ação (0% a 100%), com botões de atalho rápido (0%, 25%, 50%, 75%, 100%)."],
+                ["Situação (obrigatório)", "Classificação qualitativa do estágio atual (Não iniciado, Em andamento, Concluído, Com impedimento, etc.)."],
+                ["Registro de Execução / Entregas Parciais (obrigatório)", "Campo descritivo para relatar objetivamente o que foi entregue no período, avanços obtidos ou eventuais impedimentos."],
+                ["Processo SEI e Link de Evidência (URL)", "Campos opcionais para vincular o número do processo SEI e endereço eletrônico de documentos ou entregas comprobatórias."],
+                ["Cancelar / Salvar Check-in", "Fecha sem alterar ou grava o check-in atualizando imediatamente o progresso da ação, o histórico e os painéis gerenciais."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-2-4-calendario-setorial",
+          "codigo": "2.4",
+          "titulo": "Calendário Setorial",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Calendário, acessado em Ações Setoriais > Calendário, consolida visualmente os prazos de ações setoriais, tarefas operacionais e marcos de projetos estruturantes da unidade. Itens com data exata aparecem posicionados no dia correspondente da grade; itens com prazo estimado por competência mensal ficam organizados na faixa retrátil Previstos no mês."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_06_calendario_setorial.png",
+              "legenda": "Calendário Setorial em visualização mensal com indicadores de prazos e itens previstos"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles e indicadores do Calendário Setorial",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Unidades Subordinadas", "Agrega no calendário os compromissos e marcos de todas as unidades subordinadas à unidade selecionada."],
+                ["Alternador Setorial / Individual", "Permite alternar rapidamente entre a agenda completa da unidade (Setorial) e apenas as ações e tarefas sob responsabilidade direta do usuário (Individual)."],
+                ["Visualização Mês / Semana / Dia", "Altera a escala temporal do calendário conforme o nível de detalhe desejado."],
+                ["+ Nova Tarefa", "Abre o cadastro rápido de tarefa operacional vinculada a uma ação setorial ou demanda da unidade, com definição de prazo e responsável."],
+                ["Filtros e Atualizar", "Permite filtrar por unidade, tipo de item (Ações Setoriais, Tarefas, Marcos de Projetos), responsável e busca textual."],
+                ["Faixa de Indicadores", "Mostra totais de Itens no período, Datas fixas (com dia definido na grade), Previstos no mês (prazo aproximado) e Em atraso (prazos vencidos sem conclusão)."],
+                ["Navegação Temporal (< Hoje >) e Faixa Previstos no Mês", "Avança ou retrocede períodos, retorna à data atual e permite expandir/recolher os itens previstos na competência mensal sem dia fixo."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-2-5-avaliacao",
+          "codigo": "2.5",
+          "titulo": "Avaliação de Planos de Ação Setoriais",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Avaliação, acessado em Ações Setoriais > Avaliação, destina-se às chefias superiores e instâncias avaliadoras realizarem a avaliação formal dos Planos de Ação Setoriais após sua conclusão pela unidade executora. A estrutura de filtros e colunas segue o mesmo padrão da tela de Elaboração, com foco específico nos planos concluídos e avaliados."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/02_07_avaliacao_planos.png",
+              "legenda": "Tela de Avaliação de Planos de Ação Setoriais"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Elementos e fluxo operacional de Ações Setoriais > Avaliação",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Unidades Subordinadas e Filtros", "Permite localizar planos concluídos ou já avaliados por unidade, nome, status (Concluído ou Avaliado), planejamento institucional e período."],
+                ["Coluna Status Avaliação", "Indica se o plano está Aguardando Registro, Concluído (pronto para avaliação) ou Avaliado, exibindo o selo da nota/conceito atribuído após a avaliação."],
+                ["Expansão de Entregas (+) e Informações (i)", "Permite inspecionar todas as entregas executadas, percentuais atingidos e evidências antes de atribuir a avaliação."],
+                ["Menu de Opções (...)", "Disponibiliza a ação Avaliar (para planos concluídos), Cancelar Avaliação (quando aplicável) e Consulta de Histórico/Logs."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-acoes-individuais",
+      "codigo": "3",
+      "rotulo": "CAPÍTULO 03",
+      "titulo": "Ações Individuais",
+      "secoes": [
+        {
+          "id": "sec-3-1-minhas-acoes",
+          "codigo": "3.1",
+          "titulo": "Minhas Ações",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Minhas Ações, acessado em Ações Individuais > Minhas Ações, concentra todas as ações setoriais delegadas diretamente ao usuário autenticado, independentemente da unidade em que estejam vinculadas. Por meio dessa tela, procuradores, assessores e servidores acompanham suas entregas pessoais e registram check-ins de avanço diretamente integrados ao Plano de Ação Setorial da unidade."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/03_01_minhas_acoes.png",
+              "legenda": "Tela Ações Individuais > Minhas Ações com filtros pré-configurados para delegações individuais"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles e filtros de Ações Individuais > Minhas Ações",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Filtro Unidade e Responsável", "Inicia automaticamente filtrado em Todas as unidades (minhas delegações) e Minhas ações delegadas, permitindo também filtrar por unidade específica."],
+                ["Filtros Situação, Planos e Busca", "Permitem restringir por situação de check-in (Sem check-in no mês, Atrasadas, Em andamento, Concluídas), status do plano e busca por ação, meta, OKR ou processo SEI."],
+                ["Faixa de Indicadores", "Apresenta os quantitativos pessoais de Ações no escopo, Progresso médio (%), Concluídas, Sem check-in no mês e Atrasadas."],
+                ["Atualização em Lote e Check-in", "Quando há ações delegadas, permite registrar check-in individual ou atualizar percentuais em lote, refletindo imediatamente no painel da chefia e nos Painéis Gerenciais."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-3-2-calendario-individual",
+          "codigo": "3.2",
+          "titulo": "Calendário Individual e Registro de Tarefas",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Calendário, acessado em Ações Individuais > Calendário, exibe a agenda pessoal de compromissos do usuário: ações setoriais delegadas, tarefas operacionais cadastradas individualmente e obrigações periódicas (como o prazo de entrega do Relatório Mensal de Atividades até o 5º dia útil)."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/03_02_calendario_individual.png",
+              "legenda": "Calendário Individual em visualização mensal destacando compromissos e prazos pessoais"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles do Calendário Individual",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Alternador Setorial / Individual", "Permite alternar entre a agenda pessoal (Individual) e a agenda da unidade (Setorial), quando o usuário possui permissão setorial."],
+                ["Visão Mês / Semana / Dia", "Alterna o nível de detalhamento temporal da grade de compromissos."],
+                ["Filtros Origem e Busca", "Filtra por origem do registro (Ações Setoriais, Tarefas Operacionais, Marcos de Projetos, Relatório Mensal) ou por texto livre."],
+                ["Faixa de Indicadores", "Exibe Itens no período, Datas fixas, Previstos no mês e Em atraso sob responsabilidade individual."],
+                ["+ Nova Tarefa", "Abre a janela de Inclusão de Registro de Execução para cadastrar uma nova tarefa operacional com prazo definido na agenda."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao acionar o botão + Nova Tarefa, o sistema apresenta o formulário Inclusão de Registro de Execução, no qual o servidor detalha a tarefa operacional, vincula-a à unidade ou plano de ação e define o prazo e o percentual de progresso."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/03_03_modal_nova_tarefa.png",
+              "legenda": "Modal Inclusão de Registro de Execução (+ Nova Tarefa) acessível pelo Calendário"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Campos do modal + Nova Tarefa (Registro de Execução)",
+              "colunas": ["Campo / Controle", "Finalidade"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Descrição", "Descrição objetiva da tarefa ou atividade operacional a ser executada."],
+                ["Unidade e Tipo de Registro de Execução", "Vinculam a tarefa à unidade correspondente e classificam a natureza do registro."],
+                ["Iniciado / Concluído", "Interruptores rápidos para indicar se a tarefa já foi iniciada ou finalizada."],
+                ["Agente P. Responsável", "Define o servidor ou procurador responsável pela execução (pré-preenchido com o usuário logado)."],
+                ["Plano de Ação Individual e Entrega", "Campos opcionais para vincular a tarefa a um plano ou entrega específica."],
+                ["Data de Início, Progresso (%) e Prazo de Entrega", "Estabelecem a janela de execução (que posiciona automaticamente o item no calendário) e o percentual concluído."],
+                ["Gravar / Cancelar", "Salva a tarefa na agenda (tornando-a também elegível para importação no Relatório Mensal) ou descarta a operação."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-3-3-relatorio-mensal",
+          "codigo": "3.3",
+          "titulo": "Relatório Mensal de Atividades (Corregedoria-Geral)",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Relatório Mensal, acessado em Ações Individuais > Relatório Mensal (ou pelo cartão Meu Relatório Mensal na Home), permite a membros e servidores registrar, consolidar, assinar digitalmente e exportar em formato timbrado oficial o Relatório Mensal de Atividades encaminhado à Corregedoria-Geral da PGE-MA."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/03_04_relatorio_mensal.png",
+              "legenda": "Tela do Relatório Mensal de Atividades no formato timbrado oficial da PGE-MA"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles, campos e fluxo do Relatório Mensal de Atividades",
+              "colunas": ["Elemento / Botão", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Seletor de Competência (Mês e Ano) e Selo de Status", "Seleciona o mês/ano de referência do relatório e exibe sua situação no fluxo: RASCUNHO, CONCLUIDO_ASSINADO, HOMOLOGADO ou RETIFICACAO (neste último caso, exibe alerta destacado com a justificativa da Corregedoria)."],
+                ["Importar do Plano Individual / Tarefas", "Puxa automaticamente para a tabela do relatório as tarefas concluídas na Agenda e entregas registradas no mês de competência, evitando retrabalho de digitação."],
+                ["Editar Cabeçalho e Logo", "Permite personalizar brasão/logotipo, altura da imagem e linhas de cabeçalho institucional do documento timbrado."],
+                ["Férias / Licença / Afastamento", "Campo editável no cabeçalho do documento para informar eventuais afastamentos no mês (padrão N/A)."],
+                ["Tabela de Atos (N.º, Processo, Ato, Data do Ato, Observação, Ação)", "Registra cada atividade executada: número do processo, tipo de ato (com lista padronizada de 12 tipos, como Parecer Jurídico, Audiência, Reunião, Despacho, entre outros), data, detalhamento, vínculo opcional (Nenhum, Projeto, Iniciativa ou Plano Individual/Tarefa) e botão Excluir."],
+                ["Adicionar Linha de Atividade", "Insere uma nova linha em branco na tabela de atos do mês."],
+                ["Salvar Rascunho", "Grava as alterações mantendo o relatório aberto para futuras edições até a data limite."],
+                ["Consolidar e Assinar", "Finaliza o relatório da competência, aplica assinatura digital e encaminha formalmente à Corregedoria-Geral para análise e homologação."],
+                ["Imprimir / Salvar PDF", "Abre a janela de impressão do navegador em formato timbrado oficial, permitindo ao usuário escolher livremente a orientação (retrato ou paisagem) e salvar em PDF."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-projetos-ocorrencias-corregedoria",
+      "codigo": "4",
+      "rotulo": "CAPÍTULO 04",
+      "titulo": "Projetos Estruturantes, Ocorrências e Corregedoria",
+      "secoes": [
+        {
+          "id": "sec-4-1-projetos-estruturantes",
+          "codigo": "4.1",
+          "titulo": "Projetos Estruturantes",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O módulo Projetos Estruturantes, acessado diretamente no menu lateral em Projetos Estruturantes, gerencia os projetos transversais e grupos de trabalho intersetoriais vinculados ao Planejamento Estratégico Institucional (como os grupos GT-01 a GT-10). A tela exibe o portfólio consolidado com vigência, progresso físico e situação de execução."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/04_01_projetos_estruturantes.png",
+              "legenda": "Listagem e filtros do módulo Projetos Estruturantes"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles, filtros e colunas de Projetos Estruturantes",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão + Incluir", "Abre o cadastro de um novo Projeto Estruturante ou Grupo Transversal (disponível a gestores e perfis autorizados)."],
+                ["Filtros (Nome ou Objetivo, Status, Data, Mostrar os deletados)", "Permitem localizar projetos por palavra-chave no título/escopo, situação (Planejado, Iniciado, Concluído) ou intervalo de datas, com botões Filtrar e Limpar."],
+                ["Colunas da Grade", "Apresentam #ID, Projeto Estruturante (código e título), Objetivo / Escopo, datas de Início e Fim, Progresso (%) e Status."],
+                ["Ações por Linha", "Botão Alterar e menu contextual (...) contendo Informações (consulta detalhada), Excluir e Logs de alterações."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao acionar Informações ou Alterar em um projeto, abre-se o formulário Dados do Projeto, estruturado com identificação, status, datas de início e término, percentual de progresso, duração estimada em dias, orçamento estimado, finalidade/objetivos e descrição detalhada do escopo."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/04_02_projeto_detalhes.png",
+              "legenda": "Modal de consulta detalhada de um Projeto Estruturante (Dados do Projeto)"
+            }
+          ]
+        },
+        {
+          "id": "sec-4-2-ocorrencias",
+          "codigo": "4.2",
+          "titulo": "Gestão de Ocorrências e Impedimentos",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O módulo Ocorrências, acessado no menu lateral em Ocorrências, oferece acompanhamento unificado de desvios ou impedimentos em projetos e planos de ação, bem como o registro de afastamentos de pessoal junto ao RH. Seu uso é opcional e serve para documentar formalmente fatores que impactam prazos ou metas pactuadas."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/04_03_ocorrencias.png",
+              "legenda": "Tela de Gestão de Ocorrências e Impedimentos (Impedimentos de Projetos/Planos e Afastamentos RH)"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Abas, filtros e ações de Gestão de Ocorrências e Impedimentos",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Aba Impedimentos de Projetos e Planos", "Lista impedimentos, riscos materializados ou desvios de prazo vinculados a Projetos Estruturantes (GTs), Planos de Ação Setoriais ou Planos Individuais."],
+                ["Aba Afastamentos de Pessoal (RH)", "Registra e consulta afastamentos funcionais relevantes para o acompanhamento de força de trabalho e relatórios."],
+                ["Botão + Novo Impedimento / Desvio", "Abre o formulário para cadastrar uma nova ocorrência vinculada ao âmbito e status correspondentes."],
+                ["Filtros (Âmbito e Status)", "Permitem filtrar por Todos os Âmbitos, Projetos Estruturantes (GTs), Planos de Ação Setoriais ou Planos de Ação Individuais, e por status (Pendente, Em Andamento ou Resolvido), acompanhados de Limpar Filtros e Atualizar."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-4-3-corregedoria",
+          "codigo": "4.3",
+          "titulo": "Painel da Corregedoria",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O módulo Corregedoria, acessado no menu lateral em Corregedoria, centraliza a auditoria e o acompanhamento dos Relatórios Mensais de Atividades enviados pelos membros e servidores da PGE-MA. Conforme a política de governança institucional, usuários externos à unidade Corregedoria-Geral (CG) visualizam o painel em modo Somente visualização, enquanto integrantes lotados na unidade CG possuem permissões de edição, homologação e devolução para retificação."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/04_04_painel_corregedoria.png",
+              "legenda": "Painel da Corregedoria com filtros de auditoria e listagem de relatórios mensais"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, colunas e ações do Painel da Corregedoria",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Indicador de Permissão e Botão Atualizar Dados", "Exibe o selo Somente visualização quando o usuário não pertence à unidade CG; o botão Atualizar Dados recarrega a lista de relatórios."],
+                ["Filtros de Auditoria", "Permitem filtrar por Competência (Mês), Ano, Unidade / Setor e Status (Todos os Status, Concluído e Assinado, Homologado, Em Retificação, Rascunho), com botão Limpar."],
+                ["Colunas da Tabela", "Apresentam Status, Servidor / Matrícula, Unidade / Setor, Competência, quantidade de Atos Registrados, Afastamentos, situação da Assinatura Digital e coluna Ações."],
+                ["Botão Auditar / Ver", "Abre o relatório mensal completo do servidor para inspeção de atos e assinatura digital; para integrantes da unidade Corregedoria-Geral (CG), disponibiliza também os comandos de Homologar ou Solicitar Retificação com registro de observação."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-planejamento-estrategico",
+      "codigo": "5",
+      "rotulo": "CAPÍTULO 05",
+      "titulo": "Planejamento Estratégico",
+      "secoes": [
+        {
+          "id": "sec-5-1-planejamentos-institucionais",
+          "codigo": "5.1",
+          "titulo": "Planejamentos Institucionais e Mapa Estratégico (BSC)",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O menu Planejamento concentra as ferramentas estruturantes de governança do ciclo estratégico da PGE-MA. Conforme a política de perfis do SIGMA, o acesso a este módulo é destinado aos membros da Comissão de Planejamento e aos administradores do sistema, assegurando integridade na definição de diretrizes, metas, indicadores e riscos institucionais."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Planejamento > Planejamentos Institucionais, a aba Lista apresenta os ciclos estratégicos cadastrados, como o Plano Institucional (Ciclo 2027–2030), permitindo criar novos ciclos, filtrar registros ou abrir o formulário de edição."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_01_planejamentos_lista.png",
+              "legenda": "Tela de Planejamentos Institucionais — aba Lista com filtros e ciclos vigentes"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros e ações da listagem de Planejamentos Institucionais",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Abas Lista e Mapa", "Alternam entre a tabela administrativa de ciclos cadastrados e a visualização gráfica do Mapa Estratégico."],
+                ["Botão + Incluir", "Abre o formulário para cadastrar um novo Planejamento Institucional."],
+                ["Filtros de Consulta", "Permitem localizar planejamentos por Nome, chave Só da Instituição, Unidade, datas de Início e Fim, e chave Mostrar os deletados, acompanhados de Filtrar e Limpar."],
+                ["Colunas e Ações da Linha", "Exibem Nome, Início, Fim e Unidade, com botão de expansão (+) para consultar objetivos vinculados, ícone de edição e menu de opções (...)."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao alternar para a aba Mapa, o sistema exibe o Mapa Estratégico Institucional em padrão Balanced Scorecard (BSC). A faixa superior reúne Missão, Valores e Visão, seguida das faixas horizontais correspondentes aos Pilares BSC (como Sociedade e Resultados, Processos Internos e Pessoas, Governança e Inovação), nas quais os Eixos Estratégicos e seus Objetivos são apresentados como cartões coloridos clicáveis."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_02_mapa_estrategico_bsc.png",
+              "legenda": "Aba Mapa — Mapa Estratégico Institucional interativo no padrão Balanced Scorecard (BSC)"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles e interações do Mapa Estratégico (aba Mapa)",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Seletor de Planejamento", "Define qual ciclo estratégico será renderizado no mapa (ex.: Plano Institucional Ciclo 2027–2030)."],
+                ["Botões Mapa BSC e Detalhado (KRs)", "Alternam entre a visualização panorâmica em faixas BSC (padrão) e a visão detalhada em árvore com suporte a arrastar e soltar (drag & drop) de objetivos e KRs."],
+                ["Botão Pilares BSC", "Abre o painel retrátil para criar, reordenar, colorir ou excluir Pilares BSC e vincular rapidamente cada Eixo Temático ao seu pilar correspondente."],
+                ["Chave Exibir todos", "Alterna entre exibir apenas eixos com objetivos cadastrados ou todos os eixos do ciclo."],
+                ["Cartões de Objetivos e Botão (+)", "Clicar em um cartão abre o painel de detalhes com as Metas Pactuadas (KRs) do objetivo e atalhos para Entregas, Editar e Excluir; o botão (+) no cabeçalho do eixo adiciona um novo objetivo."]
+              ]
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao clicar no ícone de edição de um planejamento na aba Lista, abre-se o formulário completo organizado em seis abas temáticas, integrando identidade estratégica, diagnósticos situacionais e conteúdo editorial que alimenta diretamente o Documento Final do Planejamento."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_03_planejamento_formulario.png",
+              "legenda": "Formulário Editando Planejamento Institucional com abas estruturantes do ciclo"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Abas do formulário de Planejamento Institucional",
+              "colunas": ["Aba", "Conteúdo e Finalidade"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Dados", "Define Nome, Unidade, vigência (Início e Fim), vínculo opcional a Planejamento Superior, Missão, Visão, Resultados Institucionais e Valores."],
+                ["Análise SWOT / FOFA", "Registra Forças, Fraquezas, Oportunidades e Ameaças levantadas no diagnóstico institucional."],
+                ["Diagnóstico PESTAL", "Documenta os fatores externos Políticos, Econômicos, Sociais, Tecnológicos, Ambientais e Legais."],
+                ["Documento Institucional", "Concentra os textos editoriais oficiais (Histórico, Metodologia, Diagnóstico de Workshop e Alinhamento, Governança) renderizados na geração do Documento Final."],
+                ["Elementos", "Exibe e gerencia a estrutura hierárquica de Objetivos Estratégicos e Metas (KRs) vinculados ao ciclo."],
+                ["Janelas de Elaboração", "Configura os períodos oficiais em que as unidades ficam autorizadas a elaborar ou revisar seus Planos de Ação Setoriais."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-2-indicadores-kpis",
+          "codigo": "5.2",
+          "titulo": "Indicadores Estratégicos (KPIs & KRs)",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Acessada em Planejamento > Indicadores e KPIs, esta tela consolida o monitoramento quantitativo de todos os Resultados-Chave (KRs) do plano estratégico, cruzando a apuração periódica dos indicadores de resultado (KPI) com o avanço ponderado das ações setoriais executadas pelas unidades."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_04_indicadores_kpis.png",
+              "legenda": "Painel Indicadores Estratégicos (KPIs & KRs) com cartões de síntese e tabela por eixo"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, indicadores de síntese e colunas de Indicadores Estratégicos (KPIs & KRs)",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Barra de Filtros e Botões", "Permite filtrar por Ano, Eixo Estratégico, Unidade vinculada, Situação e Busca textual (código, indicador, fonte ou unidade), com botões Filtros, Atualizar, Filtrar e Limpar."],
+                ["Cartões de Resumo", "Exibem o total de KRs no escopo (com ficha técnica), Atingimento KPI do ano, percentual de Ações Setoriais (Ponderado por peso estratégico), contagem No alvo / Atenção e KRs em estado Crítico (abaixo de 40% ou atrasados)."],
+                ["Código e Indicador / Key Result", "Identifica o código único (ex.: E1.O1.KR1), periodicidade de medição (Trimestral, Semestral, Anual), descrição da meta, objetivo pai e unidades corresponsáveis."],
+                ["Previsto (Ano) e Apurado (KPI)", "Apresentam a meta parcial projetada para o ano selecionado (junto à meta final do ciclo) e o valor efetivamente apurado na medição do indicador."],
+                ["Ações (Ponderado) e Situação", "Mostram o rollup automático das entregas setoriais vinculadas ao KR (quantidade, barra de progresso e peso total) e o farol de situação do indicador."],
+                ["Botão Detalhar", "Abre a ficha técnica completa do KR para consultar fórmula de cálculo, fonte de dados, histórico de medições e registrar novas apurações periódicas."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-3-gestao-riscos",
+          "codigo": "5.3",
+          "titulo": "Gestão de Riscos Institucionais",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Planejamento > Gestão de Riscos implementa a governança corporativa de riscos estratégicos da PGE-MA, integrando o catálogo de eventos de risco às metas (KRs), ações setoriais mitigadoras e planos de contingência. A parte superior da página reúne filtros por planejamento, eixo e objetivo/KR, botões de criação de novos riscos e exportação dos relatórios oficiais (Plano de Gestão de Riscos e Plano de Contingências), seis indicadores executivos, a Matriz de Priorização interativa e o quadro de Exposição Estratégica por Eixo Temático."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_05_gestao_riscos_matriz.png",
+              "legenda": "Gestão de Riscos — indicadores executivos, Matriz de Priorização interativa e Exposição Estratégica por Eixo"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Logo abaixo dos painéis analíticos, o Catálogo de Riscos detalha cada evento mapeado com seu código, categoria, eixos associados, classificação de criticidade, grau de aderência das ações mitigadoras, unidades responsáveis e controles de atualização."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_06_gestao_riscos_catalogo.png",
+              "legenda": "Gestão de Riscos — tabela Catálogo de Riscos com classificação, mitigação e ações de manutenção"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Componentes e colunas do módulo de Gestão de Riscos",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Filtros e Exportações Oficiais", "Filtram o painel por Planejamento, Eixo Temático e Objetivo/KR vinculado; no cabeçalho da tela também ficam os comandos para cadastrar novo risco e exportar o Plano de Gestão de Riscos e o Plano de Contingências em formato institucional."],
+                ["Cartões de Síntese", "Totalizam Riscos Mapeados, Críticos / Altos, Atuação Máxima, Contingências em Alerta/Acionadas, KRs Expostos / Ações e percentual de Mitigação Média Real."],
+                ["Matriz de Priorização", "Alterna entre as visões Relevância × Atuação e Risco × Impacto (5×5), coloridas conforme classificação (Baixo, Médio, Alto, Crítico) e concentração. Clicar em qualquer célula filtra o Catálogo de Riscos automaticamente."],
+                ["Exposição Estratégica e Parâmetros", "Mostra quantos riscos, itens críticos/altos, KRs, ações e percentual de mitigação incidem em cada Eixo Temático, acompanhado dos Parâmetros Institucionais de referência."],
+                ["Colunas do Catálogo de Riscos", "Exibem Código, Risco Institucional (com categoria e eixos), Relevância, Atuação, Nível / P×I, Mitigação (Integral, Parcial ou Insuficiente, total de ações e % concluído), Estrutura & Estratégia (fatores, consequências, KRs e ações), Responsáveis e Status."],
+                ["Coluna Ações", "Oferece botões para registrar monitoramento/ciclo do risco, editar o cadastro completo (fatores, consequências, contingência e vínculos) ou excluir o registro."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-4-cadeias-valores",
+          "codigo": "5.4",
+          "titulo": "Cadeias de Valores",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Planejamento > Cadeias de Valores, a Comissão de Planejamento cadastra e visualiza a Cadeia de Valor institucional da PGE-MA, representando os macroprocessos finalísticos, gerenciais e de suporte que geram valor público à sociedade."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_07_cadeias_valores.png",
+              "legenda": "Tela de Cadeias de Valores com abas Lista e Mapa e filtros por vigência e unidade"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Elementos da tela de Cadeias de Valores",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Abas Lista e Mapa", "Alternam entre o cadastro tabular das cadeias de valor e a representação visual de seus macroprocessos."],
+                ["Botão + Incluir", "Abre o formulário para criação de uma nova Cadeia de Valor institucional ou setorial."],
+                ["Filtros (Início, Fim e Unidade)", "Restringem a consulta por período de vigência e unidade vinculada, com botões Filtrar e Limpar."],
+                ["Tabela de Registros", "Apresenta Início, Fim, Nome e Unidade das cadeias cadastradas, com opções de consulta, edição e gerenciamento de processos."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-5-programas-institucionais",
+          "codigo": "5.5",
+          "titulo": "Programas Institucionais",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Planejamento > Programas Institucionais registra os normativos e programas de gestão que fundamentam os ciclos de planos de ação da PGE-MA — como o Programa de Gestão e Ação Estratégica PGE-MA (Ciclo 2026–2030), instituído pela Resolução PGE-MA nº 01/2026."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_08_programas_institucionais.png",
+              "legenda": "Tela de Programas Institucionais com vigência e normativa instituidora"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Elementos da tela de Programas Institucionais",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão + Incluir", "Cadastra um novo Programa Institucional definindo título, normativa, unidade instituidora, vigência e regras de execução."],
+                ["Filtro Nome do programa e Mostrar os deletados", "Localizam programas específicos pelo nome ou exibem registros arquivados, acompanhados de Filtrar e Limpar."],
+                ["Colunas da Listagem", "Exibem Título/Normativa, Unidade instituidora, Início da Vigência e Fim da Vigência, com ações de edição e menu de opções (...)."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-6-eixos-tematicos",
+          "codigo": "5.6",
+          "titulo": "Eixos Temáticos",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Acessada em Planejamento > Eixos Temáticos, esta tela gerencia os grandes eixos estratégicos do ciclo institucional (Eixos Estratégicos 1 a 9), definindo nome, cor identificadora, vínculo ao Planejamento Institucional e vinculação ao respectivo Pilar BSC."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_09_eixos_tematicos.png",
+              "legenda": "Tela de Eixos Temáticos com resumo quantitativo de objetivos, KRs, entregas e unidades"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, colunas e ações de Eixos Temáticos",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão + Incluir", "Abre o formulário para criar um novo Eixo Temático, escolhendo planejamento, Pilar BSC, ordem e cor de identificação."],
+                ["Filtros de Consulta", "Permitem filtrar por Planejamento Institucional, nome do Eixo temático e chave Mostrar os deletados, com botões Filtrar e Limpar."],
+                ["Expansão (+) e Identificação Visual", "A barra lateral colorida reflete a paleta do eixo no Mapa BSC; o ícone (+) expande a linha para visualizar objetivos e KRs vinculados."],
+                ["Contadores Consolidados", "Exibem automaticamente as quantidades de Objetivos, KRs, Entregas e Unidades associadas a cada eixo, seguidas pelos botões de edição e opções (...)."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-5-7-elementos-estrategicos",
+          "codigo": "5.7",
+          "titulo": "Elementos Estratégicos",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Planejamento > Elementos Estratégicos configura a taxonomia de níveis utilizados na árvore estratégica do sistema, separando os tipos aplicáveis ao Planejamento Institucional (como Objetivo Estratégico e Meta (KR)) daqueles pertencentes à Cadeia de Valor."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/05_10_elementos_estrategicos.png",
+              "legenda": "Tela de Elementos Estratégicos com cadastro de tipos do Planejamento Institucional e Cadeia de Valor"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles da tela de Elementos Estratégicos",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão + Incluir novo elemento", "Abre o formulário para cadastrar um novo tipo de elemento estratégico disponível na montagem da árvore."],
+                ["Campo Filtrar por nome", "Filtra dinamicamente os elementos cadastrados em tempo real."],
+                ["Seções Planejamento Institucional e Cadeia de Valor", "Agrupam os tipos por domínio, exibindo Nome, Descrição e ícones de Ações para editar ou excluir o elemento."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-relatorios-paineis-gerenciais",
+      "codigo": "6",
+      "rotulo": "CAPÍTULO 06",
+      "titulo": "Relatórios e Painéis Gerenciais",
+      "secoes": [
+        {
+          "id": "sec-6-1-cartilha-acoes-setoriais",
+          "codigo": "6.1",
+          "titulo": "Cartilha de Ações Setoriais",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O menu Relatórios reúne os instrumentos formais de consolidação e prestação de contas do SIGMA. Ao acessar Relatórios > Ações Setoriais, o usuário encontra a central de relatórios setoriais (incluindo o diagnóstico de Lacunas de Ações Setoriais) e a página principal da Cartilha de Ações Setoriais — caderno operacional gerado em tempo real a partir das tabelas do banco de dados no mesmo padrão editorial ABNT do Documento Final do Planejamento."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_01_cartilha_filtros_capa.png",
+              "legenda": "Cartilha de Ações Setoriais — filtros de seleção, botões de exportação e prévia da capa institucional"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "A Cartilha organiza o caderno da unidade selecionada em dois capítulos: o Capítulo 01 consolida as Metas Pactuadas (KRs) sob responsabilidade setorial e o Capítulo 02 detalha a Matriz Operacional de Execução (O Quê, Como, Quando e Com Quem), seguida da síntese de governança e articulação com coexecutores."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_02_cartilha_matriz_acoes.png",
+              "legenda": "Cartilha de Ações Setoriais — Seção 2.1 com Matriz Operacional de Execução (O Quê, Como, Quando e Com Quem)"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, controles de exportação e estrutura da Cartilha de Ações Setoriais",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botões Imprimir, Exportar DOCX e Exportar PDF", "Emitem o caderno completo preservando capa, folha de rosto, sumário paginado, divisórias de capítulo e quadros operacionais no padrão ABNT."],
+                ["Unidade Organizacional e Eixo Temático Estratégico", "Selecionam a unidade-alvo (ou todas as unidades) e restringem opcionalmente as metas e ações a um eixo específico."],
+                ["Busca textual e Orientação (Web/PDF/DOCX)", "Filtram por ação, meta (KR), coexecutor ou processo SEI e permitem alternar a orientação da prévia e dos arquivos exportados entre Paisagem e Retrato."],
+                ["Opções de Escopo e Botões Limpar / Atualizar", "Permitem incluir unidades subordinadas na consulta, filtrar somente planos vigentes na data atual, limpar critérios ou recarregar o documento."],
+                ["Matriz Operacional (Quadro 1)", "Relaciona, para cada plano setorial da unidade, as colunas Meta (KR), Ação (O Quê), Subação / Metodologia (Como), Quando (Prazo) e Com Quem (Responsáveis e Coexecutores)."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-2-documento-final-planejamento",
+          "codigo": "6.2",
+          "titulo": "Documento Final do Planejamento",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Acessada em Relatórios > Documento Final do Planejamento, esta tela consolida integralmente o Plano Estratégico Institucional em padrão editorial ABNT (Arial 12pt, margens 3 cm / 2 cm, capa, folha de rosto com ficha técnica, sumário paginado, divisórias de capítulo e Mapa Estratégico BSC). Os dados são extraídos diretamente das tabelas do SIGMA, assegurando aderência exata entre a prévia web e os arquivos exportados em DOCX e PDF."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_03_documento_final_planejamento.png",
+              "legenda": "Tela Documento Final do Planejamento com seleção de seções, orientação e botões de exportação"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles da tela Documento Final do Planejamento",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão Editar Planejamento", "Atalho direto (para perfis autorizados da Comissão de Planejamento) ao formulário do planejamento para ajustar textos editoriais ou elementos antes da emissão."],
+                ["Botões Imprimir, Exportar DOCX e Exportar PDF", "Geram a publicação oficial do Plano Estratégico nos formatos de impressão, Word editável (.docx) e PDF paginado."],
+                ["Planejamento Institucional e Orientação", "Escolhem o ciclo estratégico (ex.: Ciclo 2027–2030) e a orientação de página (Paisagem ou Retrato) aplicada à web, ao PDF e ao DOCX."],
+                ["Capítulos e seções incluídos", "Caixas de seleção que permitem ativar ou omitir dinamicamente os blocos SWOT / FOFA, PESTAL, Objetivos e Metas, Síntese de Planos de Ação, Projetos Estruturantes e Riscos Estratégicos."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-3-relatorio-entregas",
+          "codigo": "6.3",
+          "titulo": "Relatório de Entregas",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Relatórios > Entregas, o sistema disponibiliza a extração analítica de todas as entregas vinculadas aos Planos de Ação Setoriais por unidade e período, possibilitando conferência de metas planejadas versus alcançadas e exportação para planilha eletrônica."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_04_relatorio_entregas.png",
+              "legenda": "Tela do Relatório de Entregas com filtros por unidade, período e exportação em Excel"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros e colunas do Relatório de Entregas",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Unidade, Período e Unidades Subordinadas", "Definem a unidade de consulta, as datas de início e fim do recorte temporal e se a busca abrange setores subordinados."],
+                ["Botões Consultar, Exportar Excel e Limpar filtros", "Executam a pesquisa paginada, enfileiram a geração do arquivo Excel (.xlsx) na central de exportações ou reiniciam os filtros."],
+                ["Colunas da Tabela", "Apresentam Unidade, Entrega, Data de início, Data de fim, bloco Meta (Planejado, Alcançado, Tipo de Meta), Demandante, Destinatário, bloco Vínculos (Planejamento Institucional e Cadeia de Valor) e Situação."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-4-agentes-unidades-exportacao",
+          "codigo": "6.4",
+          "titulo": "Relatórios de Agentes Públicos, Unidades e Exportação",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Os submenus Agentes Públicos, Unidades e Exportação de Relatórios complementam o acervo de relatórios administrativos do SIGMA, oferecendo visão estruturada do quadro de pessoal, da estrutura organizacional de chefias e da fila de downloads gerados pelo usuário."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_05_relatorio_agentes_publicos.png",
+              "legenda": "Relatório de Agentes Públicos com filtros por coluna e exportação para Excel"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_06_relatorio_unidades.png",
+              "legenda": "Relatório de Unidades com sigla, código, classificação instituidora/executora e chefias"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_07_exportacao_relatorios.png",
+              "legenda": "Central de Exportação de Relatórios com histórico e disponibilidade de download por 24 horas"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Finalidade e campos dos relatórios de Agentes Públicos, Unidades e Exportação",
+              "colunas": ["Submenu", "Principais Informações e Recursos"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Agentes Públicos", "Consulta servidores e membros por Unidade de Consulta e Unidades Subordinadas, exibindo Agente Público, Matrícula, Situação, Regramento, Lotação, Participante do Programa, Plano Individual do Dia, Status e Modalidade Cadastral, com filtros inline por coluna e Exportar para Excel."],
+                ["Unidades", "Lista todas as unidades da estrutura organizacional com Sigla, Nome da Unidade, Código, indicadores Instituidora e Executora, Plano Setorial Vigente, Chefia titular, Chefia substituta e Delegações, também com filtros por coluna e Exportar para Excel."],
+                ["Exportação de Relatórios", "Centraliza os arquivos Excel gerados de forma assíncrona, informando Relatório, Início da geração, Fim da geração, Status e link de Download (mantidos disponíveis por 24 horas)."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-5-paineis-gerenciais-cockpit",
+          "codigo": "6.5",
+          "titulo": "Painéis Gerenciais e Cockpit Executivo do Gabinete",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O item Painéis Gerenciais no menu lateral — destinado a gestores de unidade, alta direção e administradores — abre a central analítica composta por seis painéis integrados: Cockpit do Gabinete, Metas e Entregas, Conformidade, Projetos, Monitoramento & Repactuação e Gestão de Riscos (atalho direto ao módulo detalhado na Seção 5.3)."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_08_paineis_gerenciais_hub.png",
+              "legenda": "Central de Painéis Gerenciais com acesso aos seis painéis executivos do SIGMA"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "O Cockpit Executivo do Gabinete oferece visão panorâmica e em tempo real de toda a PGE-MA, reunindo oito cartões de indicadores globais, a distribuição estratégica pelos 9 Eixos, KRs (Previsto × Realizado) e Pilares 3 Ps, além de um Painel Executivo por Setor que consolida cobertura, execução física, repactuações, regularidade da Corregedoria e farol de check-in mensal de cada unidade."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_09_cockpit_gabinete_topo.png",
+              "legenda": "Cockpit Executivo do Gabinete — filtros de escopo, oito indicadores globais e Distribuição Estratégica"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_10_cockpit_painel_setor.png",
+              "legenda": "Cockpit Executivo do Gabinete — Painel Executivo por Setor com faróis de check-in e atalhos de inspeção"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Recursos e colunas do Cockpit Executivo do Gabinete",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botões Configurar Cockpit, Imprimir e Atualizar", "Permitem personalizar os parâmetros de exibição do cockpit, imprimir o painel em formato gerencial e recarregar os indicadores em tempo real."],
+                ["Filtros de Escopo e Vigência", "Selecionam quais planos setoriais entram no cômputo (ex.: Todos os Válidos — Ativos, Homologação e Concluídos) e permitem delimitar datas de vigência."],
+                ["Cartões de KPIs Globais", "Exibem Planos Setoriais (cobertura), Entregas Estratégicas, Prazos Iniciais & Críticos (curto e médio prazo), Projetos Estruturantes, Planos Individuais, Repactuações, Relatórios Corregedoria e Riscos Institucionais."],
+                ["Distribuição Estratégica", "Alterna entre as abas 9 Eixos Estratégicos, KPIs & KRs (Previsto × Realizado) e Pilares 3 Ps & Governança."],
+                ["Painel Executivo por Setor", "Filtra setores por farol (Todos, Em dia, Atenção, Alerta), texto ou Macro-Área, listando Sigla, Setor / Plano Setorial, Gestor(a), Macro-Área, Entregas, Execução (%), Repactuações, Corregedoria no mês, Situação / Farol calculada pelos check-ins reais e botões de visualização e Execução."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-6-metas-entregas-conformidade",
+          "codigo": "6.6",
+          "titulo": "Painéis de Metas e Entregas e Conformidade",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Os painéis Metas e Entregas e Conformidade apresentam gráficos comparativos alimentados diretamente pelos dados reais do banco do SIGMA, com filtro por Unidade e por Tipo de Consulta (Situação Atual — referente aos planos vigentes na data da consulta — ou recorte por Período, útil para consultar ciclos futuros como 2027–2030) e botão Exportar PDF."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_11_painel_metas_entregas.png",
+              "legenda": "Painel Metas e Entregas com gráficos de alinhamento, execução e delegação por unidade"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_12_painel_conformidade.png",
+              "legenda": "Painel Conformidade com indicadores de check-in mensal, fluxo de planos, Corregedoria e pontualidade"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Indicadores gráficos dos painéis Metas e Entregas e Conformidade",
+              "colunas": ["Painel", "Indicadores Exibidos"],
+              "larguras_pct": [28, 72],
+              "linhas": [
+                ["Metas e Entregas", "Apresenta três gráficos: Alinhamento Institucional das Ações por Unidade (vínculo aos KRs do PEI), Execução das Ações nos Planos de Ação Setoriais (avanço físico real) e Delegação das Ações Setoriais por Unidade (ações atribuídas a agentes públicos)."],
+                ["Conformidade", "Apresenta cinco gráficos de governança: Regularidade de Check-in Mensal das Ações Setoriais, Situação do Fluxo dos Planos de Ação Setoriais, Regularidade dos Relatórios Mensais (Corregedoria), Pontualidade de Prazos das Ações Setoriais e Existência de Plano de Ação Setorial Vigente por Unidade."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-6-7-projetos-repactuacao",
+          "codigo": "6.7",
+          "titulo": "Painéis de Projetos Estruturantes e Monitoramento & Repactuação",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Complementando a suíte gerencial, o painel Projetos consolida a visão executiva dos Grupos de Trabalho (GTs) e iniciativas transversais da PGE-MA, enquanto o painel Monitoramento & Repactuação gerencia o rito formal de pedidos de repactuação de prazos ou metas submetidos pelas unidades à deliberação do Gabinete."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_13_painel_projetos.png",
+              "legenda": "Painel Projetos Estruturantes da PGE-MA com abas Portfólio, Cronograma & Marcos e Matriz de KRs"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/06_14_painel_repactuacao.png",
+              "legenda": "Painel Monitoramento & Repactuação de Metas com fila de deliberação do Gabinete"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Funcionalidades dos painéis de Projetos e Monitoramento & Repactuação",
+              "colunas": ["Painel", "Controles, Abas e Indicadores"],
+              "larguras_pct": [30, 70],
+              "linhas": [
+                ["Projetos Estruturantes", "Exibe KPIs de Total de Projetos, Em Execução, Marcos Mapeados e Progresso Médio; oferece abas Portfólio, Cronograma & Marcos e Matriz de KRs & Setores, filtros rápidos por status (Todos, Em Execução, Concluídos, Planejados), busca textual e botões Imprimir e Atualizar."],
+                ["Monitoramento & Repactuação", "Disponibiliza o botão + Nova Repactuação, KPIs (Total, Pendentes de Homologação, Homologadas e Unidades Envolvidas), abas Fila do Gabinete, Quadro Geral e Causas & Ciclos, além de filtros por ciclo, status e busca por unidade, entrega ou justificativa."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cap-configuracoes",
+      "codigo": "7",
+      "rotulo": "CAPÍTULO 07",
+      "titulo": "Configurações",
+      "secoes": [
+        {
+          "id": "sec-7-1-instituicoes",
+          "codigo": "7.1",
+          "titulo": "Instituições",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O menu Configurações concentra o gerenciamento estrutural do SIGMA — com visualização e edição restritas exclusivamente aos perfis administrativos (Desenvolvedor, Administrador Master e Administrador Negocial) —, abrangendo quatro submenus: Instituições, Unidades, Agentes Públicos e Níveis De Acesso."
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Configurações > Instituições, são mantidos os parâmetros globais da entidade PGE-MA (Procuradoria Geral do Estado do Maranhão), incluindo sigla, nome oficial, abrangência, identidade visual, calendário institucional e regras gerais de funcionamento."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/07_01_instituicoes.png",
+              "legenda": "Tela de Instituições com listagem da PGE-MA e controles de filtro e manutenção"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, colunas e ações da tela de Instituições",
+              "colunas": ["Elemento", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Filtro Nome instituição e Mostrar os deletados", "Localizam a instituição pelo nome ou exibem registros arquivados, acompanhados de Filtrar e Limpar."],
+                ["Colunas da Tabela", "Apresentam Sigla (PGE-MA), Nome (Procuradoria Geral do Estado do Maranhão) e Abrangência (ESTADUAL)."],
+                ["Botões Alterar e Menu (...)", "Abrem o formulário de configuração institucional (dados gerais, gestores, regras de planos e integrações) ou o histórico de logs."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-7-2-unidades",
+          "codigo": "7.2",
+          "titulo": "Unidades",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Acessada em Configurações > Unidades, esta tela gerencia todo o organograma da PGE-MA, incluindo Procuradorias Especializadas, Núcleos, Assessorias, Comissões e Serviços. A hierarquia cadastrada neste módulo governa a visibilidade de planos, a vinculação de chefias e a geração da Cartilha de Ações Setoriais e dos Painéis Gerenciais."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/07_02_unidades.png",
+              "legenda": "Tela de Unidades com abas Lista e Mapa, filtros e estrutura subordinada da PGE-MA"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Controles e colunas da tela de Unidades",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Abas Lista e Mapa", "Alternam entre a tabela de manutenção cadastral e a visualização hierárquica em organograma das unidades."],
+                ["Filtros (Nome, Instit., Inativos e Mostrar os deletados)", "Pesquisam unidades por nome ou sigla e permitem filtrar unidades instituidoras, inativas ou arquivadas, com botões Filtrar e Limpar."],
+                ["Colunas da Listagem", "Exibem Sigla, Nome (ordenáveis), Código institucional (ex.: PGE-012), Cidade e ícones de Situação (indicando status de ativação e configurações pendentes)."],
+                ["Botões Alterar e Menu (...)", "Permitem editar dados da unidade, unidade superior, classificação instituidora/executora, chefia titular, chefia substituta e delegações."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-7-3-agentes-publicos",
+          "codigo": "7.3",
+          "titulo": "Agentes Públicos",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Em Configurações > Agentes Públicos, a administração realiza o cadastro, a lotação e o gerenciamento de perfis de procuradores, servidores e colaboradores vinculados à PGE-MA, definindo suas unidades de atuação, chefias, substituições e delegações de competência."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/07_03_agentes_publicos.png",
+              "legenda": "Tela de Agentes Públicos com filtros avançados, atribuições, cadastro e exportação Excel"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Filtros, ações e colunas de Agentes Públicos",
+              "colunas": ["Elemento / Coluna", "Função"],
+              "larguras_pct": [32, 68],
+              "linhas": [
+                ["Botão + Incluir", "Abre o formulário para cadastrar um novo agente público no SIGMA com dados funcionais, e-mail institucional, lotação e nível de acesso."],
+                ["Filtros de Pesquisa", "Combinam CPF, Nome do Agente Público, Lotação (seletor de unidade), Nível De Acesso, Vínculo Funcional, Situação, Dispensa de Plano Individual e caixas de Atribuições (Vinculado, Chefe, Delegado, Chefe Substituto, Lotado)."],
+                ["Botões Filtrar, Exportar para Excel e Limpar", "Aplicam os critérios de consulta, exportam a relação filtrada para planilha (.xlsx) ou limpam os filtros."],
+                ["Colunas e Ações da Linha", "Mostram Matrícula, CPF, Nome, Vínculo Funcional, Nível De Acesso e Situação (Ativo/Inativo), com botões Alterar e menu (...) para gerenciar lotações, senha e permissões."]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-7-4-niveis-acesso",
+          "codigo": "7.4",
+          "titulo": "Níveis de Acesso e Matriz de Capacidades",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "O submenu Configurações > Níveis De Acesso apresenta os perfis de permissão do SIGMA e o respectivo nível hierárquico de acesso (0 a 7), disciplinando quais módulos, menus e operações cada grupo de usuários pode visualizar ou editar."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/07_04_niveis_acesso.png",
+              "legenda": "Tela Níveis De Acesso com os perfis institucionais e sua hierarquia de permissões"
+            },
+            {
+              "tipo": "paragrafo",
+              "texto": "Pelo menu de opções (...) > Informações de qualquer perfil, abre-se a janela Consulta a Perfil contendo a aba Principal (identificação e nível) e a aba Capacidades, na qual cada módulo do sistema é expandido (+) para inspecionar ou administrar individualmente suas permissões de leitura, inclusão, edição e exclusão."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/07_05_perfil_capacidades.png",
+              "legenda": "Janela Consulta a Perfil — aba Capacidades detalhando permissões habilitadas por módulo"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Perfis de acesso e diretrizes de segregação de funções na PGE-MA",
+              "colunas": ["Perfil / Governança", "Escopo de Atuação no SIGMA"],
+              "larguras_pct": [34, 66],
+              "linhas": [
+                ["Perfil Desenvolvedor (Nível 0)", "Acesso técnico integral, incluindo o Módulo Desenvolvedor (restrito a usuários autorizados da PGAAE)."],
+                ["Administrador Master (Nível 1) e Administrador Negocial (Nível 2)", "Administração institucional de entidades, unidades, agentes públicos, programas, planejamentos, relatórios e painéis executivos."],
+                ["Perfil Unidade (Nível 3)", "Chefias e gestores setoriais: elaboram e executam Planos de Ação Setoriais, delegam ações para subordinados, realizam check-ins, gerenciam projetos e acessam os Painéis Gerenciais."],
+                ["Perfil Comissão de Planejamento (Nível 4)", "Integrantes da Comissão de Planejamento: governança do menu Planejamento, validação (aprovação/devolução) de planos setoriais, KPIs, Gestão de Riscos e Documento Final."],
+                ["Perfil Participante (Nível 5) e Colaborador (Nível 6)", "Execução de ações e tarefas em Minhas Ações, Agenda Individual, participação em projetos e elaboração/assinatura do Relatório Mensal de Atividades."],
+                ["Perfil Consulta (Nível 7) e Segregação da Corregedoria", "Acesso apenas para consulta; no módulo Corregedoria, a homologação e a solicitação de retificação de Relatórios Mensais são privativas de integrantes lotados na Corregedoria-Geral (CG), ficando os demais perfis em modo somente visualização."]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

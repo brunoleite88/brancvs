@@ -217,7 +217,7 @@
               @if (doc.opcoes.incluir_projetos_estruturantes) {
                 <tr>
                   <th>Projetos Estruturantes</th>
-                  <td>{{ doc.totais.projetos_estruturantes }} projetos estruturantes e grupos transversais vinculados</td>
+                  <td>{{ doc.totais.projetos_estruturantes }} projetos estruturantes e grupos transversais sugeridos</td>
                 </tr>
               }
               @if (doc.opcoes.incluir_riscos_estrategicos) {
@@ -304,7 +304,9 @@
               }
               @if (ed.texto.blocos && ed.texto.blocos.length > 0) {
                 @for (bloco of ed.texto.blocos; track $index) {
-                  @if (bloco.tipo === 'lista') {
+                  @if (bloco.tipo === 'subtitulo') {
+                    <h4 class="abnt-sec3">{{ bloco.texto }}</h4>
+                  } @else if (bloco.tipo === 'lista') {
                     <ul class="abnt-lista">
                       @for (item of bloco.itens ?? []; track $index) {
                         <li>{{ item }}</li>
@@ -353,13 +355,63 @@
               }
             }
           } @else if (cap.chave === 'diagnostico') {
+            @let subWorkshop = subsMap['workshop'];
+            @let subAlinhamento = subsMap['alinhamento'];
+            @let subDiagRealizados = subsMap['diagnosticos_realizados'];
             @let subSwot = subsMap['swot'];
             @let subPestal = subsMap['pestal'];
 
-            @if (doc.opcoes.incluir_swot && subSwot) {
-              <h3 [id]="subSwot.id" class="abnt-sec2 mt-0">{{ subSwot.codigo }} {{ subSwot.titulo }}</h3>
+            @if (subWorkshop && doc.secoes.diagnostico_workshop; as ws) {
+              <h3 [id]="subWorkshop.id" class="abnt-sec2 mt-0">{{ subWorkshop.codigo }} {{ subWorkshop.titulo }}</h3>
+              @for (bloco of ws.blocos ?? []; track $index) {
+                @if (bloco.tipo === 'subtitulo') {
+                  <h4 class="abnt-sec3">{{ bloco.texto }}</h4>
+                } @else if (bloco.tipo === 'lista') {
+                  <ul class="abnt-lista">
+                    @for (item of bloco.itens ?? []; track $index) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="abnt-texto">{{ bloco.texto }}</p>
+                }
+              }
+            }
+
+            @if (subAlinhamento && doc.secoes.diagnostico_alinhamento; as al) {
+              <h3 [id]="subAlinhamento.id" class="abnt-sec2" [class.mt-0]="!subWorkshop">{{ subAlinhamento.codigo }} {{ subAlinhamento.titulo }}</h3>
+              @for (bloco of al.blocos ?? []; track $index) {
+                @if (bloco.tipo === 'subtitulo') {
+                  <h4 class="abnt-sec3">{{ bloco.texto }}</h4>
+                } @else if (bloco.tipo === 'lista') {
+                  <ul class="abnt-lista">
+                    @for (item of bloco.itens ?? []; track $index) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="abnt-texto">{{ bloco.texto }}</p>
+                }
+              }
+            }
+
+            @if (subDiagRealizados) {
+              <h3 [id]="subDiagRealizados.id" class="abnt-sec2" [class.mt-0]="!subWorkshop && !subAlinhamento">
+                {{ subDiagRealizados.codigo }} {{ subDiagRealizados.titulo }}
+              </h3>
+              <p class="abnt-texto">
+                Tanto o primeiro workshop de apresentação da metodologia quanto as reuniões com chefias foram essenciais para a coleta de fatores ambientais internos e externos. Desses dados, pôde-se construir as análises a seguir:
+              </p>
+            }
+
+            @if ((subDiagRealizados && doc.opcoes.incluir_swot) || (doc.opcoes.incluir_swot && subSwot)) {
+              @if (subDiagRealizados) {
+                <h4 id="sec-swot" class="abnt-sec3">{{ subDiagRealizados.codigo }}.1 Matriz SWOT / FOFA</h4>
+              } @else if (subSwot) {
+                <h3 [id]="subSwot.id" class="abnt-sec2 mt-0">{{ subSwot.codigo }} {{ subSwot.titulo }}</h3>
+              }
               @if (doc.secoes.analises.possui_swot) {
-                <p class="abnt-texto">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças) considerados na formulação estratégica deste ciclo.</p>
+                <p class="abnt-texto">A matriz SWOT / FOFA sintetiza os fatores internos (forças e fraquezas) e externos (oportunidades e ameaças), considerados no Workshop de apresentação de metodologia, nas reuniões técnicas e diálogos com chefias, a serem utilizados na formulação estratégica deste ciclo. O quadro a seguir organiza de forma objetiva os achados:</p>
                 <div class="abnt-legenda">Quadro {{ numTabs.quadros['swot'] }} – Matriz de Análise Ambiental (SWOT / FOFA)</div>
                 <div class="table-responsive">
                   <table class="abnt-quadro">
@@ -415,10 +467,14 @@
               }
             }
 
-            @if (doc.opcoes.incluir_pestal && subPestal) {
-              <h3 [id]="subPestal.id" class="abnt-sec2" [class.mt-0]="!subSwot">{{ subPestal.codigo }} {{ subPestal.titulo }}</h3>
+            @if ((subDiagRealizados && doc.opcoes.incluir_pestal) || (doc.opcoes.incluir_pestal && subPestal)) {
+              @if (subDiagRealizados) {
+                <h4 id="sec-pestal" class="abnt-sec3">{{ subDiagRealizados.codigo }}.{{ doc.opcoes.incluir_swot ? 2 : 1 }} Diagnóstico Macroambiental (PESTAL)</h4>
+              } @else if (subPestal) {
+                <h3 [id]="subPestal.id" class="abnt-sec2" [class.mt-0]="!subSwot">{{ subPestal.codigo }} {{ subPestal.titulo }}</h3>
+              }
               @if (doc.secoes.analises.possui_pestal) {
-                <p class="abnt-texto">O diagnóstico macroambiental (PESTAL) avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais.</p>
+                <p class="abnt-texto">Além da Matriz SWOT, outro diagnóstico importante a ser considerado antes da formulação de estratégias institucionais é o diagnóstico macroambiental (PESTAL), que avalia variáveis políticas, econômicas, sociais, tecnológicas, ambientais e legais com potencial de influência sobre os objetivos institucionais. Das discussões realizadas internamente, foram destacados alguns contextos, conforme o quadro a seguir:</p>
                 <div class="abnt-legenda">Quadro {{ numTabs.quadros['pestal'] }} – Diagnóstico Macroambiental (PESTAL)</div>
                 <div class="table-responsive">
                   <table class="abnt-quadro">
@@ -456,8 +512,14 @@
             @if (subMapa) {
               <h3 [id]="subMapa.id" class="abnt-sec2 mt-0">{{ subMapa.codigo }} {{ subMapa.titulo }}</h3>
               <p class="abnt-texto">
-                A arquitetura estratégica organiza-se em {{ doc.totais.eixos }} eixos temáticos, compreendendo {{ doc.totais.objetivos }} objetivos estratégicos e {{ doc.totais.krs }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.
+                A arquitetura estratégica desenhada@if (doc.plano.entidade_sigla) { pela {{ doc.plano.entidade_sigla }} } organiza-se em {{ doc.totais.eixos }} eixos temáticos, compreendendo {{ doc.totais.objetivos }} objetivos estratégicos e {{ doc.totais.krs }} resultados-chave (KRs), articulados de forma integrada às entregas das unidades.
               </p>
+
+              @if (doc.secoes.mapa_estrategico_imagem; as mapaImg) {
+                <figure class="abnt-mapa-visual">
+                  <img [src]="mapaImg.url" [alt]="mapaImg.alt || 'Mapa Estratégico Institucional'" />
+                </figure>
+              }
 
               @if (doc.secoes.mapa_estrategico.length === 0) {
                 <p class="abnt-texto">Nenhum eixo ou objetivo cadastrado neste planejamento.</p>
@@ -465,7 +527,7 @@
                 @for (eixo of doc.secoes.mapa_estrategico; track eixo.id; let idxEixo = $index) {
                   <div class="abnt-eixo-bloco">
                     <h4 class="abnt-sec3">{{ subMapa.codigo }}.{{ idxEixo + 1 }} {{ eixo.nome }}</h4>
-                    <p class="abnt-nota">Composição: {{ eixo.qtd_objetivos }} objetivos estratégicos, {{ eixo.qtd_krs }} resultados-chave (KRs) e {{ eixo.qtd_entregas }} entregas vinculadas.</p>
+                    <p class="abnt-nota">Composição: {{ eixo.qtd_objetivos }} {{ eixo.qtd_objetivos === 1 ? 'objetivo estratégico' : 'objetivos estratégicos' }}, {{ eixo.qtd_krs }} {{ eixo.qtd_krs === 1 ? 'resultado-chave (KR)' : 'resultados-chave (KRs)' }} e {{ eixo.qtd_entregas }} {{ eixo.qtd_entregas === 1 ? 'entrega vinculada' : 'entregas vinculadas' }}.</p>
                     <ul class="abnt-lista">
                       @for (obj of eixo.objetivos; track obj.id) {
                         <li>{{ obj.nome }}</li>
@@ -478,6 +540,9 @@
 
             @if (doc.opcoes.incluir_objetivos_metas && subObj) {
               <h3 [id]="subObj.id" class="abnt-sec2">{{ subObj.codigo }} {{ subObj.titulo }}</h3>
+              <p class="abnt-texto">
+                Os objetivos estratégicos definidos pela direção da {{ doc.plano.entidade_sigla || doc.plano.entidade_nome }} para o ciclo de 2027-2030 foram segmentados em metas pactuadas com as unidades responsáveis pela execução ou apoio e foram discriminadas da seguinte forma:
+              </p>
               @if (doc.secoes.plano_objetivos_metas.length === 0) {
                 <p class="abnt-texto">Sem objetivos e metas registrados neste planejamento.</p>
               } @else {
@@ -507,7 +572,7 @@
                           @for (kr of obj.krs; track kr.id) {
                             <tr>
                               <td>
-                                <div class="abnt-kr-linha">Meta (KR): {{ kr.nome }}</div>
+                                <div class="abnt-kr-linha">{{ kr.nome }}</div>
                                 @if (kr.fundamentacao) {
                                   <div class="abnt-detalhe abnt-kr-linha">{{ kr.fundamentacao }}</div>
                                 }
@@ -531,7 +596,7 @@
             @if (doc.opcoes.incluir_planos_acao && subPlanos) {
               <h3 [id]="subPlanos.id" class="abnt-sec2 mt-0">{{ subPlanos.codigo }} {{ subPlanos.titulo }}</h3>
               <p class="abnt-texto">
-                O desdobramento tático-operacional do ciclo contempla {{ doc.secoes.sintese_planos_acao.resumo.total_planos }} planos de ação setoriais distribuídos em {{ doc.secoes.sintese_planos_acao.resumo.total_unidades }} unidades administrativas e finalísticas, totalizando {{ doc.secoes.sintese_planos_acao.resumo.total_entregas }} entregas vinculadas às metas estratégicas institucionais.
+                O desdobramento tático-operacional do ciclo contempla {{ doc.secoes.sintese_planos_acao.resumo.total_planos }} planos de ação setoriais distribuídos em {{ doc.secoes.sintese_planos_acao.resumo.total_unidades }} unidades administrativas e finalísticas, totalizando {{ doc.secoes.sintese_planos_acao.resumo.total_entregas }} entregas vinculadas às metas estratégicas institucionais. Esses planos de ação foram alinhados diretamente com os chefes das unidades em reuniões bilaterais e/ou por manifestações por escrito em processos administrativos e servem como cadernos de iniciativas orientadoras de ações e projetos aos gestores, com o propósito de auxiliar no atingimento das metas propostas pela instituição. Eles foram compilados conforme tabela a seguir:
               </p>
 
               @if (doc.secoes.sintese_planos_acao.planos.length > 0) {
@@ -569,7 +634,7 @@
             @if (doc.opcoes.incluir_projetos_estruturantes && subProj) {
               <h3 [id]="subProj.id" class="abnt-sec2" [class.mt-0]="!subPlanos">{{ subProj.codigo }} {{ subProj.titulo }}</h3>
               <p class="abnt-texto">
-                Estão vinculados ao planejamento {{ doc.secoes.projetos_estruturantes.resumo.total_projetos }} projetos estruturantes e grupos transversais estratégicos, reunindo {{ doc.secoes.projetos_estruturantes.resumo.total_marcos }} marcos e entregáveis programados para execução coordenada entre unidades.
+                Estão vinculados ao planejamento {{ doc.secoes.projetos_estruturantes.resumo.total_projetos }} propostas de projetos estruturantes e grupos transversais estratégicos, que reúnem marcos e entregáveis programados para execução coordenada entre unidades.
               </p>
 
               @if (doc.secoes.projetos_estruturantes.projetos.length > 0) {

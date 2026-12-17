@@ -169,8 +169,45 @@ export class CartilhaAcoesSetoriaisPage implements OnInit {
   irPara(elementId: string): void {
     const el = document.getElementById(elementId);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+  }
+
+  anchorKr(codigo: string): string {
+    const slug = (codigo || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return slug ? `kr_${slug}` : '';
+  }
+
+  private readonly mapaPrimeiraOcorrenciaKr = computed(() => {
+    const c = this.cartilha();
+    const mapa = new Map<string, string>();
+    if (!c) return mapa;
+    c.unidades.forEach((u, ui) => {
+      u.planos.forEach((p, pi) => {
+        p.acoes.forEach((a, ai) => {
+          const anchor = this.anchorKr(a.kr_codigo);
+          if (anchor && !mapa.has(anchor)) {
+            mapa.set(anchor, `${ui}:${pi}:${ai}`);
+          }
+        });
+      });
+    });
+    return mapa;
+  });
+
+  temAcaoParaKr(codigo: string): boolean {
+    const anchor = this.anchorKr(codigo);
+    return anchor !== '' && this.mapaPrimeiraOcorrenciaKr().has(anchor);
+  }
+
+  anchorPrimeiraOcorrenciaKr(codigo: string, ui: number, pi: number, ai: number): string | null {
+    const anchor = this.anchorKr(codigo);
+    if (!anchor) return null;
+    return this.mapaPrimeiraOcorrenciaKr().get(anchor) === `${ui}:${pi}:${ai}` ? anchor : null;
   }
 
   formatarPercentual(valor: number): string {

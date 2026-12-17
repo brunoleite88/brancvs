@@ -405,6 +405,20 @@
   line-height: 1.25;
 }
 
+.abnt-mapa-visual {
+  margin: 1rem 0 1.4rem 0;
+  text-align: center;
+  break-inside: avoid;
+
+  img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #d9e0e8;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+}
+
 @media print {
   @page {
     size: A4 landscape;

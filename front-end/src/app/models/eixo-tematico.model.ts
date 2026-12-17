@@ -27,6 +27,8 @@ export class EixoTematico extends Base {
     public icone: string = ""; /* Classe do icone relacionado ao eixo temático */
     public cor: string = ""; /* Código da cor em hex */
     public descricao: string = ""; /* Descrição do eixo temático */
+    public pilar_bsc_id: string | null = null; /* Pilar / Perspectiva do Balanced Scorecard (BSC) */
+    public ordem_bsc: number = 0; /* Ordem do eixo dentro do pilar BSC */
 
     /* Métricas agregadas somente leitura retornadas pelo proxyRows do back-end */
     public planejamentos?: EixoPlanejamentoResumo[];

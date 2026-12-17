@@ -138,17 +138,17 @@ class PgemaSgpeSeeder extends Seeder
         }
         $this->command->info(count($unidadesMap) . " unidades institucionais mapeadas.");
 
-        // 5. Cadastrar os 9 Eixos Temáticos
+        // 5. Cadastrar os 9 Eixos Temáticos (paleta diversificada BSC aprovada)
         $coresEixos = [
-            'E1' => ['#1E3A8A', 'bi bi-cash-stack'],
-            'E2' => ['#047857', 'bi bi-gear-wide-connected'],
+            'E1' => ['#7C1D25', 'bi bi-cash-stack'],
+            'E2' => ['#137A3A', 'bi bi-gear-wide-connected'],
             'E3' => ['#B45309', 'bi bi-pie-chart-fill'],
-            'E4' => ['#6D28D9', 'bi bi-emoji-smile'],
-            'E5' => ['#2563EB', 'bi bi-check2-circle'],
-            'E6' => ['#0284C7', 'bi bi-megaphone'],
-            'E7' => ['#4F46E5', 'bi bi-cpu'],
-            'E8' => ['#059669', 'bi bi-shield-check'],
-            'E9' => ['#DB2777', 'bi bi-people'],
+            'E4' => ['#6B21A8', 'bi bi-emoji-smile'],
+            'E5' => ['#1D429B', 'bi bi-check2-circle'],
+            'E6' => ['#B44314', 'bi bi-megaphone'],
+            'E7' => ['#0F6D85', 'bi bi-cpu'],
+            'E8' => ['#4D7C0F', 'bi bi-shield-check'],
+            'E9' => ['#9D174D', 'bi bi-people'],
         ];
 
         $eixosMap = [];
@@ -199,7 +199,8 @@ class PgemaSgpeSeeder extends Seeder
             ->where('entidade_id', $entidade->id)
             ->whereNull('planejamento_superior_id')
             ->where(function ($q) {
-                $q->where('nome', 'like', 'Plano Estratégico Institucional PGE-MA%')
+                $q->where('nome', 'like', 'Plano Institucional%')
+                  ->orWhere('nome', 'like', 'Plano Estratégico Institucional PGE-MA%')
                   ->orWhere('nome', 'like', '%PGE-MA%');
             })
             ->orderByRaw('CASE WHEN deleted_at IS NULL THEN 0 ELSE 1 END')
@@ -213,7 +214,7 @@ class PgemaSgpeSeeder extends Seeder
             $dadosPlano = self::dadosPlanejamentoInstitucionalPgema();
             $planejamento = Planejamento::create(array_merge($dadosPlano, [
                 'id' => (string) Str::uuid(),
-                'nome' => 'Plano Estratégico Institucional PGE-MA (Ciclo 2027–2030)',
+                'nome' => 'Plano Institucional (Ciclo 2027–2030)',
                 'data_inicio' => '2027-01-01 00:00:00',
                 'data_fim' => '2030-12-31 23:59:59',
                 'entidade_id' => $entidade->id,
@@ -532,29 +533,71 @@ class PgemaSgpeSeeder extends Seeder
         return [
             'introducao' => implode("\n\n", [
                 'A Procuradoria-Geral do Estado do Maranhão (PGE-MA) desempenha um papel fundamental na defesa jurídica do Estado, na promoção da legalidade e na proteção dos interesses públicos. Em um cenário de crescentes desafios administrativos e judiciais, aliado a avanços tecnológicos e demandas sociais mais complexas, torna-se fundamental estabelecer um planejamento estratégico sólido que oriente as ações institucionais para os próximos anos, alinhado com as diretrizes do governo para o futuro.',
-                "As metodologias utilizadas neste Planejamento Estratégico englobam uma Análise SWOT dos fatores ambientais, criação e avaliação de Objetivos Estratégicos através de Balanced Scorecard e um detalhamento e acompanhamento de metas por meio de OKR's e KPI's.",
-                'A análise SWOT é uma ferramenta de gestão que ajuda a identificar pontos fortes e fracos, oportunidades e ameaças de uma empresa, produto, indústria ou pessoa.',
-                'O Balanced Scorecard é uma metodologia de medição e avaliação do desempenho organizacional criada pelos professores Robert S. Kaplan (Harvard Business School) e David P. Norton (presidente da Balanced Scorecard Collaborative, Inc.), que vem sendo exaustivamente utilizada no setor privado. Contudo, devido às diferenças na forma de atuação de um ente público e um privado, faz-se necessário adaptar esta metodologia para o setor público.',
-                'Finalmente, OKR e KPI são ferramentas de gestão que ajudam a definir objetivos e medir o desempenho de uma organização. OKR é a sigla para Objectives and Key Results, que significa Objetivos e Resultados-chave.',
-                'O período de 2025 a 2030 apresenta alguns desafios importantes, mas, também, oportunidades significativas para a modernização e fortalecimento da PGE-MA. Este Planejamento Estratégico foi concebido a partir da visão inovadora desta gestão da PGE-MA, que antecipou-se aos riscos de navegar por águas desconhecidas e decidiu traçar a melhor estratégia para seu propósito. Este documento também é fruto de uma ampla análise situacional, com contribuições coletadas diretamente dos procuradores, assessores e demais servidores, refletindo suas percepções, demandas e aspirações. Ele tem como objetivo não apenas aprimorar a eficiência e a eficácia das atividades institucionais, mas também alinhar todos os esforços à missão e visão da instituição.',
+                "As metodologias utilizadas neste Planejamento Estratégico englobam análises dos fatores ambientais internos e externos, criação e avaliação de Objetivos Estratégicos através de Balanced Scorecard e um detalhamento e acompanhamento de metas por meio de KR's (Metas) e Ações Setoriais.",
+                'O Balanced Scorecard é uma metodologia de medição e avaliação do desempenho organizacional criada pelos professores Robert S. Kaplan (Harvard Business School) e David P. Norton (presidente da Balanced Scorecard Collaborative, Inc.), que vem sendo exaustivamente utilizada no setor privado. Contudo, devido às diferenças na forma de atuação de um ente público e um privado, faz-se necessário adaptar esta metodologia para o setor público. Em nosso mapa estratégico, definimos como pilares do BSC: 1. Sociedade e Resultado; 2. Processos Internos; 3. Governança e Orçamento; e 4. Pessoas, Tecnologia e Inovação.',
+                'A construção deste Planejamento Estratégico resultou de um trabalho coletivo e contínuo desenvolvido entre 2025 e 2026, pautado pela escuta das unidades e pelo foco na realidade operacional da instituição. Em 2025, as atividades tiveram início com workshop voltado à apresentação da metodologia e à análise situacional, seguidos de reuniões com as chefias para a construção compartilhada dos indicadores e metas. Em 2026, o trabalho avançou por meio de reuniões presenciais e manifestações formalizadas em processos administrativos, promovendo o alinhamento de cenários necessário à elaboração dos cadernos de ações setoriais.',
+                'Como fruto desse esforço integrado, a PGE-MA consolida três entregas complementares que aproximam a estratégia da rotina das equipes: este Documento do Planejamento Estratégico, que reúne as diretrizes e compromissos do ciclo; o software SIGMA (Sistema Integrado de Gestão de Metas e Ações), acompanhado de seu manual de usuários para viabilizar o acompanhamento contínuo da execução; e os Cadernos de Ações Setoriais, concebidos como guias práticos para orientar cada unidade sobre suas metas pactuadas e os caminhos para alcançá-las.',
+                'O período de 2027 a 2030 apresenta alguns desafios importantes, mas, também, oportunidades significativas para a modernização e fortalecimento da PGE-MA. Este Planejamento Estratégico foi concebido a partir da visão inovadora da PGE-MA, que antecipou-se aos riscos e decidiu traçar a melhor estratégia para alcançar seus propósitos. Este documento também é fruto de uma ampla análise situacional, com contribuições coletadas diretamente dos procuradores, assessores e demais servidores, refletindo suas percepções, demandas e aspirações. Ele tem como objetivo não apenas aprimorar a eficiência e a eficácia das atividades institucionais, mas também alinhar todos os esforços à missão e visão da instituição.',
             ]),
             'historico' => implode("\n\n", [
                 'A Procuradoria-Geral do Estado foi criada pela Lei Delegada nº 39, de 28 de novembro de 1969, com a atribuição específica de assistência jurídica, compreendendo a defesa e representação judicial do Estado, o assessoramento e consultoria aos Órgãos de Administração do Poder Executivo e a assistência judiciária aos necessitados.',
                 'De início, o Procurador dos Feitos da Fazenda, o Consultor Jurídico e os Advogados do Estado passaram a integrar o Quadro da PGE, até que fosse fixado o Quadro próprio definitivo, estabelecido pela Lei Delegada nº 57, de 30 de abril de 1970.',
-                'É de registrar-se a Lei nº 3543, de 22 de agosto de 1974, que reorganiza a PGE, e de outros diplomas legais que promoveram, em anos subsequentes, inclusive a estrutura organizacional desta Procuradoria, como o Decreto que aprova o Regimento Interno da PGE/MA. Hoje, a Procuradoria-Geral do Estado do Maranhão é regida pela Lei Complementar nº 20, de 30 de junho de 1994. Desde sua criação, a Procuradoria-Geral do Estado do Maranhão foi comandada por Advogados e Procuradores de Carreira de comprovada competência, como o Dr. José de Ribamar Teixeira de Araújo – 1º Procurador-Geral do Estado, substituído pelos Doutores Ernani Coutinho Nunes, Pedro Leonel Pinto de Carvalho, Nemias Nunes Carvalho, Gervásio Protásio dos Santos, Walber Carvalho de Matos, Jorge Rachid Mubárack Maluf, Ana Maria Dias Vieira, Raimundo Ferreira Marques, Ulisses César Martins de Sousa, Osvaldo Santos Cardoso (Procurador do Estado), José Cláudio Pavão Santana (Procurador do Estado) e Marcos Alessandro Coutinho Passos Lobo.',
+                'É de registrar-se a Lei nº 3543, de 22 de agosto de 1974, que reorganiza a PGE, e de outros diplomas legais que promoveram, em anos subsequentes, inclusive a estrutura organizacional desta Procuradoria, como o Decreto que aprova o Regimento Interno da PGE/MA. Hoje, a Procuradoria-Geral do Estado do Maranhão é regida pela Lei Complementar nº 20, de 30 de junho de 1994. Desde sua criação, a Procuradoria-Geral do Estado do Maranhão foi comandada por Advogados e Procuradores de Carreira de comprovada competência:',
+                implode("\n", [
+                    '• José de Ribamar Teixeira de Araújo (jan/1970 – mar/1975)',
+                    '• Ernani Coutinho Nunes (mar/1975 – mar/1979)',
+                    '• Pedro Leonel Pinto de Carvalho (mar/1979 – mar/1983)',
+                    '• Nemias Nunes Carvalho (mar/1983 – mar/1987)',
+                    '• Gervásio Protásio dos Santos (mar/1987 – jun/1987)',
+                    '• Walber Carvalho de Matos (jun/1987 – mar/1991)',
+                    '• Jorge Rachid Mubárack Maluf (mar/1991 – dez/1992)',
+                    '• Ana Maria Dias Vieira (jan/1993 – fev/2005)',
+                    '• Raimundo Ferreira Marques (fev/2005 – fev/2006)',
+                    '• Ulisses César Martins de Sousa (fev/2006 – out/2006)',
+                    '• Osvaldo Santos Cardoso (out/2006 – dez/2006)',
+                    '• José Cláudio Pavão Santana (jan/2007 – abr/2009)',
+                    '• Marcos Alessandro Coutinho Passos Lobo (abr/2009 – jul/2010)',
+                    '• Helena Maria Cavalcanti Haickel (jul/2010 – dez/2014)',
+                    '• Rodrigo Maia Rocha (jan/2015 – ago/2018)',
+                    '• Bruno Tomé Fonseca (ago/2018 – out/2018)',
+                    '• Rodrigo Maia Rocha (out/2018 – ago/2022)',
+                    '• Valdenio Nogueira Caminha (ago/2022 – out/2025)',
+                    '• Denílson Souza dos Reis Almeida (ago/2025 – dez/2026)',
+                ]),
             ]),
             'infraestrutura' => implode("\n\n", [
                 'A Procuradoria-Geral do Estado do Maranhão (PGE-MA) dispõe de uma infraestrutura física e de recursos humanos estrategicamente distribuída para assegurar a defesa dos interesses do Estado em todas as suas dimensões, garantindo agilidade, eficiência e especialização na prestação de seus serviços jurídicos.',
                 'A sede administrativa da PGE-MA está localizada na Avenida Presidente Juscelino Kubitschek, Quadra 22, Lote 25, no bairro Quintas do Calhau, em São Luís. Este posicionamento na capital maranhense facilita o acesso e a interação com os Poderes Executivo, Legislativo e Judiciário, otimizando a atuação do órgão no coração das decisões estaduais.',
                 'Para além da capital, a PGE-MA demonstra sua capilaridade e compromisso com a interiorização de suas atividades por meio de suas Subprocuradorias Regionais, mantendo unidades em cidades polo de grande relevância econômica e social, como Imperatriz e Timon. Essa descentralização permite uma atuação mais próxima das demandas locais e uma representação judicial mais efetiva nas diversas comarcas do estado.',
-                'Completando sua presença estratégica, a Procuradoria mantém um escritório de representação em Brasília-DF. Esta unidade é fundamental para a defesa dos interesses do Maranhão junto aos Tribunais Superiores, ao Congresso Nacional e aos demais órgãos da administração pública federal, garantindo que a voz do Estado seja ouvida nas mais altas esferas de decisão do país.',
+                'Completando sua presença estratégica, a Procuradoria mantém a Procuradoria Regional do Distrito Federal, sua representação em Brasília. Esta unidade é fundamental para a defesa dos interesses do Maranhão junto aos Tribunais Superiores e aos demais órgãos da administração pública federal.',
                 'Um dos pilares da atuação estratégica da PGE-MA reside na alocação de Procuradores do Estado para atuarem de forma especializada e direta junto a Secretarias de Estado de áreas consideradas nevrálgicas para o desenvolvimento e a segurança da população maranhense. Atualmente, a Procuradoria garante suporte jurídico qualificado e contínuo a pastas de alta complexidade e impacto, como:',
                 implode("\n", [
                     '• Secretaria de Estado da Saúde (SES): Atuação focada na análise de contratos, licitações de medicamentos e equipamentos, defesa em ações de judicialização da saúde e consultoria para a implementação de políticas públicas sanitárias.',
                     '• Secretaria de Estado da Educação (SEDUC): Assessoramento em matéria de convênios, gestão de pessoal, licitações para infraestrutura e programas educacionais, e defesa do Estado em demandas relacionadas à educação.',
                     '• Secretaria de Estado da Fazenda (SEFAZ): Atuação crucial na consultoria tributária, no contencioso fiscal, na recuperação de ativos e na análise de projetos de lei que impactam a arrecadação e o equilíbrio fiscal do Estado.',
                     '• Secretaria de Estado da Segurança Pública (SSP): Suporte jurídico em licitações para aquisição de equipamentos e tecnologias, análise de procedimentos administrativos disciplinares, elaboração de pareceres em matéria de segurança e defesa do Estado em ações envolvendo as forças policiais.',
+                    '• PROCON e DETRAN: Presta consultoria e orientação jurídica em processos administrativos e representa as autarquias em demandas administrativas e judiciais.',
                 ]),
+                'Quanto à capacitação contínua, a Escola Superior de Advocacia Pública da Procuradoria Geral do Estado do Maranhão - ESAP é órgão auxiliar da Procuradoria Geral do Estado, cuja competência é promover o aprimoramento, atualização e capacitação profissional e cultural dos Procuradores do Estado e demais integrantes do seu quadro de pessoal, organizar e promover cursos de pós-graduação e de programa de residência jurídica, efetivar a organização sistemática de pareceres, trabalhos forenses, legislação, doutrina e jurisprudência, bem como buscar a melhoria das condições de trabalho, tudo nos termos da regulamentação editada em resolução do Conselho Superior da Procuradoria Geral do Estado. Integra a gestão da ESAP a Biblioteca Dr. Mário Coutinho, que compõe um espaço dedicado ao conhecimento e à cultura jurídica, além do Arquivo Jurídico da PGE-MA.',
+            ]),
+            'diagnostico_workshop' => implode("\n\n", [
+                '### 2.1.1 Contexto e Propósito Institucional',
+                'Em 23 de abril de 2025, a Procuradoria-Geral do Estado do Maranhão (PGE-MA) realizou o Workshop de Planejamento Estratégico, reunindo o Procurador-Geral do Estado, Procuradores-Chefes de Procuradorias Especializadas, Diretores Setoriais e lideranças das unidades de gestão e apoio técnico-administrativo.',
+                'O evento constituiu o principal marco de governança participativa para o ciclo estratégico 2027-2030. Seu propósito central consistiu em engajar o corpo diretivo da instituição no processo de formulação estratégica, conectando as diretrizes globais de modernização e resolutividade à realidade material e operacional de cada setor. A condução dos trabalhos orientou-se pelo princípio de que o planejamento institucional não deve configurar um documento formal estático, mas um instrumento dinâmico e pactuado, capaz de guiar decisões orçamentárias, aperfeiçoar processos de trabalho, fortalecer a atuação jurídica preventiva e valorizar o capital humano da PGE-MA.',
+                '### 2.1.2 Diagnóstico Situacional e Evidências Empíricas Apresentadas',
+                'Como subsídio técnico prioritário para as discussões, foram apresentados os dados consolidados da “Pesquisa de Clima, Percepção e Gestão Interna da PGE-MA”, respondida por 95 integrantes do quadro pessoal, dentre os procuradores, assessores e servidores, através da intranet da instituição. Os achados quantitativos forneceram o diagnóstico de base sobre as principais forças e gargalos vivenciados no cotidiano da instituição:',
+                implode("\n", [
+                    '• Sobrecarga de Trabalho e Volume Processual: 64,2% dos respondentes identificaram o excesso de demanda como o maior desafio e obstáculo ao alcance da eficiência desejada, demonstrando a necessidade urgente de automatização de fluxos, padronização de peças e triagem inteligente.',
+                    '• Disparidade de Percepção entre Carreiras: A pesquisa revelou uma assimetria sensível no sentimento de valorização profissional: enquanto 67,6% dos procuradores declararam sentir-se valorizados e reconhecidos, 62,8% dos servidores de apoio relataram desvalorização funcional. Essa evidência justificou a inclusão prioritária de metas voltadas à estruturação das carreiras de apoio, bem-estar institucional e retenção de talentos.',
+                    '• Comunicação Interna e Fluxo de Decisões: 55,2% dos colaboradores classificaram a comunicação interna como ineficiente (índice composto por 57,3% dos servidores e 50,0% dos procuradores). Somado a isso, 54,0% relataram sentir-se insuficientemente informados acerca de decisões e transformações administrativas, indicando a premência de novos canais corporativos e maior transparência gerencial.',
+                    '• Capacitação Contínua e Infraestrutura: Houve demanda unânime por cursos práticos promovidos pela Escola Superior da Advocacia Pública (ESAP), voltados a novas tecnologias e inteligência artificial, além da substituição de equipamentos defasados e institucionalização de governança de TIC.',
+                ]),
+            ]),
+            'diagnostico_alinhamento' => implode("\n\n", [
+                'Após a realização do Workshop de Planejamento Estratégico em 23 de abril de 2025, o processo de construção do Plano Estratégico da Procuradoria-Geral do Estado do Maranhão (PGE-MA) avançou da etapa de mobilização coletiva para a fase de validação tática e saneamento descentralizado nas unidades.',
+                'A Procuradoria-Geral Adjunta para Assuntos Estratégicos conduziu durante todo o ano de 2025 e de 2026 rodadas bilaterais de alinhamento com as lideranças e chefias das unidades finalísticas e administrativas da instituição. O objetivo central dessa etapa consistiu em superar o risco de fixação de metas estritamente verticais (top-down), promovendo um processo de escuta ativa e calibragem pragmática dos objetivos, resultados-chave (OKRs/KRs) e matrizes de ação 5W2H, ajustando-os à realidade orçamentária, normativa, de pessoal e de infraestrutura de cada setor. As primeiras reuniões realizadas ainda em 2025 serviram para definir a abrangência dos Resultados-Chave, a partir do contexto específico de cada unidade. Indicadores de desempenho tradicionais precisaram ser ajustados ou suprimidos, para evitar impossibilidade material de mensuração de seu desempenho. As metas (KRs) pactuadas estão listadas no capítulo 3 deste documento.',
+                'O ano de 2026 serviu para que a Procuradoria-Geral Adjunta para Assuntos Estratégicos realizasse novos encontros com os setores da PGE-MA. O objetivo dessas reuniões foi a coleta de subsídios para a formulação de cadernos de planos de ação próprios para as unidades. Os planos de ação construídos de forma conjunta servirão como iniciativas orientadoras para os gestores durante todo o ciclo do Planejamento da PGE-MA e estão disponíveis para gestores e demais servidores dentro da plataforma de acompanhamento de metas e ações setoriais.',
+                'Ressalta-se que este Planejamento Estratégico não é um documento rígido e imutável. Seus elementos podem e devem ser acompanhados e reajustados conforme a percepção da direção da instituição. O realinhamento é exigido sempre que nos depararmos com barreiras que dificultem a execução das ações planejadas, ou quando nitidamente subestimadas por análise ambiental incompleta.',
             ]),
             'missao' => 'Representar judicial e extrajudicialmente o Estado, por meio das atividades de consultoria e assessoramento jurídico da Administração Pública estadual, suas autarquias e fundações, promovendo a uniformização da jurisprudência administrativa do Estado (Decreto nº 33.818/2018).',
             'visao' => 'Ser reconhecida regionalmente como órgão de excelência na representação judicial e extrajudicial, visando resguardar os interesses da administração pública e do cidadão (Decreto nº 33.818/2018).',
@@ -572,6 +615,7 @@ class PgemaSgpeSeeder extends Seeder
                 'Arrecadação fiscal e recuperação da dívida ativa otimizadas',
                 'Eficiência administrativa e redução contínua de despesas correntes',
                 'Modernização digital com sustentabilidade e governança integrada',
+                'Gestão eficaz e orientada a indicadores e projetos estruturantes',
             ]),
             'swot' => [
                 'forcas' => implode("\n", [
@@ -599,7 +643,6 @@ class PgemaSgpeSeeder extends Seeder
                     'Falta de engajamento por parte dos procuradores',
                     'Ausência de programa de qualificação e treinamento',
                     'Ausência de técnicos especializados em áreas fora do campo do direito (engenharia, meio ambiente, segurança do trabalho...)',
-                    'Ausência de programa de Integridade',
                     'Ausência de Programa de Prevenção de Litigiosidade',
                     'Dependência de Suporte de Contratada para Suporte em sistema essencial',
                 ]),
@@ -630,6 +673,29 @@ class PgemaSgpeSeeder extends Seeder
                     'Possível mudança no comando do executivo estadual',
                     'Mudanças Demográficas na população do Maranhão',
                 ]),
+            ],
+            'pestal' => [
+                'politico' => implode("\n", [
+                    'Alinhamento estratégico com as prioridades e diretrizes do Governo do Estado do Maranhão;',
+                    'Segurança jurídica e orientação preventiva para viabilização de grandes políticas públicas estaduais.',
+                ]),
+                'economico' => implode("\n", [
+                    'Incremento da arrecadação direta da Dívida Ativa tributária e não tributária;',
+                    'Otimização dos gastos públicos operacionais e contenção de passivos contingentes do Estado.',
+                ]),
+                'social' => implode("\n", [
+                    'Melhoria contínua da experiência do usuário dos serviços prestados pela PGE-MA;',
+                    'Aproximação da advocacia pública com a sociedade maranhense e fortalecimento da transparência ativa.',
+                ]),
+                'tecnologico' => implode("\n", [
+                    'Transformação digital acelerada;',
+                    'Implementação de novas ferramentas de IA generativa, automação e integração de dados fiscais.',
+                ]),
+                'ambiental' => implode("\n", [
+                    'Fomento à sustentabilidade e práticas ESG na gestão administrativa da PGE-MA;',
+                    'Desmobilização de bens inservíveis e redução sistemática do uso de papel e consumíveis.',
+                ]),
+                'legal' => 'Conformidade plena com a Nova Lei de Licitações (Lei nº 14.133/2021), CPC e precedentes vinculantes dos Tribunais Superiores (STF/STJ).',
             ],
         ];
     }

@@ -14,7 +14,7 @@ export interface PlanoDisponivelOption {
 }
 
 export interface DocumentoEditorialBloco {
-  tipo: 'paragrafo' | 'lista';
+  tipo: 'paragrafo' | 'lista' | 'subtitulo';
   texto?: string;
   itens?: string[];
 }
@@ -159,6 +159,8 @@ export interface DocumentoPlanejamentoPayload {
     introducao: DocumentoEditorialTexto;
     historico: DocumentoEditorialTexto;
     infraestrutura?: DocumentoEditorialTexto;
+    diagnostico_workshop?: DocumentoEditorialTexto | null;
+    diagnostico_alinhamento?: DocumentoEditorialTexto | null;
     referencial: {
       missao: string;
       visao: string;
@@ -184,6 +186,11 @@ export interface DocumentoPlanejamentoPayload {
       possui_pestal: boolean;
     };
     mapa_estrategico: DocumentoEixoItem[];
+    mapa_estrategico_imagem?: {
+      url: string;
+      path?: string;
+      alt?: string;
+    } | null;
     plano_objetivos_metas: DocumentoEixoItem[];
     sintese_planos_acao: {
       resumo: {

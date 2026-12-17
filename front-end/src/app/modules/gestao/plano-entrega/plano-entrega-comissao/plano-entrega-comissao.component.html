@@ -163,7 +163,7 @@
         <table class="table table-hover sigma-grid-table">
           <thead>
             <tr>
-              <th class="text-center" style="width: 125px;"><strong>OKR</strong></th>
+              <th class="text-center" style="width: 125px;"><strong>Meta</strong></th>
               <th style="min-width: 340px;"><strong>Ação / Entrega Setorial</strong></th>
               <th class="text-center" style="width: 185px;"><strong>Status Validação</strong></th>
               <th class="text-center" style="width: 155px;"><strong>Impacto</strong></th>
@@ -176,8 +176,14 @@
               <td class="sigma-okr-cell">
                 <ng-container *ngIf="extrairCodigosOkr(entrega.objetivos) as codigos">
                   <ng-container *ngIf="codigos.length; else semOkr">
-                    <div *ngFor="let c of codigos" class="sigma-okr-code" [title]="c.titulo">
-                      {{ c.codigo }}
+                    <div *ngFor="let c of codigos" class="mb-1">
+                      <button
+                        type="button"
+                        class="sigma-okr-btn"
+                        [title]="'Ver árvore estratégica da meta ' + c.codigo"
+                        (click)="abrirDetalhesMeta(c)">
+                        {{ c.codigo }}
+                      </button>
                     </div>
                   </ng-container>
                   <ng-template #semOkr>
@@ -338,6 +344,50 @@
             <i class="bi bi-check-circle me-1"></i>Aprovar Entrega
           </button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Árvore Hierárquica da Meta Estratégica -->
+  <div *ngIf="metaDetalhesModal as meta" class="sigma-modal-backdrop" (click)="fecharDetalhesMeta()">
+    <div class="modal-content shadow-lg sigma-modal-card" style="max-width: 640px;" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">Meta · {{ meta.codigo }}</h5>
+          <div class="text-muted">Árvore hierárquica no Plano Estratégico Institucional</div>
+        </div>
+        <button type="button" class="btn-close" aria-label="Fechar" (click)="fecharDetalhesMeta()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div class="sigma-meta-tree">
+          <div class="sigma-meta-tree-row">
+            <div class="sigma-meta-tree-label">Tema BSC</div>
+            <div class="sigma-meta-tree-value">{{ meta.pilarBsc || 'Não vinculado' }}</div>
+          </div>
+
+          <div class="sigma-meta-tree-row is-level-2">
+            <div class="sigma-meta-tree-label">Eixo Estratégico</div>
+            <div class="sigma-meta-tree-value">{{ meta.eixo || 'Não vinculado' }}</div>
+          </div>
+
+          <div class="sigma-meta-tree-row is-level-3">
+            <div class="sigma-meta-tree-label">Objetivo Estratégico</div>
+            <div class="sigma-meta-tree-value">{{ meta.objetivoPai || 'Não informado' }}</div>
+          </div>
+
+          <div class="sigma-meta-tree-row is-level-4">
+            <div class="sigma-meta-tree-label">Meta ({{ meta.codigo }})</div>
+            <div class="sigma-meta-tree-value fw-semibold">{{ meta.descricaoLimpa }}</div>
+            <div *ngIf="meta.metaFinalTexto || meta.periodicidade" class="sigma-meta-tree-meta">
+              <span *ngIf="meta.metaFinalTexto">Alvo do ciclo: <strong class="text-dark">{{ meta.metaFinalTexto }}</strong></span>
+              <span *ngIf="meta.metaFinalTexto && meta.periodicidade"> · </span>
+              <span *ngIf="meta.periodicidade">Periodicidade: <strong class="text-dark">{{ meta.periodicidade }}</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <button type="button" class="btn btn-outline-secondary" (click)="fecharDetalhesMeta()">Fechar</button>
       </div>
     </div>
   </div>

@@ -11,6 +11,7 @@ use App\Repository\UnidadeRepository;
 use App\V2\Relatorio\CartilhaAcoesSetoriais\CartilhaAcoesSetoriaisAuthorization;
 use App\V2\Relatorio\CartilhaAcoesSetoriais\CartilhaAcoesSetoriaisDataProvider;
 use App\V2\Relatorio\CartilhaAcoesSetoriais\CartilhaAcoesSetoriaisDocxExporter;
+use App\V2\Relatorio\CartilhaAcoesSetoriais\CartilhaAcoesSetoriaisPdfExporter;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Tests\TestCase;
 
@@ -180,6 +181,12 @@ test('gera cartilha ABNT em DOCX (paisagem e retrato) idêntica ao padrão do Do
             ->toContain('w:headerReference w:type="default" r:id="rId5"')
             ->toContain('1 meta · 1 ação')
             ->toContain('1 plano em 1 unidade')
+            ->toContain('<w:hyperlink w:anchor="kr_e5_o6_kr1"')
+            ->toContain('w:name="kr_e5_o6_kr1"')
+            ->not->toContain('Execução média:')
+            ->not->toContain('Parâmetros e Filtros')
+            ->not->toContain('Unidades Organizacionais Abrangidas')
+            ->not->toContain('Planos de Ação Setorial Considerados')
             ->not->toContain('meta(s)')
             ->not->toContain('ação(ões)')
             ->not->toContain('<w:t xml:space="preserve">Unidades</w:t>');
@@ -277,4 +284,13 @@ test('autorização concede escopo total à Comissão de Planejamento e bloqueia
     // Deve bloquear tentativa de acessar outra unidade (IDOR)
     expect(fn () => $auth->validarAcessoUnidade($usuarioComum, 'u-pgaae', $repo))
         ->toThrow(ServerException::class);
+});
+
+test('gera PDF da cartilha com links clicáveis na coluna Ações apontando para a página exata da meta no Capítulo 2', function () {
+    $pdfBytes = (new CartilhaAcoesSetoriaisPdfExporter())->render(cartilhaFixture('paisagem'));
+
+    expect(substr($pdfBytes, 0, 5))->toBe('%PDF-')
+        ->and($pdfBytes)->toContain('/Subtype /Link')
+        ->and($pdfBytes)->toContain('/S /GoTo')
+        ->and($pdfBytes)->toMatch('/\/S \/GoTo\s+\/D\s+\d+\s+0\s+R/');
 });

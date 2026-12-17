@@ -22,6 +22,8 @@ export class Planejamento extends Base {
     public introducao: string = ""; /* Introdução institucional do documento final */
     public historico: string = ""; /* Histórico institucional do documento final */
     public infraestrutura: string = ""; /* Infraestrutura física institucional do documento final */
+    public diagnostico_workshop: string = ""; /* Texto editorial do Workshop de Planejamento Estratégico (Cap. 2.1) */
+    public diagnostico_alinhamento: string = ""; /* Texto editorial das Reuniões de Alinhamento Setorial (Cap. 2.2) */
     public valores: LookupItem[] = []; /* Valores da Instituição/Unidade */
     public resultados_institucionais: LookupItem[] = []; /* Resultados da Instituição/Unidade */
     public swot: any = null; /* Análise SWOT / FOFA */

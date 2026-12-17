@@ -1,0 +1,148 @@
+{
+  "meta": {
+    "titulo": "Manual Operacional Rápido — SIGMA",
+    "subtitulo": "Guia Prático de Alimentação: Ações Setoriais, Tarefas, Marcos de Projetos e Relatório Mensal",
+    "sistema": "SIGMA — Sistema Integrado de Gestão de Metas e Ações",
+    "orgao": "Procuradoria Geral do Estado do Maranhão",
+    "sigla": "PGE-MA",
+    "unidade": "Procuradoria-Geral Adjunta para Assuntos Estratégicos (PGAAE) / Comissão de Planejamento",
+    "versao_sistema": "3.2.4",
+    "local": "São Luís – MA",
+    "ano": "2026",
+    "fonte_padrao": "Fonte: PGE-MA / SIGMA (2026) — simulação em perfil operacional com dados fictícios.",
+    "abrangencia": "Roteiro prático de alimentação operacional (4 rotinas essenciais)",
+    "nota_natureza": "Manual operacional resumido do Sistema Integrado de Gestão de Metas e Ações (SIGMA) da Procuradoria Geral do Estado do Maranhão (PGE-MA), destinado a membros, assessores, servidores e gestores setoriais para orientação passo a passo no lançamento rotineiro de ações setoriais, tarefas, marcos de projetos e atividades do Relatório Mensal de Atividades."
+  },
+  "capitulos": [
+    {
+      "id": "cap-roteiro-operacional",
+      "codigo": "1",
+      "rotulo": "GUIA OPERACIONAL",
+      "titulo": "Alimentação de Rotinas no SIGMA",
+      "secoes": [
+        {
+          "id": "sec-1-1-acesso",
+          "codigo": "1.1",
+          "titulo": "Acesso ao SIGMA e Visão do Perfil Operacional",
+          "blocos": [
+            {
+              "tipo": "paragrafo",
+              "texto": "Ao autenticar-se com e-mail institucional e senha no SIGMA utilizando um perfil operacional (não administrador), o usuário visualiza apenas os módulos de execução e acompanhamento. Caso o Mural de Avisos seja exibido na entrada, clique em Li e estou ciente; no canto superior direito, confira a unidade ativa e utilize o menu lateral (canto superior esquerdo) para navegar."
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_01_menu_operacional.png",
+              "legenda": "Tela inicial e menu lateral de usuário com perfil operacional (ASCOM)"
+            },
+            {
+              "tipo": "quadro",
+              "titulo": "Mapa rápido das quatro rotinas de alimentação operacional",
+              "colunas": ["Rotina", "Caminho no Menu Lateral", "Periodicidade"],
+              "larguras_pct": [27, 49, 24],
+              "linhas": [
+                ["Ações Setoriais", "Ações Setoriais > Execução (botão Check-in)", "Mensal / por entrega"],
+                ["Tarefas", "Ações Individuais > Calendário (+ Nova Tarefa)", "Semanal / por demanda"],
+                ["Marcos de Projetos", "Projetos Estruturantes > Editar > Marcos e Entregáveis", "Por avanço do marco"],
+                ["Relatório Mensal", "Ações Individuais > Relatório Mensal", "Mensal (Corregedoria)"]
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sec-1-2-acoes-setoriais",
+          "codigo": "1.2",
+          "titulo": "Como Alimentar Ações Setoriais (Check-in)",
+          "blocos": [
+            {
+              "tipo": "passos",
+              "itens": [
+                "Acesse Ações Setoriais > Execução; o sistema exibe automaticamente as ações do plano vigente da sua unidade.",
+                "Na linha da ação desejada, clique em Check-in (coluna Opções).",
+                "Informe Valor Realizado (se aplicável), % Concluído (ou atalhos 0% a 100%) e Situação (Em andamento, Em risco, Concluída ou Paralisada).",
+                "Descreva objetivamente o avanço em Registro de Execução / Entregas Parciais, informe o Processo SEI e/ou Link de Evidência e clique em Salvar Check-in."
+              ]
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_02_acao_checkin_modal.png",
+              "legenda": "Modal Registrar Check-in de Execução preenchido (40%, relato e SEI)"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_03_acao_atualizada.png",
+              "legenda": "Tela de Execução atualizada após o check-in (barra 40% e histórico)"
+            }
+          ]
+        },
+        {
+          "id": "sec-1-3-tarefas",
+          "codigo": "1.3",
+          "titulo": "Como Cadastrar e Acompanhar Tarefas",
+          "blocos": [
+            {
+              "tipo": "passos",
+              "itens": [
+                "Acesse Ações Individuais > Calendário e clique em + Nova Tarefa no canto superior direito.",
+                "Preencha Descrição, confirme a Unidade e selecione o Tipo de registro de execução (ex.: Atividades de assessoria).",
+                "Quando aplicável, vincule o Agente P. Responsável, o Plano de Ação Individual e a Entrega; defina Data De Início e Prazo de entrega.",
+                "Clique em Gravar; a tarefa aparece na data agendada no Calendário e em Ações Individuais > Minhas Ações."
+              ]
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_04_nova_tarefa_form.png",
+              "legenda": "Modal Inclusão de Registro de Execução (+ Nova Tarefa) preenchido"
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_05_tarefa_registrada.png",
+              "legenda": "Tarefa gravada e exibida na data programada (22/12) no Calendário"
+            }
+          ]
+        },
+        {
+          "id": "sec-1-4-marcos-projetos",
+          "codigo": "1.4",
+          "titulo": "Como Cadastrar e Atualizar Marcos de Projetos",
+          "blocos": [
+            {
+              "tipo": "passos",
+              "itens": [
+                "No menu lateral, acesse Projetos Estruturantes e clique no ícone de edição (lápis) na linha do projeto ou GT desejado.",
+                "Clique na aba Marcos e Entregáveis no canto superior direito da janela.",
+                "Preencha Título do Marco, Data de Início, Prazo / Data do Marco, Descrição / Evidência (ex.: SEI), Status e Progresso (%) e clique em Salvar Marco.",
+                "O marco aparece imediatamente na tabela inferior e atualiza automaticamente o progresso do projeto, o Calendário e o Painel de Projetos. Para atualizar um marco já salvo, clique no lápis da respectiva linha."
+              ]
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_06_projeto_marco_salvo.png",
+              "legenda": "Aba Marcos e Entregáveis com marco salvo no cronograma do projeto GT-01"
+            }
+          ]
+        },
+        {
+          "id": "sec-1-5-relatorio-mensal",
+          "codigo": "1.5",
+          "titulo": "Como Preencher o Relatório Mensal de Atividades",
+          "blocos": [
+            {
+              "tipo": "passos",
+              "itens": [
+                "Acesse Ações Individuais > Relatório Mensal, confirme a Competência (Mês/Ano) e informe eventuais afastamentos no campo Férias/Licença/Afastamento (ou mantenha N/A).",
+                "Clique em Importar do Plano Individual / Tarefas para puxar registros concluídos do mês ou adicione linhas manuais com Processo, Ato, Data do Ato e Observação.",
+                "Clique em Salvar Rascunho para gravar os lançamentos parciais ao longo do mês.",
+                "Ao finalizar todas as atividades da competência, clique em Consolidar e Assinar para envio à Corregedoria-Geral (use Imprimir / Salvar PDF para cópia timbrada)."
+              ]
+            },
+            {
+              "tipo": "figura",
+              "arquivo": "prints/op_07_relatorio_mensal_rascunho.png",
+              "legenda": "Relatório Mensal de Atividades salvo em rascunho com controles de envio"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

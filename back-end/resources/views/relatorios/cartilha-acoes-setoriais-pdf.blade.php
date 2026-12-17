@@ -20,6 +20,22 @@
   $tabelaNum = 0;
   $quadroNum = 0;
   $pl = static fn (int $n, string $singular, string $plural): string => "{$n} " . ($n === 1 ? $singular : $plural);
+  $krAnchor = static function (string $codigo): string {
+      $slug = trim((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(trim($codigo))), '_');
+      return $slug !== '' ? 'kr_' . $slug : '';
+  };
+  $krsComAcoes = [];
+  foreach ($unidades as $uTmp) {
+      foreach ($uTmp['planos'] ?? [] as $pTmp) {
+          foreach ($pTmp['acoes'] ?? [] as $aTmp) {
+              $anc = $krAnchor((string) ($aTmp['kr_codigo'] ?? ''));
+              if ($anc !== '') {
+                  $krsComAcoes[$anc] = true;
+              }
+          }
+      }
+  }
+  $ancorasEmitidas = [];
 @endphp
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -93,15 +109,9 @@
               <tr>
                 <th>Síntese Quantitativa</th>
                 <td>
-                  {{ $pl((int) $totais['eixos'], 'eixo temático', 'eixos temáticos') }} · {{ $pl((int) $totais['metas'], 'meta pactuada', 'metas pactuadas') }} (KRs) · {{ $pl((int) $totais['acoes'], 'ação setorial', 'ações setoriais') }} · Execução média: {{ $progressoGeralFmt }}
+                  {{ $pl((int) $totais['eixos'], 'eixo temático', 'eixos temáticos') }} · {{ $pl((int) $totais['metas'], 'meta pactuada', 'metas pactuadas') }} (KRs) · {{ $pl((int) $totais['acoes'], 'ação setorial', 'ações setoriais') }}
                 </td>
               </tr>
-              @if(!empty($cartilha['filtros_aplicados']))
-                <tr>
-                  <th>Parâmetros e Filtros</th>
-                  <td>{{ implode(' | ', $cartilha['filtros_aplicados']) }}</td>
-                </tr>
-              @endif
               <tr>
                 <th>Data e Hora de Emissão</th>
                 <td>{{ $cartilha['gerado_em'] ?? '' }}</td>
@@ -184,8 +194,6 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td>Unidades Organizacionais Abrangidas</td><td class="num"><strong>{{ $totais['unidades'] }}</strong></td></tr>
-        <tr><td>Planos de Ação Setorial Considerados</td><td class="num"><strong>{{ $totais['planos'] }}</strong></td></tr>
         <tr><td>Eixos Temáticos Estratégicos Mobilizados</td><td class="num">{{ $totais['eixos'] }}</td></tr>
         <tr><td>Metas Pactuadas (Resultados-Chave / KRs)</td><td class="num"><strong>{{ $totais['metas'] }}</strong></td></tr>
         <tr><td>Ações Setoriais Desdobradas</td><td class="num"><strong>{{ $totais['acoes'] }}</strong></td></tr>
@@ -218,11 +226,18 @@
         </thead>
         <tbody>
           @foreach($eixo['metas'] as $meta)
+            @php $metaAnchor = $krAnchor((string) ($meta['codigo'] ?? '')); @endphp
             <tr>
               <td class="center"><strong>{{ $meta['codigo'] }}</strong></td>
               <td>{{ $meta['objetivo_nome'] }}</td>
               <td>{{ $meta['nome'] }}</td>
-              <td class="num">{{ $meta['qtd_acoes'] }}</td>
+              <td class="num">
+                @if($metaAnchor !== '' && isset($krsComAcoes[$metaAnchor]))
+                  <a href="#{{ $metaAnchor }}" style="color: #0F2B4C; font-weight: bold; text-decoration: underline;">{{ $meta['qtd_acoes'] }}</a>
+                @else
+                  {{ $meta['qtd_acoes'] }}
+                @endif
+              </td>
               @if($exibirColunaUnidades)
                 <td class="center">{{ $meta['unidades_siglas'] }}</td>
               @endif
@@ -292,9 +307,20 @@
           </thead>
           <tbody>
             @foreach($plano['acoes'] as $acao)
+              @php
+                $acaoAnchor = $krAnchor((string) ($acao['kr_codigo'] ?? ''));
+                $emitirAncora = ($acaoAnchor !== '' && !isset($ancorasEmitidas[$acaoAnchor]));
+                if ($emitirAncora) {
+                    $ancorasEmitidas[$acaoAnchor] = true;
+                }
+              @endphp
               <tr>
                 <td class="center">
-                  <strong>{{ $acao['kr_codigo'] }}</strong>
+                  @if($emitirAncora)
+                    <a name="{{ $acaoAnchor }}" id="{{ $acaoAnchor }}" style="color: inherit; text-decoration: none;"><strong>{{ $acao['kr_codigo'] }}</strong></a>
+                  @else
+                    <strong>{{ $acao['kr_codigo'] }}</strong>
+                  @endif
                   @if(!empty($acao['pilar']))
                     <div class="detalhe-tabela">{{ $acao['pilar'] }}</div>
                   @endif

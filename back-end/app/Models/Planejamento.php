@@ -24,6 +24,8 @@ class Planejamento extends ModelBase
         'introducao', /* longtext; */ // Introdução institucional para o documento final do planejamento
         'historico', /* longtext; */ // Histórico institucional para o documento final do planejamento
         'infraestrutura', /* longtext; */ // Infraestrutura física institucional para o documento final do planejamento
+        'diagnostico_workshop', /* longtext; */ // Texto editorial do Workshop de Planejamento Estratégico (Cap. 2.1)
+        'diagnostico_alinhamento', /* longtext; */ // Texto editorial das Reuniões de Alinhamento Setorial e Repactuação de Metas (Cap. 2.2)
         'valores', /* json; NOT NULL; */ // Valores da entidade/unidade
         'swot', /* json; */ // Análise SWOT/FOFA (Forças, Fraquezas, Oportunidades, Ameaças)
         'pestal', /* json; */ // Diagnóstico PESTAL (Político, Econômico, Social, Tecnológico, Ambiental, Legal)

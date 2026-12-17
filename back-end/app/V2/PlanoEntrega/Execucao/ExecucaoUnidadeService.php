@@ -101,8 +101,15 @@ class ExecucaoUnidadeService
                     'responsavel:id,nome,apelido',
                     'entrega:id,nome,tipo_indicador,lista_qualitativos',
                     'objetivos' => fn ($q) => $q->whereNull('deleted_at')->with([
-                        'objetivo:id,nome,sequencia,integra_okr,eixo_tematico_id',
-                        'objetivo.eixoTematico:id,nome,cor',
+                        'objetivo:id,nome,sequencia,integra_okr,eixo_tematico_id,objetivo_pai_id,objetivo_superior_id,periodicidade,meta_final,unidade_medida,ano_meta_final',
+                        'objetivo.eixoTematico:id,nome,cor,pilar_bsc_id',
+                        'objetivo.eixoTematico.pilarBsc:id,nome,cor,ordem',
+                        'objetivo.objetivoPai:id,nome,eixo_tematico_id',
+                        'objetivo.objetivoPai.eixoTematico:id,nome,cor,pilar_bsc_id',
+                        'objetivo.objetivoPai.eixoTematico.pilarBsc:id,nome,cor,ordem',
+                        'objetivo.objetivoSuperior:id,nome,eixo_tematico_id',
+                        'objetivo.objetivoSuperior.eixoTematico:id,nome,cor,pilar_bsc_id',
+                        'objetivo.objetivoSuperior.eixoTematico.pilarBsc:id,nome,cor,ordem',
                     ]),
                 ])
                 ->orderBy('data_fim')
@@ -195,11 +202,23 @@ class ExecucaoUnidadeService
                 if (!$vinculo->objetivo) {
                     continue;
                 }
+                $obj = $vinculo->objetivo;
+                $objPai = $obj->objetivoPai ?? $obj->objetivoSuperior;
+                $eixo = $obj->eixoTematico ?? $objPai?->eixoTematico;
+                $pilar = $eixo?->pilarBsc;
                 $objetivos[] = [
-                    'id' => (string) $vinculo->objetivo->id,
-                    'nome' => (string) $vinculo->objetivo->nome,
-                    'integra_okr' => (bool) $vinculo->objetivo->integra_okr,
-                    'eixo' => $vinculo->objetivo->eixoTematico?->nome,
+                    'id' => (string) $obj->id,
+                    'nome' => (string) $obj->nome,
+                    'integra_okr' => (bool) $obj->integra_okr,
+                    'eixo' => $eixo?->nome,
+                    'eixo_cor' => $eixo?->cor,
+                    'pilar_bsc' => $pilar?->nome,
+                    'pilar_bsc_cor' => $pilar?->cor,
+                    'objetivo_pai' => $objPai?->nome,
+                    'periodicidade' => $obj->periodicidade,
+                    'meta_final' => $obj->meta_final !== null ? (float) $obj->meta_final : null,
+                    'unidade_medida' => $obj->unidade_medida,
+                    'ano_meta_final' => $obj->ano_meta_final,
                 ];
             }
 

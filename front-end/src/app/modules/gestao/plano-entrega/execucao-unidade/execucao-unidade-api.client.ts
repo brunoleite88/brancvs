@@ -30,6 +30,14 @@ export interface ObjetivoEntregaResumo {
   nome: string;
   integra_okr: boolean;
   eixo?: string | null;
+  eixo_cor?: string | null;
+  pilar_bsc?: string | null;
+  pilar_bsc_cor?: string | null;
+  objetivo_pai?: string | null;
+  periodicidade?: string | null;
+  meta_final?: number | null;
+  unidade_medida?: string | null;
+  ano_meta_final?: number | null;
 }
 
 export interface ChecklistItemExecucao {

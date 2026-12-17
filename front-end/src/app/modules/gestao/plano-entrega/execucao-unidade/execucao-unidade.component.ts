@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, HostListener, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PlanoEntregaDaoService } from 'src/app/dao/plano-entrega-dao.service';
@@ -11,11 +11,25 @@ import {
   ExecucaoUnidadeApiClient,
   FiltroSituacaoExecucao,
   HistoricoExecucaoItem,
+  ObjetivoEntregaResumo,
   PainelExecucaoResponse,
   PlanoExecucaoResumo,
   ResponsavelDisponivelItem,
   StatusExecucao,
 } from './execucao-unidade-api.client';
+
+interface MetaHierarquiaModal {
+  codigo: string;
+  titulo: string;
+  descricaoLimpa: string;
+  objetivoPai: string | null;
+  eixo: string | null;
+  eixoCor: string;
+  pilarBsc: string | null;
+  pilarBscCor: string;
+  periodicidade: string | null;
+  metaFinalTexto: string | null;
+}
 
 interface LoteRascunho {
   alterado: boolean;
@@ -83,6 +97,8 @@ export class ExecucaoUnidadeComponent implements OnInit {
   public buscaResponsavelModal = '';
   public salvandoDelegacao = false;
 
+  public metaDetalhesModal: MetaHierarquiaModal | null = null;
+
   public readonly situacoesOptions: Array<{ key: StatusExecucao; label: string }> = [
     { key: 'NAO_INICIADO', label: 'Não iniciado' },
     { key: 'EM_ANDAMENTO', label: 'Em andamento' },
@@ -137,10 +153,27 @@ export class ExecucaoUnidadeComponent implements OnInit {
     return (this.painel?.planos?.length || 0) > 1 || this.filtros.incluir_subordinadas;
   }
 
-  public extrairCodigosOkr(objetivos?: Array<{ nome: string; integra_okr: boolean }>): Array<{ codigo: string; titulo: string }> {
+  @HostListener('document:keydown.escape')
+  public onEscapeKey(): void {
+    if (this.metaDetalhesModal) {
+      this.fecharDetalhesMeta();
+    }
+  }
+
+  public abrirDetalhesMeta(item: MetaHierarquiaModal): void {
+    this.metaDetalhesModal = item;
+    this.cdRef.detectChanges();
+  }
+
+  public fecharDetalhesMeta(): void {
+    this.metaDetalhesModal = null;
+    this.cdRef.detectChanges();
+  }
+
+  public extrairCodigosOkr(objetivos?: ObjetivoEntregaResumo[]): MetaHierarquiaModal[] {
     if (!objetivos?.length) return [];
     const vistos = new Set<string>();
-    const codigos: Array<{ codigo: string; titulo: string }> = [];
+    const codigos: MetaHierarquiaModal[] = [];
     for (const obj of objetivos) {
       const nome = (obj.nome || '').trim();
       if (!nome) continue;
@@ -151,7 +184,37 @@ export class ExecucaoUnidadeComponent implements OnInit {
         || (nome.length > 14 ? nome.slice(0, 14) + '…' : nome);
       if (!vistos.has(codigo)) {
         vistos.add(codigo);
-        codigos.push({ codigo, titulo: nome });
+        const descricaoLimpa = nome
+          .replace(/^Meta\s*\(KR\)\s*:\s*/i, '')
+          .replace(/^\[[^\]]+\]\s*/, '')
+          .replace(/^KR\d+\s*:\s*/i, '')
+          .trim() || nome;
+
+        let metaFinalTexto: string | null = null;
+        if (obj.meta_final !== null && obj.meta_final !== undefined) {
+          const val = Number.isInteger(obj.meta_final) ? String(obj.meta_final) : String(obj.meta_final).replace('.', ',');
+          const unRaw = (obj.unidade_medida || '').trim();
+          const un = unRaw === '%' ? '%' : (unRaw ? ` ${unRaw}` : '');
+          const ano = obj.ano_meta_final ? ` (até ${obj.ano_meta_final})` : '';
+          metaFinalTexto = `${val}${un}${ano}`;
+        }
+
+        const periodicidadeFmt = obj.periodicidade
+          ? obj.periodicidade.charAt(0).toUpperCase() + obj.periodicidade.slice(1).toLowerCase()
+          : null;
+
+        codigos.push({
+          codigo,
+          titulo: nome,
+          descricaoLimpa,
+          objetivoPai: obj.objetivo_pai || null,
+          eixo: obj.eixo || null,
+          eixoCor: obj.eixo_cor || '#0f2b4c',
+          pilarBsc: obj.pilar_bsc || null,
+          pilarBscCor: obj.pilar_bsc_cor || '#2d3744',
+          periodicidade: periodicidadeFmt,
+          metaFinalTexto,
+        });
       }
     }
     return codigos;
