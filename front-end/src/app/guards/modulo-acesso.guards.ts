@@ -63,7 +63,19 @@ export const projetosPainelGuard: CanActivateFn = guardComAcesso(
   'Usuário sem permissão para consultar o painel de Projetos.',
 );
 
-export const configuracoesAdminGuard: CanActivateFn = guardComAcesso(
-  (auth) => auth.canAccessConfiguracoes(),
-  'Acesso ao módulo Configurações restrito a administradores do sistema.',
-);
+export const configuracoesAdminGuard: CanActivateFn = (route) => {
+  const auth = inject(AuthService);
+  if (auth.canAccessConfiguracoes()) {
+    return true;
+  }
+
+  // Permite apenas modais de seleção (lupa de pesquisa em formulários) para Unidade/Usuário
+  const isLookupModal = route.queryParams?.['selectable'] === 'true' && route.queryParams?.['modal'] === 'true';
+  const path = route.routeConfig?.path || '';
+  if (isLookupModal && (path === 'configuracoes/usuario' || path === 'configuracoes/unidade')) {
+    return true;
+  }
+
+  inject(DialogService).alert('Permissão negada', 'Acesso ao módulo Configurações restrito a administradores do sistema.');
+  return inject(Router).parseUrl('/home-v2');
+};

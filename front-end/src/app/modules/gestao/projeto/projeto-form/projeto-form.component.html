@@ -25,5 +25,127 @@
         </div>
       </div>
     </tab>
+
+    <tab key="MARCOS" label="Marcos e Entregáveis">
+      <div *ngIf="!entity?.id" class="alert alert-light border small text-muted my-2">
+        Salve o projeto primeiro para cadastrar seus marcos e entregáveis.
+      </div>
+
+      <div *ngIf="entity?.id" class="mt-2">
+        <div *ngIf="erroMarco" class="alert alert-danger py-2 px-3 small mb-2">{{ erroMarco }}</div>
+        <div *ngIf="sucessoMarco" class="alert alert-success py-2 px-3 small mb-2">{{ sucessoMarco }}</div>
+
+        <!-- Formulário inline de Marco -->
+        <div *ngIf="canEditMarcos" class="card border mb-3 bg-light">
+          <div class="card-body py-3 px-3">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-semibold small text-dark">
+                <i class="bi bi-flag me-1"></i>{{ marcoForm.id ? 'Editando Marco' : 'Novo Marco / Entregável do Projeto' }}
+              </span>
+              <span class="small text-muted">Reflete automaticamente no Calendário e no Painel de Projetos</span>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Título do Marco *</label>
+                <input type="text" class="form-control form-control-sm" placeholder="Ex.: Entrega do diagnóstico técnico inicial"
+                  [(ngModel)]="marcoForm.nome" [ngModelOptions]="{standalone: true}" maxlength="250">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Data de Início</label>
+                <input type="date" class="form-control form-control-sm"
+                  [(ngModel)]="marcoForm.data_inicio" [ngModelOptions]="{standalone: true}">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Prazo / Data do Marco *</label>
+                <input type="date" class="form-control form-control-sm"
+                  [(ngModel)]="marcoForm.data_fim" [ngModelOptions]="{standalone: true}">
+              </div>
+
+              <div class="col-md-6">
+                <label class="form-label small fw-semibold mb-1">Descrição / Evidência do Entregável</label>
+                <input type="text" class="form-control form-control-sm" placeholder="Resumo da entrega esperada ou link/processo SEI"
+                  [(ngModel)]="marcoForm.descricao" [ngModelOptions]="{standalone: true}" maxlength="255">
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Status</label>
+                <select class="form-select form-select-sm"
+                  [(ngModel)]="marcoForm.status" [ngModelOptions]="{standalone: true}" (ngModelChange)="onMarcoStatusChange()">
+                  <option value="PLANEJADO">Planejado</option>
+                  <option value="INICIADO">Em Execução</option>
+                  <option value="CONCLUIDO">Concluído</option>
+                  <option value="AGUARDANDO">Aguardando</option>
+                  <option value="SUSPENSO">Suspenso</option>
+                </select>
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Progresso (%)</label>
+                <input type="number" min="0" max="100" class="form-control form-control-sm"
+                  [(ngModel)]="marcoForm.progresso" [ngModelOptions]="{standalone: true}">
+              </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" class="btn btn-sm btn-outline-secondary" (click)="limparMarcoForm()" [disabled]="salvandoMarco">
+                Limpar
+              </button>
+              <button type="button" class="btn btn-sm btn-dark" (click)="salvarMarco()" [disabled]="salvandoMarco">
+                <i class="bi bi-check2 me-1"></i>{{ marcoForm.id ? 'Atualizar Marco' : 'Salvar Marco' }}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tabela de Marcos Cadastrados -->
+        <div class="table-responsive border rounded bg-white">
+          <table class="table table-sm table-hover align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th class="text-center" style="width: 48px">#</th>
+                <th>Marco / Entregável</th>
+                <th class="text-center" style="width: 170px">Período / Prazo</th>
+                <th class="text-center" style="width: 110px">Progresso</th>
+                <th class="text-center" style="width: 120px">Status</th>
+                <th *ngIf="canEditMarcos" class="text-center" style="width: 90px">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="carregandoMarcos">
+                <td [attr.colspan]="canEditMarcos ? 6 : 5" class="text-center py-3 text-muted">
+                  Carregando marcos...
+                </td>
+              </tr>
+              <tr *ngIf="!carregandoMarcos && marcos.length === 0">
+                <td [attr.colspan]="canEditMarcos ? 6 : 5" class="text-center py-3 text-muted">
+                  Nenhum marco cadastrado neste projeto.
+                </td>
+              </tr>
+              <tr *ngFor="let m of marcos; let i = index">
+                <td class="text-center fw-semibold text-secondary">{{ m.indice || (i + 1) }}</td>
+                <td>
+                  <div class="fw-semibold text-dark">{{ m.nome }}</div>
+                  <div *ngIf="m.descricao" class="text-muted" style="font-size: 0.78rem;">{{ m.descricao }}</div>
+                </td>
+                <td class="text-center text-secondary">
+                  {{ formatarDataBr(m.data_inicio) }} a {{ formatarDataBr(m.data_fim) }}
+                </td>
+                <td class="text-center fw-semibold">{{ m.progresso }}%</td>
+                <td class="text-center">
+                  <span class="badge bg-light text-dark border">{{ statusMarcoLabel(m.status) }}</span>
+                </td>
+                <td *ngIf="canEditMarcos" class="text-center">
+                  <button type="button" class="btn btn-sm btn-link p-0 me-2 text-secondary" title="Editar marco" (click)="editarMarco(m)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button type="button" class="btn btn-sm btn-link p-0 text-danger" title="Excluir marco" (click)="excluirMarco(m)">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </tab>
   </tabs>
 </editable-form>
