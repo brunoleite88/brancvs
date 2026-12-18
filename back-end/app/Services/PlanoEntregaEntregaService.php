@@ -11,6 +11,7 @@ use App\Models\PlanoEntregaEntregaProgresso;
 use App\Services\PlanoEntregaService;
 use App\Services\PlanoTrabalhoService;
 use App\Services\PlanoTrabalhoEntregaService;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -42,6 +43,10 @@ class PlanoEntregaEntregaService extends ServiceBase
                     $this->planoTrabalhoService->repactuar($planoTrabalhoId, true);
                 }
             }
+        }
+
+        if ($entity instanceof PlanoEntregaEntrega) {
+            app(PrazoAcaoSyncService::class)->garantirConsistenciaEntregaManual($entity);
         }
     }
 
@@ -163,6 +168,10 @@ class PlanoEntregaEntregaService extends ServiceBase
                 'ultimo_progresso_at' => $agora,
                 'ultimo_registro_execucao' => $registroExecucao,
             ])->saveQuietly();
+        }
+
+        if ($entrega instanceof PlanoEntregaEntrega && (isset($data['data_fim']) || isset($data['descricao_meta']) || isset($data['etiquetas']))) {
+            app(PrazoAcaoSyncService::class)->garantirConsistenciaEntregaManual($entrega);
         }
 
         return $entrega;

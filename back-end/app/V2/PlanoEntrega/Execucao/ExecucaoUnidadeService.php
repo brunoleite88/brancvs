@@ -13,6 +13,7 @@ use App\Models\PlanoEntregaEntrega;
 use App\Models\PlanoEntregaEntregaProgresso;
 use App\Models\Usuario;
 use App\Support\UnidadeVinculoChecker;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -22,11 +23,13 @@ class ExecucaoUnidadeService
 {
     public function __construct(
         private readonly ExecucaoUnidadeAuthorization $authorization,
+        private readonly PrazoAcaoSyncService $prazoSyncService,
     ) {}
 
     public function obterPainelExecucao(Usuario $usuario, array $filtros = []): array
     {
         $escopoGlobal = $this->authorization->ehEscopoGlobal($usuario);
+        $podeAjustarPrazo = $this->authorization->podeAjustarPrazo($usuario);
         $unidadesVinculadasDiretas = UnidadeVinculoChecker::unidadesVinculadasIds($usuario);
 
         $unidadesDisponiveis = $this->listarUnidadesDisponiveis($usuario, $escopoGlobal, $unidadesVinculadasDiretas);
@@ -247,6 +250,8 @@ class ExecucaoUnidadeService
                 'destinatario' => (string) ($entrega->destinatario ?? ''),
                 'data_inicio' => $this->formatarDataIso($entrega->data_inicio),
                 'data_fim' => $dtFim?->toIso8601String(),
+                'prazo_texto' => PrazoAcaoSyncService::extrairPrazoTextoEntrega($entrega),
+                'pode_ajustar_prazo' => $podeAjustarPrazo,
                 'tipo_indicador' => $entrega->entrega?->tipo_indicador ?? 'QUANTIDADE',
                 'lista_qualitativos' => $entrega->entrega?->lista_qualitativos ?? [],
                 'meta' => $entrega->meta,
@@ -332,6 +337,7 @@ class ExecucaoUnidadeService
                 'escopo_global' => $escopoGlobal,
                 'pode_registrar_checkin' => $algumaEditavel,
                 'pode_delegar' => $algumaDelegavel,
+                'pode_ajustar_prazo' => $podeAjustarPrazo,
             ],
         ];
     }
@@ -454,6 +460,41 @@ class ExecucaoUnidadeService
             'responsavel_id' => $responsavel ? (string) $responsavel->id : null,
             'responsavel_nome' => $responsavel ? ($responsavel->apelido ?: $responsavel->nome) : null,
         ];
+    }
+
+    public function ajustarPrazo(
+        Usuario $usuario,
+        string $entregaId,
+        ?string $prazoTexto = null,
+        ?string $dataFim = null,
+        ?string $justificativa = null,
+        ?string $processoSei = null,
+    ): array {
+        $this->authorization->exigirPermissaoAjustePrazo($usuario);
+
+        /** @var PlanoEntregaEntrega|null $entrega */
+        $entrega = PlanoEntregaEntrega::query()
+            ->whereNull('deleted_at')
+            ->with(['planoEntrega:id,unidade_id,data_inicio,data_fim', 'planoEntrega.unidade:id,sigla', 'unidade:id,sigla'])
+            ->find($entregaId);
+
+        if ($entrega === null) {
+            throw new NotFoundException('Ação/entrega não encontrada.');
+        }
+
+        if (trim((string) ($prazoTexto ?? '')) === '' && trim((string) ($dataFim ?? '')) === '') {
+            throw new ValidateException('Informe o texto descritivo do prazo ou uma data-alvo.');
+        }
+
+        return $this->prazoSyncService->sincronizarPrazoEntrega(
+            entrega: $entrega,
+            prazoTexto: $prazoTexto,
+            dataFimExplicita: $dataFim,
+            usuario: $usuario,
+            justificativa: $justificativa,
+            processoSei: $processoSei,
+            registrarAuditoria: true,
+        );
     }
 
     public function listarHistoricoEntrega(Usuario $usuario, string $entregaId): array

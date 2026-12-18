@@ -97,6 +97,15 @@ export class ExecucaoUnidadeComponent implements OnInit {
   public buscaResponsavelModal = '';
   public salvandoDelegacao = false;
 
+  public entregaPrazoModal: EntregaExecucaoItem | null = null;
+  public prazoForm = {
+    prazo_texto: '',
+    data_fim: '',
+    justificativa: '',
+    processo_sei: '',
+  };
+  public salvandoPrazo = false;
+
   public metaDetalhesModal: MetaHierarquiaModal | null = null;
 
   public readonly situacoesOptions: Array<{ key: StatusExecucao; label: string }> = [
@@ -362,6 +371,53 @@ export class ExecucaoUnidadeComponent implements OnInit {
     this.responsavelDelegacaoId = '';
     this.buscaResponsavelModal = '';
     this.cdRef.detectChanges();
+  }
+
+  public abrirAjustePrazo(entrega: EntregaExecucaoItem): void {
+    this.entregaPrazoModal = entrega;
+    this.prazoForm = {
+      prazo_texto: entrega.prazo_texto || '',
+      data_fim: entrega.data_fim ? entrega.data_fim.substring(0, 10) : '',
+      justificativa: '',
+      processo_sei: entrega.ultima_evidencia_sei || '',
+    };
+    this.cdRef.detectChanges();
+  }
+
+  public fecharAjustePrazo(): void {
+    if (this.salvandoPrazo) return;
+    this.entregaPrazoModal = null;
+    this.cdRef.detectChanges();
+  }
+
+  public async salvarAjustePrazo(): Promise<void> {
+    if (!this.entregaPrazoModal) return;
+    const texto = (this.prazoForm.prazo_texto || '').trim();
+    const dataFim = (this.prazoForm.data_fim || '').trim();
+    if (!texto && !dataFim) {
+      await this.dialog.alert('Campos obrigatórios', 'Informe o texto descritivo do prazo ou uma data-alvo.');
+      return;
+    }
+
+    this.salvandoPrazo = true;
+    try {
+      await firstValueFrom(
+        this.api.ajustarPrazo(this.entregaPrazoModal.id, {
+          prazo_texto: texto || null,
+          data_fim: dataFim || null,
+          justificativa: (this.prazoForm.justificativa || '').trim() || null,
+          processo_sei: (this.prazoForm.processo_sei || '').trim() || null,
+        })
+      );
+      this.dialog.topAlert('Prazo atualizado e sincronizado em todos os módulos e relatórios.', 3500);
+      this.entregaPrazoModal = null;
+      await this.carregarPainel();
+    } catch (err: any) {
+      await this.dialog.alert('Não foi possível ajustar o prazo', this.extrairErro(err, 'Falha ao atualizar prazo.'));
+    } finally {
+      this.salvandoPrazo = false;
+      this.cdRef.detectChanges();
+    }
   }
 
   public async salvarDelegacao(): Promise<void> {

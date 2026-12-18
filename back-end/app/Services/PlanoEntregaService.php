@@ -20,6 +20,7 @@ use DateTime;
 use Illuminate\Support\Facades\Log;
 use App\Services\NotificacoesService;
 use App\Services\PlanoTrabalhoEntregaService;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
 use App\Services\PlanoTrabalhoService;
 use App\Services\StatusService;
 use App\Services\UnidadeService;
@@ -123,6 +124,9 @@ class PlanoEntregaService extends ServiceBase
     {
         /** @var \App\Models\PlanoEntrega $planoEntrega */
         $usuario = parent::loggedUser();
+        if ($planoEntrega instanceof \App\Models\PlanoEntrega) {
+            app(PrazoAcaoSyncService::class)->garantirConsistenciaPlanoManual($planoEntrega);
+        }
         switch ($action) {
             case ServiceBase::ACTION_INSERT:
                 if (!empty($planoEntrega->janela_elaboracao_id)) {

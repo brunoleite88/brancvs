@@ -168,7 +168,8 @@ class CockpitGabineteDataProvider
                 $pilaresContagem['Outros Eixos / Governança']++;
             }
 
-            $faixa = $this->classificarFaixaPrazo($dtFim, $prazoTag, $hoje, $diasCurto, $diasMedio, $usarTagSgpePrazo);
+            $dtInicio = $e->data_inicio ? Carbon::parse($e->data_inicio) : null;
+            $faixa = $this->classificarFaixaPrazo($dtFim, $prazoTag, $hoje, $diasCurto, $diasMedio, $usarTagSgpePrazo, $dtInicio);
             $faixasPrazoGlobais[$faixa]++;
         }
 
@@ -984,8 +985,24 @@ class CockpitGabineteDataProvider
         Carbon $hoje,
         int $diasCurto,
         int $diasMedio,
-        bool $usarTagSgpePrazo
+        bool $usarTagSgpePrazo,
+        ?Carbon $dtInicio = null,
     ): string {
+        $emPreExecucao = $dtInicio !== null && $hoje->lt($dtInicio);
+
+        // Em pré-execução (antes do início do ciclo), se houver duração explícita em dias no rótulo ("Até jun/2027 (90 dias após lançamento)"),
+        // classifica pela janela de esforço pactuada; caso contrário usa a diferença a partir do início do ciclo.
+        if ($emPreExecucao && $usarTagSgpePrazo && !empty($prazoTag) && preg_match('/(\d+)\s*dias?/i', $prazoTag, $m)) {
+            $dias = (int) $m[1];
+            if ($dias <= $diasCurto) {
+                return 'curto_prazo';
+            }
+            if ($dias <= $diasMedio) {
+                return 'medio_prazo';
+            }
+            return 'estruturante';
+        }
+
         // Quando a entrega possui data_fim específica (não genérica de fim de ciclo plurianual >= 2030), usa o prazo real do banco
         $temDataEspecifica = $dtFim !== null && $dtFim->year < 2030;
 
@@ -993,7 +1010,8 @@ class CockpitGabineteDataProvider
             if ($dtFim === null) {
                 return 'estruturante';
             }
-            $diasRestantes = $hoje->diffInDays($dtFim, false);
+            $referencia = $emPreExecucao ? $dtInicio : $hoje;
+            $diasRestantes = $referencia->diffInDays($dtFim, false);
             if ($diasRestantes <= $diasCurto) {
                 return 'curto_prazo';
             }

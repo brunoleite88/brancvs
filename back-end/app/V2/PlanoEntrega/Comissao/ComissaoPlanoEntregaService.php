@@ -10,6 +10,7 @@ use App\Models\PlanoEntrega;
 use App\Models\PlanoEntregaEntrega;
 use App\Models\PlanoEntregaEntregaValidacao;
 use App\Models\Usuario;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
 use App\Services\StatusService;
 use Illuminate\Support\Facades\DB;
 
@@ -233,6 +234,7 @@ class ComissaoPlanoEntregaService
                     'destinatario' => $entrega->destinatario,
                     'data_inicio' => $entrega->data_inicio,
                     'data_fim' => $entrega->data_fim,
+                    'prazo_texto' => PrazoAcaoSyncService::extrairPrazoTextoEntrega($entrega),
                     'meta' => $entrega->meta,
                     'progresso_esperado' => $entrega->progresso_esperado,
                     'modelo_entrega' => $entrega->entrega?->nome,

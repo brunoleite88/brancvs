@@ -22,6 +22,7 @@ class ExecucaoUnidadeAuthorization
     public const MSG_CONSULTA_NEGADA = 'Usuário sem permissão para consultar a execução das ações da unidade.';
     public const MSG_CHECKIN_NEGADO = 'Usuário sem permissão para registrar execução nesta ação setorial.';
     public const MSG_DELEGACAO_NEGADA = 'Apenas o gestor da unidade (ou PGAAE/Comissão de Planejamento) pode delegar o responsável por esta ação.';
+    public const MSG_AJUSTE_PRAZO_NEGADO = 'Apenas Administradores, PGAAE ou Comissão de Planejamento podem ajustar prazos de ações setoriais.';
 
     private const CAPACIDADES_CHECKIN = [
         'MOD_PENT_ENTR_PRO_INCL',
@@ -338,6 +339,27 @@ class ExecucaoUnidadeAuthorization
 
         return $usuario->exists && !empty($usuario->id)
             && $this->unidadeRepository->hasUsuarioLotacao($unidadeId, (string) $usuario->id, false);
+    }
+
+    public function podeAjustarPrazo(Usuario $usuario): bool
+    {
+        $ehAdmin = $usuario->perfil && in_array((int) $usuario->perfil->nivel, [0, 1, 2], true);
+
+        return $ehAdmin
+            || UnidadeVinculoChecker::pertencePgaae($usuario)
+            || UnidadeVinculoChecker::pertenceComissaoPlanejamento($usuario)
+            || UnidadeVinculoChecker::possuiAlgumaCapacidade($usuario, [
+                'MOD_PENT_COMISSAO_VALIDAR',
+                'MOD_PENT_EDT_ATV_ATV',
+                'MOD_PENT_QQR_UND',
+            ]);
+    }
+
+    public function exigirPermissaoAjustePrazo(Usuario $usuario): void
+    {
+        if (!$this->podeAjustarPrazo($usuario)) {
+            throw new ForbiddenException(self::MSG_AJUSTE_PRAZO_NEGADO);
+        }
     }
 
     private function possuiCapacidadeCheckin(Usuario $usuario): bool
