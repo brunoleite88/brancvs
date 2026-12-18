@@ -213,9 +213,6 @@ class CartilhaAcoesSetoriaisDocxExporter
                             $colKrOpts['bookmark'] = ['id' => $bookmarkSeq++, 'name' => $anchor];
                         }
                         $colKr = $this->cellParagraph($krCodigo, $colKrOpts);
-                        if (!empty($acao['pilar'])) {
-                            $colKr .= $this->cellParagraph((string) $acao['pilar'], ['align' => 'center', 'size' => 17, 'color' => '444444']);
-                        }
 
                         $colAcao = $this->cellParagraph((string) ($acao['acao'] ?? ''), ['bold' => true]);
                         if (!empty($acao['processo_sei'])) {

@@ -315,9 +315,6 @@
                   @else
                     <strong>{{ $acao['kr_codigo'] }}</strong>
                   @endif
-                  @if(!empty($acao['pilar']))
-                    <div class="detalhe-tabela">{{ $acao['pilar'] }}</div>
-                  @endif
                 </td>
                 <td>
                   <strong>{{ $acao['acao'] }}</strong>
