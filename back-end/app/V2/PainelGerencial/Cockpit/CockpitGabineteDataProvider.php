@@ -249,9 +249,12 @@ class CockpitGabineteDataProvider
                 $temCheckinNoMes = isset($entregasComCheckinMesSet[(string) $e->id])
                     || ($ultProgAt !== null && $ultProgAt->gte($inicioMes));
 
+                $dtInicioEnt = $e->data_inicio ? Carbon::parse($e->data_inicio) : null;
+                $jaVigente = $dtInicioEnt === null || $hoje->gte($dtInicioEnt);
+
                 if ($temCheckinNoMes || $prog >= 100.0) {
                     $comCheckinMes++;
-                } else {
+                } elseif ($jaVigente) {
                     $semCheckinMes++;
                 }
 

@@ -166,11 +166,13 @@ class ExecucaoUnidadeService
             $progressoRealizado = round((float) ($entrega->progresso_realizado ?? 0), 2);
             $somaProgresso += $progressoRealizado;
 
+            $dtInicio = $this->parseData($entrega->data_inicio ?? $plano?->data_inicio);
             $dtFim = $this->parseData($entrega->data_fim);
+            $jaVigente = $dtInicio === null || $hoje->gte($dtInicio);
             $estaConcluida = $progressoRealizado >= 100.0;
             $estaAtrasada = !$estaConcluida && $dtFim !== null && $dtFim->lt($hoje);
             $venceBreve = !$estaConcluida && !$estaAtrasada && $dtFim !== null && $dtFim->lte($limiteVencendo);
-            $semCheckin = !$estaConcluida && ($ultimoProgressoAtCarbon === null || $ultimoProgressoAtCarbon->lt($inicioMes));
+            $semCheckin = $jaVigente && !$estaConcluida && ($ultimoProgressoAtCarbon === null || $ultimoProgressoAtCarbon->lt($inicioMes));
 
             if ($estaConcluida) {
                 $concluidas++;
