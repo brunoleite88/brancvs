@@ -866,21 +866,19 @@ class DocumentoPlanejamentoDocxExporter
                     $rows[] = [
                         $this->cellParagraph((string) $pl['unidade_sigla'], ['bold' => true, 'align' => 'center']),
                         $this->cellParagraph((string) $pl['nome']),
-                        $this->cellParagraph((string) $pl['gestor'], ['align' => 'center']),
                         $this->cellParagraph("{$pl['data_inicio']} a {$pl['data_fim']}", ['align' => 'center']),
                         $this->cellParagraph((string) $pl['qtd_entregas'], ['align' => 'center']),
                     ];
                 }
-                $wUni = (int) round($larguraUtil * 0.12);
-                $wGest = (int) round($larguraUtil * 0.24);
-                $wVig = (int) round($larguraUtil * 0.18);
+                $wUni = (int) round($larguraUtil * 0.14);
+                $wVig = (int) round($larguraUtil * 0.20);
                 $wEnt = (int) round($larguraUtil * 0.10);
                 $xml .= $this->richDataTable(
-                    ['Unidade', 'Plano de Ação Setorial', 'Gestor Responsável', 'Vigência', 'Entregas'],
+                    ['Unidade', 'Plano de Ação Setorial', 'Vigência', 'Entregas'],
                     $rows,
-                    [$wUni, $larguraUtil - $wUni - $wGest - $wVig - $wEnt, $wGest, $wVig, $wEnt],
+                    [$wUni, $larguraUtil - $wUni - $wVig - $wEnt, $wVig, $wEnt],
                     false,
-                    [4]
+                    [3]
                 );
                 $xml .= $this->sourceParagraph($fonteRodape);
             } else {

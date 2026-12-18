@@ -745,11 +745,6 @@ class CartilhaAcoesSetoriaisDataProvider
         if ($coexecutoresTexto !== '') {
             $comQuemPartes[] = "Coexec.: {$coexecutoresTexto}";
         }
-        if ($responsavel !== '') {
-            $comQuemPartes[] = "Resp.: {$responsavel}";
-        } elseif ($gestorUnidade !== '' && $gestorUnidade !== 'Gestor não designado') {
-            $comQuemPartes[] = "Gestor: {$gestorUnidade}";
-        }
         if ($unidadeDemanda !== '' && mb_strtoupper($unidadeDemanda, 'UTF-8') !== mb_strtoupper($baseUnidade, 'UTF-8')) {
             $comQuemPartes[] = "Demanda: {$unidadeDemanda}";
         }

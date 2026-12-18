@@ -224,12 +224,6 @@
                 <th style="width: 32%;">Abrangência / Escopo</th>
                 <td>{{ doc.abrangencia_label }}</td>
               </tr>
-              @if (doc.unidade_raiz) {
-                <tr>
-                  <th>Gestor Titular</th>
-                  <td>{{ doc.unidade_raiz.gestor }}</td>
-                </tr>
-              }
               <tr>
                 <th>Vigência dos Planos</th>
                 <td>{{ doc.periodo }} ({{ plural(doc.totais.planos, 'plano', 'planos') }} em {{ plural(doc.totais.unidades, 'unidade', 'unidades') }})</td>
@@ -423,7 +417,7 @@
               @for (plano of unidade.planos; track plano.id; let pi = $index) {
                 <h4 class="abnt-sec3">{{ unidade.sigla }} – {{ unidade.nome }} · Plano #{{ plano.numero }}</h4>
                 <p class="abnt-nota">
-                  <strong>Plano:</strong> {{ plano.nome }} · <strong>Vigência:</strong> {{ plano.vigencia }} · <strong>Gestor Titular:</strong> {{ unidade.gestor }} · <strong>Total:</strong> {{ plural(plano.qtd_acoes, 'ação', 'ações') }}
+                  <strong>Plano:</strong> {{ plano.nome }} · <strong>Vigência:</strong> {{ plano.vigencia }} · <strong>Total:</strong> {{ plural(plano.qtd_acoes, 'ação', 'ações') }}
                 </p>
 
                 <div class="abnt-legenda">
@@ -490,17 +484,16 @@
           <h3 class="abnt-sec2" id="sec-2-2">2.2 Governança e Articulação entre Unidades</h3>
           @if (doc.governanca_unidades.length > 0) {
             <div class="abnt-legenda">
-              Quadro {{ numeroQuadroGovernanca() }} – Síntese de governança setorial, gestores titulares e unidades parceiras
+              Quadro {{ numeroQuadroGovernanca() }} – Síntese de governança setorial e unidades parceiras
             </div>
             <table class="abnt-quadro">
               <thead>
                 <tr>
-                  <th style="width: 10%;">Sigla</th>
-                  <th style="width: 24%;">Unidade Organizacional</th>
-                  <th style="width: 20%;">Gestor Titular</th>
-                  <th class="num" style="width: 8%;">Metas</th>
-                  <th class="num" style="width: 8%;">Ações</th>
-                  <th style="width: 30%;">Principais Parceiros / Coexecutores</th>
+                  <th style="width: 12%;">Sigla</th>
+                  <th style="width: 36%;">Unidade Organizacional</th>
+                  <th class="num" style="width: 9%;">Metas</th>
+                  <th class="num" style="width: 9%;">Ações</th>
+                  <th style="width: 34%;">Principais Parceiros / Coexecutores</th>
                 </tr>
               </thead>
               <tbody>
@@ -508,7 +501,6 @@
                   <tr>
                     <td class="abnt-center"><strong>{{ g.sigla }}</strong></td>
                     <td>{{ g.nome }}</td>
-                    <td class="abnt-center">{{ g.gestor }}</td>
                     <td class="num doc-tabular">{{ g.qtd_metas }}</td>
                     <td class="num doc-tabular">{{ g.qtd_acoes }}</td>
                     <td class="abnt-center">{{ g.coexecutores }}</td>

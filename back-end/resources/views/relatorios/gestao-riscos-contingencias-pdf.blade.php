@@ -92,8 +92,8 @@
               </tr>
               @if($unidadeEscopo)
                 <tr>
-                  <th>Unidade / Gestor Titular</th>
-                  <td>{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }} ({{ $unidadeEscopo['gestor'] ?: 'Gestor não designado' }})</td>
+                  <th>Unidade</th>
+                  <td>{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }}</td>
                 </tr>
               @endif
               @if($plEscopo)
@@ -280,7 +280,7 @@
           <th style="width: 17%;">Risco / Nível</th>
           <th style="width: 23%;">Gatilho Objetivo de Disparo</th>
           <th style="width: 28%;">Ação Contingencial (Plano B)</th>
-          <th style="width: 16%;">Executor &amp; Gestor</th>
+          <th style="width: 16%;">Unidade Executora</th>
           <th style="width: 16%;">Status / Desvios</th>
         </tr>
       </thead>
@@ -296,7 +296,6 @@
             <td>{{ $item['acao_contingencial'] }}</td>
             <td class="center">
               <strong>{{ $item['unidade_sigla'] }}</strong>
-              <div class="detalhe-tabela">Gestor: {{ $item['gestor_executor'] }}</div>
             </td>
             <td class="center">
               <span class="{{ $item['status'] === 'ACIONADO' ? 'st-acionado' : ($item['status'] === 'EM_ALERTA' ? 'st-alerta' : '') }}">

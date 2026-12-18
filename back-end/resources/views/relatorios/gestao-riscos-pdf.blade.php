@@ -93,8 +93,8 @@
               </tr>
               @if($unidadeEscopo)
                 <tr>
-                  <th>Unidade / Gestor Titular</th>
-                  <td>{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }} ({{ $unidadeEscopo['gestor'] ?: 'Gestor não designado' }})</td>
+                  <th>Unidade</th>
+                  <td>{{ $unidadeEscopo['sigla'] }} – {{ $unidadeEscopo['nome'] }}</td>
                 </tr>
               @endif
               @if($plEscopo)
@@ -226,11 +226,10 @@
     <table class="abnt-quadro">
       <thead>
         <tr>
-          <th style="width: 11%;">Sigla</th>
-          <th style="width: 26%;">Unidade Organizacional</th>
-          <th style="width: 20%;">Gestor Titular</th>
-          <th style="width: 24%;">Papéis na Gestão de Riscos</th>
-          <th class="num" style="width: 19%;">Carteira Vinculada</th>
+          <th style="width: 12%;">Sigla</th>
+          <th style="width: 34%;">Unidade Organizacional</th>
+          <th style="width: 32%;">Papéis na Gestão de Riscos</th>
+          <th class="num" style="width: 22%;">Carteira Vinculada</th>
         </tr>
       </thead>
       <tbody>
@@ -238,7 +237,6 @@
           <tr>
             <td class="center"><strong>{{ $g['sigla'] }}</strong></td>
             <td>{{ $g['nome'] }}</td>
-            <td class="center">{{ $g['gestor'] }}</td>
             <td>{{ $g['papeis'] }}</td>
             <td class="center">{{ $g['riscos_gestora'] }} gest. · {{ $g['entregas_qtd'] }} ent. · {{ $g['contingencias_qtd'] }} cont.</td>
           </tr>

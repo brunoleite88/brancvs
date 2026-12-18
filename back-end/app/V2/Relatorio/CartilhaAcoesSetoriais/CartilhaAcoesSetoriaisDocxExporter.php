@@ -198,7 +198,7 @@ class CartilhaAcoesSetoriaisDocxExporter
             foreach ($unidades as $unidade) {
                 foreach ($unidade['planos'] ?? [] as $plano) {
                     $xml .= $this->heading3("{$unidade['sigla']} – {$unidade['nome']} · Plano #{$plano['numero']}");
-                    $xml .= $this->notaPadrao("Plano: {$plano['nome']} · Vigência: {$plano['vigencia']} · Gestor Titular: {$unidade['gestor']} · Total: " . $this->plural((int) $plano['qtd_acoes'], 'ação', 'ações'));
+                    $xml .= $this->notaPadrao("Plano: {$plano['nome']} · Vigência: {$plano['vigencia']} · Total: " . $this->plural((int) $plano['qtd_acoes'], 'ação', 'ações'));
 
                     $quadroNum++;
                     $xml .= $this->legenda("Quadro {$quadroNum} – Matriz operacional de ações e subações da unidade {$unidade['sigla']} (Plano #{$plano['numero']})");
@@ -260,20 +260,19 @@ class CartilhaAcoesSetoriaisDocxExporter
         $xml .= $this->heading2('2.2 Governança e Articulação entre Unidades');
         if (!empty($governanca)) {
             $quadroNum++;
-            $xml .= $this->legenda("Quadro {$quadroNum} – Síntese de governança setorial, gestores titulares e unidades parceiras");
-            $wGov = $this->scaleWidths([900, 2200, 1850, 720, 720, 2681], $larg);
+            $xml .= $this->legenda("Quadro {$quadroNum} – Síntese de governança setorial e unidades parceiras");
+            $wGov = $this->scaleWidths([1090, 3265, 815, 815, 3086], $larg);
             $govRows = [];
             foreach ($governanca as $g) {
                 $govRows[] = [
                     $this->cellParagraph((string) $g['sigla'], ['bold' => true, 'align' => 'center']),
                     $this->cellParagraph((string) $g['nome']),
-                    $this->cellParagraph((string) $g['gestor'], ['align' => 'center']),
                     $this->cellParagraph((string) $g['qtd_metas'], ['align' => 'center']),
                     $this->cellParagraph((string) $g['qtd_acoes'], ['align' => 'center']),
                     $this->cellParagraph((string) $g['coexecutores'], ['align' => 'center']),
                 ];
             }
-            $xml .= $this->richDataTable(['Sigla', 'Unidade Organizacional', 'Gestor Titular', 'Metas', 'Ações', 'Principais Parceiros / Coexecutores'], $govRows, $wGov, true);
+            $xml .= $this->richDataTable(['Sigla', 'Unidade Organizacional', 'Metas', 'Ações', 'Principais Parceiros / Coexecutores'], $govRows, $wGov, true);
             $xml .= $this->fonte($fonteRodape);
         } else {
             $xml .= $this->notaPadrao('Nenhuma unidade com registros de governança no escopo consultado.');
@@ -412,9 +411,6 @@ class CartilhaAcoesSetoriaisDocxExporter
         $fichaRows = [
             ['Abrangência / Escopo', (string) ($cartilha['abrangencia_label'] ?? 'Institucional')],
         ];
-        if ($unidadeRaiz) {
-            $fichaRows[] = ['Gestor Titular', (string) ($unidadeRaiz['gestor'] ?? 'Gestor não designado')];
-        }
         $fichaRows[] = ['Vigência dos Planos', (string) ($cartilha['periodo'] ?? 'Ciclo 2027–2030') . ' (' . $this->plural((int) ($totais['planos'] ?? 0), 'plano', 'planos') . ' em ' . $this->plural((int) ($totais['unidades'] ?? 0), 'unidade', 'unidades') . ')'];
         $fichaRows[] = ['Síntese Quantitativa', $this->plural((int) ($totais['eixos'] ?? 0), 'eixo temático', 'eixos temáticos') . ' · ' . $this->plural((int) ($totais['metas'] ?? 0), 'meta pactuada', 'metas pactuadas') . ' (KRs) · ' . $this->plural((int) ($totais['acoes'] ?? 0), 'ação setorial', 'ações setoriais')];
         $fichaRows[] = ['Data e Hora de Emissão', (string) ($cartilha['gerado_em'] ?? '')];

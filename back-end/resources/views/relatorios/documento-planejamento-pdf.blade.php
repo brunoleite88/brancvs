@@ -986,10 +986,9 @@
             <table class="abnt-tabela">
               <thead>
                 <tr>
-                  <th style="width: 12%;">Unidade</th>
+                  <th style="width: 14%;">Unidade</th>
                   <th>Plano de Ação Setorial</th>
-                  <th style="width: 24%;">Gestor Responsável</th>
-                  <th style="width: 18%;">Vigência</th>
+                  <th style="width: 20%;">Vigência</th>
                   <th style="width: 10%;" class="num">Entregas</th>
                 </tr>
               </thead>
@@ -998,7 +997,6 @@
                   <tr>
                     <td class="center"><strong>{{ $pl['unidade_sigla'] }}</strong></td>
                     <td>{{ $pl['nome'] }}</td>
-                    <td class="center">{{ $pl['gestor'] }}</td>
                     <td class="center" style="white-space: nowrap;">{{ $pl['data_inicio'] }} a {{ $pl['data_fim'] }}</td>
                     <td class="num">{{ $pl['qtd_entregas'] }}</td>
                   </tr>
