@@ -351,9 +351,6 @@
                 </td>
                 <td class="center">
                   {{ $acao['quando'] }}
-                  @if(!empty($acao['status_execucao']))
-                    <div class="detalhe-tabela">{{ $acao['status_execucao'] }}</div>
-                  @endif
                 </td>
                 <td class="center">
                   {{ $acao['com_quem'] }}

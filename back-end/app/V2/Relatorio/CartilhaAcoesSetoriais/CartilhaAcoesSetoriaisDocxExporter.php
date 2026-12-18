@@ -238,9 +238,6 @@ class CartilhaAcoesSetoriaisDocxExporter
                         }
 
                         $colQuando = $this->cellParagraph((string) ($acao['quando'] ?? '—'), ['align' => 'center']);
-                        if (!empty($acao['status_execucao'])) {
-                            $colQuando .= $this->cellParagraph((string) $acao['status_execucao'], ['align' => 'center', 'size' => 17, 'color' => '444444']);
-                        }
 
                         $colComQuem = $this->cellParagraph((string) ($acao['com_quem'] ?? '—'), ['align' => 'center']);
 
