@@ -282,33 +282,99 @@ class AgendaMarcos
             }
         }
 
-        // 5. Iniciativas Prioritárias de Curto Prazo das Unidades no Escopo
-        if (Schema::hasTable('sgpe_iniciativas')) {
-            $prazosCurtos = ['30 dias', '45 dias', '60 dias', '90 dias'];
+        // 5. Ações Setoriais Prioritárias (lê diretamente de planos_entregas_entregas — ciclo atual e futuros)
+        $adicionouDeEntregas = false;
+        if (Schema::hasTable('planos_entregas_entregas') && Schema::hasTable('planos_entregas')) {
+            $entregasQuery = DB::table('planos_entregas_entregas as pee')
+                ->join('planos_entregas as pe', 'pe.id', '=', 'pee.plano_entrega_id')
+                ->leftJoin('unidades as u', 'u.id', '=', DB::raw('COALESCE(pee.unidade_id, pe.unidade_id)'))
+                ->whereNull('pee.deleted_at')
+                ->whereNull('pe.deleted_at')
+                ->whereNull('pe.data_arquivamento')
+                ->where('pe.status', 'ATIVO')
+                ->whereRaw('COALESCE(pee.progresso_realizado, 0) < 100')
+                ->whereNotNull('pee.data_fim')
+                ->where('pee.data_fim', '<', '2030-12-31 00:00:00');
 
+            if (!$isSede && !empty($siglas)) {
+                $entregasQuery->whereIn('u.sigla', $siglas);
+            }
+
+            $entregasPrioritarias = $entregasQuery
+                ->orderBy('pee.data_fim')
+                ->limit(10)
+                ->get([
+                    'pee.id',
+                    'pee.descricao',
+                    'pee.data_fim',
+                    'pee.progresso_realizado',
+                    'pee.etiquetas',
+                    'u.sigla as unidade_sigla',
+                ]);
+
+            foreach ($entregasPrioritarias as $ent) {
+                $adicionouDeEntregas = true;
+                $dtEnt = Carbon::parse($ent->data_fim);
+                $diasRest = $hoje->diffInDays($dtEnt, false);
+                $categoria = $diasRest < 0 ? 'VENCIDO' : ($diasRest <= 60 ? 'VENCENDO' : 'PROXIMO');
+
+                $tags = json_decode((string) ($ent->etiquetas ?? '[]'), true);
+                $prazoLabel = $dtEnt->format('d/m/Y');
+                $pilar = '';
+                if (is_array($tags)) {
+                    foreach ($tags as $t) {
+                        if (($t['key'] ?? '') === 'prazo' && trim((string) ($t['value'] ?? '')) !== '') {
+                            $prazoLabel = $dtEnt->format('d/m/Y') . ' (' . trim((string) $t['value']) . ')';
+                        }
+                        if (($t['key'] ?? '') === 'pilar' && trim((string) ($t['value'] ?? '')) !== '') {
+                            $pilar = trim((string) $t['value']);
+                        }
+                    }
+                }
+
+                $progresso = (float) ($ent->progresso_realizado ?? 0);
+                $itens[] = [
+                    'id' => 'entrega-' . $ent->id,
+                    'tipo' => 'INICIATIVA',
+                    'categoria' => $categoria,
+                    'titulo' => (string) $ent->descricao,
+                    'unidade' => (string) ($ent->unidade_sigla ?? 'PGE-MA'),
+                    'prazo' => $prazoLabel,
+                    'data_evento' => $dtEnt->format('Y-m-d'),
+                    'status' => $progresso > 0 ? 'Em Andamento' : 'Não Iniciado',
+                    'pilar' => $pilar,
+                    'rota' => ['gestao', 'plano-entrega', 'minha-unidade'],
+                ];
+            }
+        }
+
+        // Fallback legado para sgpe_iniciativas (compatível com textos datados e relativos)
+        if (!$adicionouDeEntregas && Schema::hasTable('sgpe_iniciativas')) {
             $iniciativasQuery = DB::table('sgpe_iniciativas')
-                ->whereIn('prazo', $prazosCurtos);
+                ->where(function ($q) {
+                    $q->where('prazo', 'LIKE', '%30 dias%')
+                      ->orWhere('prazo', 'LIKE', '%45 dias%')
+                      ->orWhere('prazo', 'LIKE', '%60 dias%')
+                      ->orWhere('prazo', 'LIKE', '%90 dias%');
+                });
 
             if (!$isSede) {
                 $iniciativasQuery->whereIn('sigla_unidade', $siglas);
             }
 
             $iniciativas = $iniciativasQuery
-                ->orderByRaw("FIELD(prazo, '30 dias', '45 dias', '60 dias', '90 dias')")
+                ->orderByRaw("CASE WHEN prazo LIKE '%30 dias%' THEN 1 WHEN prazo LIKE '%45 dias%' THEN 2 WHEN prazo LIKE '%60 dias%' THEN 3 ELSE 4 END")
                 ->limit(10)
                 ->get();
 
             foreach ($iniciativas as $inic) {
                 $prazoInic = (string) $inic->prazo;
-                $categoria = in_array($prazoInic, ['30 dias', '45 dias', '60 dias']) ? 'VENCENDO' : 'PROXIMO';
+                $prazoLower = mb_strtolower($prazoInic);
+                $categoria = (str_contains($prazoLower, '30 dias') || str_contains($prazoLower, '45 dias') || str_contains($prazoLower, '60 dias'))
+                    ? 'VENCENDO'
+                    : 'PROXIMO';
 
-                $dtInic = match ($prazoInic) {
-                    '30 dias' => $this->ajustarParaDiaUtil(Carbon::create($anoAtual, $mesAtual, 1)->endOfMonth()),
-                    '45 dias' => $this->ajustarParaDiaUtil(Carbon::create($anoAtual, $mesAtual, 1)->addMonth()->day(15)),
-                    '60 dias' => $this->ajustarParaDiaUtil(Carbon::create($anoAtual, $mesAtual, 1)->addMonth()->endOfMonth()),
-                    '90 dias' => $this->ajustarParaDiaUtil(Carbon::create($anoAtual, $mesAtual, 1)->addMonths(2)->endOfMonth()),
-                    default => null,
-                };
+                $dtInic = \App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService::resolverDataFimDoTexto($prazoInic);
 
                 $itens[] = [
                     'id' => 'iniciativa-' . $inic->id,
@@ -316,8 +382,8 @@ class AgendaMarcos
                     'categoria' => $categoria,
                     'titulo' => (string) $inic->acao,
                     'unidade' => (string) $inic->sigla_unidade,
-                    'prazo' => $dtInic ? ($dtInic->format('d/m/Y') . " ({$prazoInic})") : $prazoInic,
-                    'data_evento' => $dtInic ? $dtInic->format('Y-m-d') : null,
+                    'prazo' => $dtInic->format('d/m/Y') . " ({$prazoInic})",
+                    'data_evento' => $dtInic->format('Y-m-d'),
                     'status' => (string) $inic->status_execucao,
                     'pilar' => (string) $inic->pilar_3ps,
                     'rota' => ['gestao', 'planejamento'],

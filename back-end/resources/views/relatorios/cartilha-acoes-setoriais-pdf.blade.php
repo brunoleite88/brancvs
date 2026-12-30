@@ -96,12 +96,6 @@
                 <th style="width: 32%;">Abrangência / Escopo</th>
                 <td>{{ $cartilha['abrangencia_label'] ?? 'Institucional' }}</td>
               </tr>
-              @if($unidadeRaiz)
-                <tr>
-                  <th>Gestor Titular</th>
-                  <td>{{ $unidadeRaiz['gestor'] ?? 'Gestor não designado' }}</td>
-                </tr>
-              @endif
               <tr>
                 <th>Vigência dos Planos</th>
                 <td>{{ $cartilha['periodo'] ?? 'Ciclo 2027–2030' }} ({{ $pl((int) $totais['planos'], 'plano', 'planos') }} em {{ $pl((int) $totais['unidades'], 'unidade', 'unidades') }})</td>
@@ -290,7 +284,7 @@
       @foreach($unidade['planos'] as $plano)
         <h3 class="abnt-sec3">{{ $unidade['sigla'] }} – {{ $unidade['nome'] }} · Plano #{{ $plano['numero'] }}</h3>
         <p class="nota-padrao">
-          <strong>Plano:</strong> {{ $plano['nome'] }} · <strong>Vigência:</strong> {{ $plano['vigencia'] }} · <strong>Gestor Titular:</strong> {{ $unidade['gestor'] }} · <strong>Total:</strong> {{ $pl((int) $plano['qtd_acoes'], 'ação', 'ações') }}
+          <strong>Plano:</strong> {{ $plano['nome'] }} · <strong>Vigência:</strong> {{ $plano['vigencia'] }} · <strong>Total:</strong> {{ $pl((int) $plano['qtd_acoes'], 'ação', 'ações') }}
         </p>
 
         @php $quadroNum++; @endphp
@@ -321,9 +315,6 @@
                   @else
                     <strong>{{ $acao['kr_codigo'] }}</strong>
                   @endif
-                  @if(!empty($acao['pilar']))
-                    <div class="detalhe-tabela">{{ $acao['pilar'] }}</div>
-                  @endif
                 </td>
                 <td>
                   <strong>{{ $acao['acao'] }}</strong>
@@ -351,9 +342,6 @@
                 </td>
                 <td class="center">
                   {{ $acao['quando'] }}
-                  @if(!empty($acao['status_execucao']))
-                    <div class="detalhe-tabela">{{ $acao['status_execucao'] }}</div>
-                  @endif
                 </td>
                 <td class="center">
                   {{ $acao['com_quem'] }}
@@ -373,16 +361,15 @@
     @php $quadroNum++; @endphp
     <div class="{{ count($governanca) <= 3 ? 'bloco-coeso' : '' }}">
       <h2 class="abnt-sec2" data-toc-id="sec-2-2">2.2 Governança e Articulação entre Unidades</h2>
-      <div class="legenda-tabela">Quadro {{ $quadroNum }} – Síntese de governança setorial, gestores titulares e unidades parceiras</div>
+      <div class="legenda-tabela">Quadro {{ $quadroNum }} – Síntese de governança setorial e unidades parceiras</div>
       <table class="abnt-quadro">
         <thead>
           <tr>
-            <th style="width: 10%;">Sigla</th>
-            <th style="width: 24%;">Unidade Organizacional</th>
-            <th style="width: 20%;">Gestor Titular</th>
-            <th class="num" style="width: 8%;">Metas</th>
-            <th class="num" style="width: 8%;">Ações</th>
-            <th style="width: 30%;">Principais Parceiros / Coexecutores</th>
+            <th style="width: 12%;">Sigla</th>
+            <th style="width: 36%;">Unidade Organizacional</th>
+            <th class="num" style="width: 9%;">Metas</th>
+            <th class="num" style="width: 9%;">Ações</th>
+            <th style="width: 34%;">Principais Parceiros / Coexecutores</th>
           </tr>
         </thead>
         <tbody>
@@ -390,7 +377,6 @@
             <tr>
               <td class="center"><strong>{{ $g['sigla'] }}</strong></td>
               <td>{{ $g['nome'] }}</td>
-              <td class="center">{{ $g['gestor'] }}</td>
               <td class="num">{{ $g['qtd_metas'] }}</td>
               <td class="num">{{ $g['qtd_acoes'] }}</td>
               <td class="center">{{ $g['coexecutores'] }}</td>

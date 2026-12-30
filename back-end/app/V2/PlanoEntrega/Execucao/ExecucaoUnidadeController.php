@@ -113,6 +113,39 @@ class ExecucaoUnidadeController extends Controller
         }
     }
 
+    public function ajustarPrazo(Request $request, string $entregaId): JsonResponse
+    {
+        try {
+            $usuario = $this->authorization->exigirConsulta();
+            $validated = $request->validate([
+                'prazo_texto' => ['nullable', 'string', 'max:255'],
+                'data_fim' => ['nullable', 'date'],
+                'justificativa' => ['nullable', 'string', 'max:1000'],
+                'processo_sei' => ['nullable', 'string', 'max:60'],
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'data' => $this->service->ajustarPrazo(
+                    usuario: $usuario,
+                    entregaId: $entregaId,
+                    prazoTexto: $validated['prazo_texto'] ?? null,
+                    dataFim: $validated['data_fim'] ?? null,
+                    justificativa: $validated['justificativa'] ?? null,
+                    processoSei: $validated['processo_sei'] ?? null,
+                ),
+            ]);
+        } catch (ValidationException $e) {
+            return response()->json(['error' => $e->validator->errors()->first()], Response::HTTP_UNPROCESSABLE_ENTITY);
+        } catch (IBaseException $e) {
+            return response()->json(['error' => $e->getMessage()], $this->statusFromException($e));
+        } catch (Throwable $e) {
+            report($e);
+
+            return response()->json(['error' => 'Falha ao ajustar prazo da ação setorial.'], Response::HTTP_INTERNAL_SERVER_ERROR);
+        }
+    }
+
     public function historico(string $entregaId): JsonResponse
     {
         try {

@@ -229,6 +229,12 @@ class CalendarioService
             'pe.unidade_id as plano_unidade_id',
             'u.sigla as unidade_sigla',
         ];
+        if (Schema::hasColumn('planos_entregas_entregas', 'descricao_meta')) {
+            $selects[] = 'pee.descricao_meta';
+        }
+        if (Schema::hasColumn('planos_entregas_entregas', 'etiquetas')) {
+            $selects[] = 'pee.etiquetas';
+        }
         if ($temResponsavel) {
             $selects[] = 'pee.responsavel_id';
             $selects[] = DB::raw('COALESCE(resp.apelido, resp.nome) as responsavel_nome');
@@ -285,50 +291,61 @@ class CalendarioService
             ], fn ($v) => $v !== null && $v !== '');
 
             $ehDataFixa = $dtFim !== null && $dtFim->format('Y-m-d') !== self::HORIZONTE_PADRAO_IMPORTACAO;
+            $prazoTexto = $this->extrairPrazoTextoDaLinha($entrega, $inic?->prazo);
+            $temCadencia = $prazoTexto !== '' && CalendarioPrazoParser::contemCadenciaRecorrente(mb_strtolower($prazoTexto));
+            $mesesJaEmitidos = [];
 
             if ($ehDataFixa) {
-                if (!$dtFim->copy()->startOfDay()->betweenIncluded($janelaInicio, $janelaFim)) {
+                if ($dtFim->copy()->startOfDay()->betweenIncluded($janelaInicio, $janelaFim)) {
+                    $dataIso = $dtFim->format('Y-m-d');
+                    $atrasado = !$concluido && $dtFim->copy()->startOfDay()->lt($hoje);
+                    $mesesJaEmitidos[$dtFim->format('Y-m')] = true;
+
+                    $eventos[] = [
+                        'id' => 'acao-' . $entrega->id,
+                        'tipo' => 'ACAO',
+                        'subtipo' => 'Ação Setorial',
+                        'precisao' => 'EXATA',
+                        'data_iso' => $dataIso,
+                        'hora' => null,
+                        'mes_referencia' => $dtFim->format('Y-m'),
+                        'prazo_label' => $prazoTexto !== '' && mb_strlen($prazoTexto) <= 52 ? $prazoTexto : $dtFim->format('d/m/Y'),
+                        'titulo' => $titulo,
+                        'descricao' => trim((string) ($entrega->descricao_entrega ?? '')),
+                        'unidade_sigla' => $sigla,
+                        'responsavel_nome' => $temResponsavel ? ($entrega->responsavel_nome ?: null) : null,
+                        'status' => $concluido ? 'Concluída' : ($progresso > 0 ? 'Em andamento' : 'Não iniciada'),
+                        'progresso' => $progresso,
+                        'atrasado' => $atrasado,
+                        'concluido' => $concluido,
+                        'codigo_ref' => $inic?->kr_codigo ?: ($entrega->plano_numero ? "Plano #{$entrega->plano_numero}" : null),
+                        'origem_id' => (string) $entrega->id,
+                        'rota' => $rota,
+                        'query_params' => $queryParams,
+                    ];
+                }
+
+                // Se não possui recorrência periódica além do marco inicial, encerra aqui
+                if (!$temCadencia) {
                     continue;
                 }
-                $dataIso = $dtFim->format('Y-m-d');
-                $atrasado = !$concluido && $dtFim->copy()->startOfDay()->lt($hoje);
-
-                $eventos[] = [
-                    'id' => 'acao-' . $entrega->id,
-                    'tipo' => 'ACAO',
-                    'subtipo' => 'Ação Setorial',
-                    'precisao' => 'EXATA',
-                    'data_iso' => $dataIso,
-                    'hora' => null,
-                    'mes_referencia' => $dtFim->format('Y-m'),
-                    'prazo_label' => $dtFim->format('d/m/Y'),
-                    'titulo' => $titulo,
-                    'descricao' => trim((string) ($entrega->descricao_entrega ?? '')),
-                    'unidade_sigla' => $sigla,
-                    'responsavel_nome' => $temResponsavel ? ($entrega->responsavel_nome ?: null) : null,
-                    'status' => $concluido ? 'Concluída' : ($progresso > 0 ? 'Em andamento' : 'Não iniciada'),
-                    'progresso' => $progresso,
-                    'atrasado' => $atrasado,
-                    'concluido' => $concluido,
-                    'codigo_ref' => $inic?->kr_codigo ?: ($entrega->plano_numero ? "Plano #{$entrega->plano_numero}" : null),
-                    'origem_id' => (string) $entrega->id,
-                    'rota' => $rota,
-                    'query_params' => $queryParams,
-                ];
-                continue;
             }
 
-            // Ação ainda com horizonte padrão 2030-12-31: tentar projetar pelo prazo da iniciativa SGPE
-            if ($inic && trim((string) ($inic->prazo ?? '')) !== '') {
-                $ancora = $this->parseData($inic->created_at ?? $entrega->created_at);
+            // Projetar ocorrências pelo texto de prazo (etiqueta/descricao_meta ou SGPE)
+            if ($prazoTexto !== '') {
+                $ancora = $this->parseData($entrega->data_inicio ?? $inic?->created_at ?? $entrega->created_at);
                 $ocorrencias = CalendarioPrazoParser::resolverOcorrenciasNoPeriodo(
-                    (string) $inic->prazo,
+                    $prazoTexto,
                     $janelaInicio,
                     $janelaFim,
                     $ancora
                 );
 
                 foreach ($ocorrencias as $idx => $occ) {
+                    if (isset($mesesJaEmitidos[$occ['mes_referencia']])) {
+                        continue;
+                    }
+                    $mesesJaEmitidos[$occ['mes_referencia']] = true;
                     $atrasado = !$concluido && (
                         $occ['data_iso'] !== null
                             ? Carbon::parse($occ['data_iso'])->lt($hoje)
@@ -352,7 +369,7 @@ class CalendarioService
                         'progresso' => $progresso,
                         'atrasado' => $atrasado,
                         'concluido' => $concluido,
-                        'codigo_ref' => $inic->kr_codigo ?: ($entrega->plano_numero ? "Plano #{$entrega->plano_numero}" : null),
+                        'codigo_ref' => $inic?->kr_codigo ?: ($entrega->plano_numero ? "Plano #{$entrega->plano_numero}" : null),
                         'origem_id' => (string) $entrega->id,
                         'rota' => $rota,
                         'query_params' => $queryParams,
@@ -389,6 +406,32 @@ class CalendarioService
         }
 
         return $eventos;
+    }
+
+    private function extrairPrazoTextoDaLinha(object $entrega, ?string $prazoSgpe): string
+    {
+        $rawTags = $entrega->etiquetas ?? null;
+        $tags = is_string($rawTags) ? json_decode($rawTags, true) : (is_array($rawTags) ? $rawTags : []);
+        if (is_array($tags)) {
+            foreach ($tags as $tag) {
+                if (is_array($tag) && ($tag['key'] ?? null) === 'prazo') {
+                    $val = trim((string) ($tag['value'] ?? ''));
+                    if ($val !== '') {
+                        return $val;
+                    }
+                }
+            }
+        }
+
+        $meta = trim((string) ($entrega->descricao_meta ?? ''));
+        if ($meta !== '' && preg_match('/(?:^|\|\s*)Prazo\s*:\s*([^|]+)/iu', $meta, $m)) {
+            $val = trim($m[1]);
+            if ($val !== '') {
+                return $val;
+            }
+        }
+
+        return trim((string) ($prazoSgpe ?? ''));
     }
 
     /** @return list<array<string, mixed>> */

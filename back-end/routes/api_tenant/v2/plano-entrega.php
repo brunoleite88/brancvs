@@ -13,6 +13,7 @@ Route::post('plano-entrega/comissao/plano/{planoId}/submeter', [ComissaoPlanoEnt
 Route::get('plano-entrega/minha-unidade/execucao', [ExecucaoUnidadeController::class, 'index']);
 Route::post('plano-entrega/minha-unidade/execucao/checkin', [ExecucaoUnidadeController::class, 'registrarCheckin']);
 Route::patch('plano-entrega/minha-unidade/entrega/{entregaId}/responsavel', [ExecucaoUnidadeController::class, 'delegarResponsavel'])->whereUuid('entregaId');
+Route::patch('plano-entrega/entrega/{entregaId}/prazo', [ExecucaoUnidadeController::class, 'ajustarPrazo'])->whereUuid('entregaId');
 Route::get('plano-entrega/minha-unidade/entrega/{entregaId}/historico', [ExecucaoUnidadeController::class, 'historico'])->whereUuid('entregaId');
 
 Route::get('plano-entrega', [PlanoEntregaV2::class, 'buscarPorUnidade']);

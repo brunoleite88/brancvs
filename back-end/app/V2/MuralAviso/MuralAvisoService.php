@@ -306,8 +306,8 @@ class MuralAvisoService
             }
         }
 
-        // 4. Iniciativas Prioritárias de Curto Prazo (30 e 45 dias) da Unidade
-        if (!in_array('PRAZO_INICIATIVAS_MARCOS', $naoNotificar, true) && Schema::hasTable('sgpe_iniciativas')) {
+        // 4. Ações Setoriais Prioritárias de Curto Prazo da Unidade (planos_entregas_entregas — ciclo atual e futuros)
+        if (!in_array('PRAZO_INICIATIVAS_MARCOS', $naoNotificar, true)) {
             $siglasUsuario = [];
             if (Schema::hasTable('unidades_integrantes') && Schema::hasTable('unidades')) {
                 $siglasUsuario = DB::table('unidades_integrantes as ui')
@@ -322,28 +322,93 @@ class MuralAvisoService
                     ->toArray();
             }
 
-            $iniQuery = DB::table('sgpe_iniciativas')
-                ->whereIn('prazo', ['30 dias', '45 dias']);
+            $escopoRestrito = !empty($siglasUsuario)
+                && !in_array('PGE-MA', $siglasUsuario, true)
+                && !in_array('SEDE', $siglasUsuario, true);
 
-            if (!empty($siglasUsuario) && !in_array('PGE-MA', $siglasUsuario, true) && !in_array('SEDE', $siglasUsuario, true)) {
-                $iniQuery->whereIn('sigla_unidade', $siglasUsuario);
-            }
+            $usaEntregasAtivas = Schema::hasTable('planos_entregas_entregas')
+                && Schema::hasTable('planos_entregas')
+                && DB::table('planos_entregas_entregas')->whereNull('deleted_at')->exists();
 
-            $iniciativasCurtoPrazo = $iniQuery
-                ->orderByRaw("FIELD(prazo, '30 dias', '45 dias')")
-                ->limit(4)
-                ->get(['id', 'sigla_unidade', 'kr_codigo', 'acao', 'prazo', 'status_execucao']);
+            if ($usaEntregasAtivas) {
+                $limiteMural = $hoje->copy()->addDays(30)->endOfDay();
 
-            foreach ($iniciativasCurtoPrazo as $ini) {
-                $itens[] = [
-                    'id' => 'alerta-ini-' . $ini->id,
-                    'codigo' => 'PRAZO_INICIATIVAS_MARCOS',
-                    'origem' => $ini->sigla_unidade ?: 'PGE-MA',
-                    'titulo' => '[' . ($ini->kr_codigo ?: 'META') . '] ' . Str::limit((string) $ini->acao, 95),
-                    'descricao' => 'Iniciativa prioritária de curto prazo (' . ($ini->status_execucao ?: 'Não Iniciado') . ').',
-                    'prazo' => (string) $ini->prazo,
-                    'rota' => ['gestao', 'planejamento'],
-                ];
+                $entQuery = DB::table('planos_entregas_entregas as pee')
+                    ->join('planos_entregas as pe', 'pe.id', '=', 'pee.plano_entrega_id')
+                    ->leftJoin('unidades as un', 'un.id', '=', DB::raw('COALESCE(pee.unidade_id, pe.unidade_id)'))
+                    ->whereNull('pee.deleted_at')
+                    ->whereNull('pe.deleted_at')
+                    ->whereNull('pe.data_arquivamento')
+                    ->where('pe.status', 'ATIVO')
+                    ->whereRaw('COALESCE(pee.progresso_realizado, 0) < 100')
+                    ->whereNotNull('pee.data_fim')
+                    ->where('pee.data_fim', '<=', $limiteMural);
+
+                if ($escopoRestrito) {
+                    $entQuery->whereIn('un.sigla', $siglasUsuario);
+                }
+
+                $entregasUrgentes = $entQuery
+                    ->orderBy('pee.data_fim')
+                    ->limit(4)
+                    ->get(['pee.id', 'un.sigla as sigla_unidade', 'pee.descricao', 'pee.data_fim', 'pee.progresso_realizado', 'pee.etiquetas']);
+
+                foreach ($entregasUrgentes as $ent) {
+                    $dtFimEnt = Carbon::parse($ent->data_fim);
+                    $atrasada = $dtFimEnt->lt($hoje);
+                    $prazoFmt = $dtFimEnt->format('d/m/Y');
+                    $tags = json_decode((string) ($ent->etiquetas ?? '[]'), true);
+                    if (is_array($tags)) {
+                        foreach ($tags as $t) {
+                            if (($t['key'] ?? '') === 'prazo' && trim((string) ($t['value'] ?? '')) !== '') {
+                                $prazoFmt = trim((string) $t['value']);
+                                break;
+                            }
+                        }
+                    }
+                    $statusTxt = ((float) ($ent->progresso_realizado ?? 0)) > 0 ? 'Em Andamento' : 'Não Iniciado';
+                    $descAlerta = $atrasada
+                        ? 'Ação setorial com prazo vencido em ' . $dtFimEnt->format('d/m/Y') . ' (' . $statusTxt . ').'
+                        : 'Ação setorial vencendo em até 30 dias — entrega prevista até ' . $dtFimEnt->format('d/m/Y') . ' (' . $statusTxt . ').';
+
+                    $itens[] = [
+                        'id' => 'alerta-ent-' . $ent->id,
+                        'codigo' => 'PRAZO_INICIATIVAS_MARCOS',
+                        'origem' => $ent->sigla_unidade ?: 'PGE-MA',
+                        'titulo' => Str::limit((string) $ent->descricao, 105),
+                        'descricao' => $descAlerta,
+                        'prazo' => $prazoFmt,
+                        'rota' => ['gestao', 'plano-entrega', 'minha-unidade'],
+                    ];
+                }
+            } elseif (Schema::hasTable('sgpe_iniciativas')) {
+                $iniQuery = DB::table('sgpe_iniciativas')
+                    ->where(function ($q) {
+                        $q->where('prazo', 'LIKE', '%30 dias%')
+                          ->orWhere('prazo', 'LIKE', '%45 dias%')
+                          ->orWhere('prazo', 'LIKE', '%60 dias%');
+                    });
+
+                if ($escopoRestrito) {
+                    $iniQuery->whereIn('sigla_unidade', $siglasUsuario);
+                }
+
+                $iniciativasCurtoPrazo = $iniQuery
+                    ->orderByRaw("CASE WHEN prazo LIKE '%30 dias%' THEN 1 WHEN prazo LIKE '%45 dias%' THEN 2 ELSE 3 END")
+                    ->limit(4)
+                    ->get(['id', 'sigla_unidade', 'kr_codigo', 'acao', 'prazo', 'status_execucao']);
+
+                foreach ($iniciativasCurtoPrazo as $ini) {
+                    $itens[] = [
+                        'id' => 'alerta-ini-' . $ini->id,
+                        'codigo' => 'PRAZO_INICIATIVAS_MARCOS',
+                        'origem' => $ini->sigla_unidade ?: 'PGE-MA',
+                        'titulo' => '[' . ($ini->kr_codigo ?: 'META') . '] ' . Str::limit((string) $ini->acao, 95),
+                        'descricao' => 'Iniciativa prioritária de curto prazo (' . ($ini->status_execucao ?: 'Não Iniciado') . ').',
+                        'prazo' => (string) $ini->prazo,
+                        'rota' => ['gestao', 'planejamento'],
+                    ];
+                }
             }
         }
 

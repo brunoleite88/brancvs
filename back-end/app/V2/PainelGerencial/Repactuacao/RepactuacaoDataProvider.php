@@ -9,6 +9,9 @@ use App\Models\PlanoEntregaRepactuacao;
 use App\Repository\UnidadeRepository;
 use App\V2\PainelGerencial\Traits\ResolveHierarquiaPainel;
 use Carbon\Carbon;
+use App\Models\PlanoEntregaEntrega;
+use App\Models\Usuario;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -216,19 +219,35 @@ class RepactuacaoDataProvider
                     'updated_at' => Carbon::now(),
                 ]);
 
-            // Se for alteração de prazo ou meta em uma entrega específica, refletir no registro da entrega
+            // Se for alteração de prazo ou meta em uma entrega específica, refletir de forma sincronizada
             if ($repactuacao->plano_entrega_entrega_id) {
-                $updates = ['updated_at' => Carbon::now()];
-                if ($repactuacao->data_nova) {
-                    $updates['data_fim'] = $repactuacao->data_nova;
+                $entregaModel = PlanoEntregaEntrega::find($repactuacao->plano_entrega_entrega_id);
+                if ($entregaModel) {
+                    if ($repactuacao->meta_nova) {
+                        DB::connection('tenant')->table('planos_entregas_entregas')
+                            ->where('id', $repactuacao->plano_entrega_entrega_id)
+                            ->update([
+                                'meta' => $repactuacao->meta_nova,
+                                'descricao_meta' => $repactuacao->meta_nova,
+                                'updated_at' => Carbon::now(),
+                            ]);
+                        $entregaModel->refresh();
+                    }
+
+                    if ($repactuacao->data_nova) {
+                        $novoPrazoLabel = Carbon::parse($repactuacao->data_nova)->format('d/m/Y') . ' (Repactuado)';
+                        $analisador = $analisadorId ? Usuario::find($analisadorId) : null;
+                        app(PrazoAcaoSyncService::class)->sincronizarPrazoEntrega(
+                            entrega: $entregaModel,
+                            prazoTexto: $novoPrazoLabel,
+                            dataFimExplicita: (string) $repactuacao->data_nova,
+                            usuario: $analisador,
+                            justificativa: $parecer ?: ($repactuacao->descricao_ajuste ?? 'Homologação de repactuação de prazo.'),
+                            processoSei: $repactuacao->processo_sei ?? null,
+                            registrarAuditoria: true
+                        );
+                    }
                 }
-                if ($repactuacao->meta_nova) {
-                    $updates['meta'] = $repactuacao->meta_nova;
-                    $updates['descricao_meta'] = $repactuacao->meta_nova;
-                }
-                DB::connection('tenant')->table('planos_entregas_entregas')
-                    ->where('id', $repactuacao->plano_entrega_entrega_id)
-                    ->update($updates);
             }
 
             DB::connection('tenant')->commit();

@@ -65,6 +65,8 @@ export interface EntregaExecucaoItem {
   destinatario: string;
   data_inicio: string;
   data_fim: string | null;
+  prazo_texto?: string;
+  pode_ajustar_prazo?: boolean;
   tipo_indicador: 'PORCENTAGEM' | 'QUANTIDADE' | 'VALOR' | 'QUALITATIVO' | string;
   lista_qualitativos: Array<{ key: any; value: string }>;
   meta: any;
@@ -130,6 +132,7 @@ export interface PainelExecucaoResponse {
     escopo_global: boolean;
     pode_registrar_checkin: boolean;
     pode_delegar: boolean;
+    pode_ajustar_prazo?: boolean;
   };
 }
 
@@ -154,6 +157,23 @@ export interface CheckinResultadoItem {
   processo_sei: string | null;
   link_evidencia: string | null;
   ultimo_progresso_at: string;
+}
+
+export interface AjustePrazoPayload {
+  prazo_texto?: string | null;
+  data_fim?: string | null;
+  justificativa?: string | null;
+  processo_sei?: string | null;
+}
+
+export interface AjustePrazoResultado {
+  entrega_id: string;
+  prazo_anterior: string;
+  prazo_texto: string;
+  data_fim_anterior: string | null;
+  data_fim: string;
+  sgpe_iniciativas_atualizadas: number;
+  alterado: boolean;
 }
 
 export interface HistoricoExecucaoItem {
@@ -219,6 +239,15 @@ export class ExecucaoUnidadeApiClient extends TenantV2ResourceApiBase {
         { itens }
       )
       .pipe(map((r) => r.data || []));
+  }
+
+  ajustarPrazo(entregaId: string, payload: AjustePrazoPayload): Observable<AjustePrazoResultado> {
+    return this.http
+      .patch<{ success: boolean; data: AjustePrazoResultado }>(
+        this.resourceUrl(`/entrega/${entregaId}/prazo`),
+        payload
+      )
+      .pipe(map((r) => r.data));
   }
 
   listarHistoricoEntrega(entregaId: string): Observable<HistoricoExecucaoItem[]> {

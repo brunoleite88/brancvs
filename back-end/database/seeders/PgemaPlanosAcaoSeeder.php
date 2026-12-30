@@ -17,6 +17,8 @@ use App\Models\PlanoEntrega;
 use App\Models\PlanoEntregaEntrega;
 use App\Models\PlanoEntregaEntregaObjetivo;
 use App\Models\Entrega;
+use App\V2\PlanoEntrega\Prazo\PrazoAcaoSyncService;
+use Carbon\Carbon;
 
 class PgemaPlanosAcaoSeeder extends Seeder
 {
@@ -339,9 +341,20 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 ->first();
                         }
 
+                        $dataInicioCiclo = Carbon::create(2027, 1, 1, 0, 0, 0);
+                        $dataFimCiclo = Carbon::create(2030, 12, 31, 23, 59, 59);
+                        $dataFimResolvida = PrazoAcaoSyncService::resolverDataFimDoTexto(
+                            $prazo,
+                            $dataInicioCiclo,
+                            $dataFimCiclo
+                        )->format('Y-m-d H:i:s');
+
                         if ($entrega) {
                             $entrega->restore();
-                            $entrega->update([
+                            $temExecucaoReal = !empty($entrega->ultimo_progresso_at)
+                                || (float) ($entrega->progresso_realizado ?? 0) > 0;
+
+                            $dadosAtualizacao = [
                                 'descricao' => $tituloAcao,
                                 'unidade_id' => $unidade->id,
                                 'entrega_id' => $entregaCatalogo->id,
@@ -349,13 +362,19 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 'descricao_meta' => $metaDesc,
                                 'destinatario' => 'PGE-MA e Sociedade Maranhense',
                                 'meta' => ['quantitativo' => 100],
-                                'realizado' => ['quantitativo' => $realizado],
                                 'progresso_esperado' => 100.00,
-                                'progresso_realizado' => $progressoRealizado,
                                 'homologado' => 1,
                                 'status_validacao' => 'APROVADA',
+                                'data_fim' => $dataFimResolvida,
                                 'etiquetas' => $etiquetas,
-                            ]);
+                            ];
+
+                            if (!$temExecucaoReal) {
+                                $dadosAtualizacao['realizado'] = ['quantitativo' => $realizado];
+                                $dadosAtualizacao['progresso_realizado'] = $progressoRealizado;
+                            }
+
+                            $entrega->update($dadosAtualizacao);
                         } else {
                             $entrega = PlanoEntregaEntrega::create([
                                 'id' => (string) Str::uuid(),
@@ -373,7 +392,7 @@ class PgemaPlanosAcaoSeeder extends Seeder
                                 'homologado' => 1,
                                 'status_validacao' => 'APROVADA',
                                 'data_inicio' => '2027-01-01 00:00:00',
-                                'data_fim' => '2030-12-31 23:59:59',
+                                'data_fim' => $dataFimResolvida,
                                 'etiquetas' => $etiquetas,
                             ]);
                         }

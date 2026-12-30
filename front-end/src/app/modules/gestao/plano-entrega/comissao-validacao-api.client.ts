@@ -46,6 +46,7 @@ export interface EntregaComissaoItem {
   destinatario?: string | null;
   data_inicio: string;
   data_fim: string;
+  prazo_texto?: string;
   meta: any;
   progresso_esperado: number;
   modelo_entrega?: string | null;
@@ -81,6 +82,7 @@ export interface PlanoComissaoItem {
   status: string;
   data_inicio: string;
   data_fim: string;
+  prazo_texto?: string;
   unidade_id: string;
   unidade_sigla?: string;
   unidade_nome?: string;

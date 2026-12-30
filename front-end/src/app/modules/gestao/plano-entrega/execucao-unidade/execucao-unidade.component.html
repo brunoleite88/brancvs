@@ -232,7 +232,7 @@
             <td class="text-center">
               <div><span class="text-secondary">Meta:</span> <strong class="text-dark">{{ formatarValorMetaRealizado(e.tipo_indicador, e.meta, e.lista_qualitativos) }}</strong></div>
               <div><span class="text-secondary">Real.:</span> <strong class="text-dark">{{ formatarValorMetaRealizado(e.tipo_indicador, e.realizado, e.lista_qualitativos) }}</strong></div>
-              <div class="text-secondary" *ngIf="e.data_fim">{{ e.data_fim | date:'dd/MM/yyyy' }}</div>
+              <div class="text-secondary" *ngIf="e.data_fim" [title]="e.prazo_texto || ''">{{ e.data_fim | date:'dd/MM/yyyy' }}</div>
             </td>
 
             <td class="text-center">
@@ -293,6 +293,14 @@
                   title="Delegar responsável pela ação"
                   (click)="abrirDelegacao(e)">
                   <i class="bi bi-person-check"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-outline-secondary"
+                  *ngIf="e.pode_ajustar_prazo"
+                  title="Ajustar prazo da ação (Comissão / Admin)"
+                  (click)="abrirAjustePrazo(e)">
+                  <i class="bi bi-calendar-event"></i>
                 </button>
                 <button
                   type="button"
@@ -633,6 +641,68 @@
       </div>
       <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
         <button type="button" class="btn btn-outline-secondary" (click)="fecharDetalhesMeta()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajustar Prazo da Ação Setorial (Admin / Comissão) -->
+  <div *ngIf="entregaPrazoModal as ep" class="sigma-modal-backdrop" (click)="fecharAjustePrazo()">
+    <div class="modal-content shadow-lg sigma-modal-card" style="max-width: 620px;" (click)="$event.stopPropagation()">
+      <div class="modal-header bg-white border-bottom px-4 py-3 sigma-modal-header">
+        <div>
+          <h5 class="modal-title mb-0">Ajustar Prazo da Ação Setorial</h5>
+          <div class="text-muted">{{ ep.unidade_sigla }} · Plano #{{ ep.plano_numero }} — {{ ep.plano_nome }}</div>
+        </div>
+        <button type="button" class="btn-close" [disabled]="salvandoPrazo" (click)="fecharAjustePrazo()"></button>
+      </div>
+      <div class="modal-body px-4 py-3 sigma-modal-body">
+        <div class="pb-3 mb-3 border-bottom">
+          <div class="fw-bold text-dark">{{ ep.descricao }}</div>
+          <div class="text-secondary mt-1">
+            Sincroniza automaticamente Execução, Cartilha, Calendário, Cockpit, Agenda e Mural sem alterar o progresso registrado.
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Descrição do Prazo (exibido na Cartilha e no Calendário)</label>
+          <input
+            type="text"
+            class="form-control"
+            maxlength="255"
+            placeholder="Ex.: Até jun/2027 (90 dias após lançamento) ou 30/09/2027"
+            [(ngModel)]="prazoForm.prazo_texto">
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label">Data-alvo estruturada (opcional)</label>
+            <input type="date" class="form-control" [(ngModel)]="prazoForm.data_fim">
+            <div class="form-text">Deixe em branco para calcular automaticamente a partir da descrição.</div>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Processo SEI (opcional)</label>
+            <input type="text" class="form-control" maxlength="60" placeholder="Ex.: 2026.11103.00001" [(ngModel)]="prazoForm.processo_sei">
+          </div>
+        </div>
+
+        <div class="mb-1">
+          <label class="form-label">Justificativa / Motivo do ajuste (opcional)</label>
+          <textarea
+            class="form-control"
+            rows="2"
+            maxlength="1000"
+            placeholder="Ex.: Repactuação deliberada pela Comissão de Planejamento..."
+            [(ngModel)]="prazoForm.justificativa"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer bg-white border-top px-4 py-2 sigma-modal-footer">
+        <div class="btn-group" role="group">
+          <button type="button" class="btn btn-outline-secondary" [disabled]="salvandoPrazo" (click)="fecharAjustePrazo()">Cancelar</button>
+          <button type="button" class="btn btn-outline-success" [disabled]="salvandoPrazo" (click)="salvarAjustePrazo()">
+            <span *ngIf="salvandoPrazo" class="spinner-border spinner-border-sm me-1"></span>
+            <i *ngIf="!salvandoPrazo" class="bi bi-check-circle me-1"></i>Salvar Prazo
+          </button>
+        </div>
       </div>
     </div>
   </div>
